@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NABIZ UI mockup, Phase 0</title>
+<meta name="description" content="Phase 0 design mockup of the NABIZ fleet readiness console with simulated, illustrative data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./mockup.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="wordmark" href="#overview">NABIZ</a>
+    <span class="chip chip--sim">Simulated data</span>
+    <nav class="nav" aria-label="Main">
+      <a href="#overview" aria-current="page">Fleet overview</a>
+      <a href="#engine">Engine detail</a>
+      <a href="#plan">Maintenance plan</a>
+      <a href="#parts">Parts &amp; inventory</a>
+      <a href="#scenarios">Scenario lab</a>
+    </nav>
+    <div class="timectl" role="group" aria-label="Simulation time">
+      <span class="simday" aria-live="polite"><span>Sim day</span> <b id="day">0</b></span>
+      <button class="btn" type="button" data-step="1">+1 day</button>
+      <button class="btn" type="button" data-step="7">+1 week</button>
+      <button class="btn" type="button" data-step="0">Reset</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- 1. Filo genel görünümü -->
+<section class="screen" id="overview">
+  <div class="wrap">
+    <div class="screen-head">
+      <h2>Fleet overview</h2>
+      <p>Readiness against the 80 % mission demand, and every engine on one day axis.</p>
+    </div>
+
+    <div class="panels bases">
+      <div>
+        <p class="panel-title">Fleet</p>
+        <p class="reading">82<small> %</small></p>
+        <div class="base-meta"><span>Ready</span><span class="measured">28 / 34</span></div>
+        <div class="target" style="--v:82;--t:80"><i></i><b></b></div>
+      </div>
+      <div>
+        <p class="panel-title">Training Base</p>
+        <p class="reading">90<small> %</small></p>
+        <div class="base-meta"><span>Ready</span><span class="measured">9 / 10</span></div>
+        <div class="target" style="--v:90;--t:80"><i></i><b></b></div>
+      </div>
+      <div>
+        <p class="panel-title">Airlift Base</p>
+        <p class="reading">83<small> %</small></p>
+        <div class="base-meta"><span>Ready</span><span class="measured">10 / 12</span></div>
+        <div class="target" style="--v:83;--t:80"><i></i><b></b></div>
+      </div>
+      <div>
+        <p class="panel-title">Patrol Base</p>
+        <p class="reading reading--below">75<small> %</small></p>
+        <div class="base-meta"><span>Below demand</span><span class="measured">9 / 12</span></div>
+        <div class="target" style="--v:75;--t:80"><i></i><b></b></div>
+      </div>
+    </div>
+
+    <div class="runway" role="table" aria-label="Engine readiness runway">
+      <div class="runway-head" role="row">
+        <span role="columnheader">Engine</span>
+        <span role="columnheader">Base and position</span>
+        <div class="axis" role="columnheader" aria-label="Days from today, conservative RUL interval">
+          <span style="--d:0">0</span><span style="--d:7">7</span><span style="--d:14">14</span><span style="--d:30">30</span><span style="--d:45">45</span><span style="--d:60">60</span>
+        </div>
+        <span role="columnheader">Why (top drivers)</span>
+        <span role="columnheader">Status</span>
+      </div>
+
+      <a class="rw-row" role="row" href="#engine">
+        <span class="rw-id" role="cell"><strong>E-104</strong><span>HPT predicted</span></span>
+        <span class="rw-base" role="cell">Training, TRN-03 left</span>
+        <div class="track" role="cell" aria-label="3 to 10 days, removal planned day 2"><div class="band" style="--lo:3;--mid:6;--hi:10"><i></i></div><span class="plan-mark" style="--p:2"></span></div>
+        <span class="rw-why" role="cell">T48 residual rising<span>T50, fuel flow</span></span>
+        <span class="rw-flags" role="cell"><span class="chip chip--crit">Critical</span></span>
+      </a>
+
+      <a class="rw-row" role="row" href="#engine" aria-current="true">
+        <span class="rw-id" role="cell"><strong>E-217</strong><span>HPC predicted</span></span>
+        <span class="rw-base" role="cell">Airlift, AIR-09 right</span>
+        <div class="track" role="cell" aria-label="5 to 19 days, removal planned day 5, HPC kit arrives after 60 days"><div class="band" style="--lo:5;--mid:9;--hi:19"><i></i></div><span class="plan-mark" style="--p:5"></span><span class="eta-mark eta-mark--late"></span></div>
+        <span class="rw-why" role="cell">Fuel flow residual<span>T48, core speed</span></span>
+        <span class="rw-flags" role="cell"><span class="chip chip--crit">Critical</span><span class="chip chip--parts">Parts risk</span></span>
+      </a>
+
+      <a class="rw-row" role="row" href="#engine">
+        <span class="rw-id" role="cell"><strong>E-311</strong><span>LPT predicted</span></span>
+        <span class="rw-base" role="cell">Patrol, PAT-02 left</span>
+        <div class="track" role="cell" aria-label="12 to 29 days, removal planned day 14"><div class="band" style="--lo:12;--mid:20;--hi:29"><i></i></div><span class="plan-mark" style="--p:14"></span><span class="eta-mark" style="--e:34"></span></div>
+        <span class="rw-why" role="cell">T50 drift<span>P50, T48</span></span>
+        <span class="rw-flags" role="cell"><span class="chip chip--warn">Warning</span></span>
+      </a>
+
+      <a class="rw-row" role="row" href="#engine">
+        <span class="rw-id" role="cell"><strong>E-122</strong><span>Fan predicted</span></span>
+        <span class="rw-base" role="cell">Training, TRN-08 right</span>
+        <div class="track" role="cell" aria-label="16 to 36 days, removal planned day 21"><div class="band" style="--lo:16;--mid:25;--hi:36"><i></i></div><span class="plan-mark" style="--p:21"></span></div>
+        <span class="rw-why" role="cell">Fan speed residual<span>P21, T24</span></span>
+        <span class="rw-flags" role="cell"><span class="chip chip--warn">Warning</span></span>
+      </a>
+
+      <a class="rw-row" role="row" href="#engine">
+        <span class="rw-id" role="cell"><strong>E-240</strong><span>HPT + LPT predicted</span></span>
+        <span class="rw-base" role="cell">Airlift, AIR-01 left</span>
+        <div class="track" role="cell" aria-label="24 to 52 days, not yet planned"><div class="band" style="--lo:24;--mid:37;--hi:52"><i></i></div></div>
+        <span class="rw-why" role="cell">T48 residual<span>T50</span></span>
+        <span class="rw-flags" role="cell"><span class="chip chip--warn">Warning</span></span>
+      </a>
+
+      <a class="rw-row" role="row" href="#engine">
+        <span class="rw-id" role="cell"><strong>E-305</strong><span>No fault signature</span></span>
+        <span class="rw-base" role="cell">Patrol, PAT-11 right</span>
+        <div class="track" role="cell" aria-label="41 to 60 or more days"><div class="band" style="--lo:41;--mid:53;--hi:60"><i></i></div></div>
+        <span class="rw-why" role="cell">Within healthy baseline<span>&nbsp;</span></span>
+        <span class="rw-flags" role="cell"><span class="chip chip--ok">Normal</span></span>
+      </a>
+    </div>
+
+    <div class="legend">
+      <span><i class="lg lg--band"></i>RUL interval (days)</span>
+      <span><i class="lg lg--low"></i>Conservative bound used for decisions</span>
+      <span><i class="lg lg--plan"></i>Planned removal</span>
+      <span><i class="lg lg--crit"></i>0 to 7 days</span>
+      <span><i class="lg lg--warn"></i>7 to 30 days</span>
+    </div>
+    <p class="mocknote">Illustrative mock values for layout review only. Not model output.</p>
+  </div>
+</section>
+
+<!-- 2. Motor detayı -->
+<section class="screen" id="engine">
+  <div class="wrap">
+    <div class="screen-head">
+      <h2>Engine E-217</h2>
+      <p>Airlift Base, AIR-09 right position, flight class 2</p>
+    </div>
+
+    <div class="panels detail">
+      <div>
+        <p class="panel-title">Remaining useful life, conservative bound first</p>
+        <p class="big-reading">5 to 19 <em>days</em></p>
+        <p class="measured" style="color:var(--color-cool);margin-top:var(--space-xs)">1 to 4 flights, median 2</p>
+        <dl class="kv">
+          <dt>Risk class</dt><dd><span class="chip chip--crit">Critical</span></dd>
+          <dt>Planned removal</dt><dd class="measured">day 5</dd>
+          <dt>Flights flown</dt><dd class="measured">58</dd>
+          <dt>Interval</dt><dd>10th to 90th percentile</dd>
+        </dl>
+      </div>
+      <div>
+        <p class="panel-title">T48 residual against healthy baseline, per flight</p>
+        <svg class="chart" viewBox="0 0 600 200" role="img" aria-label="T48 residual flat until flight 18, then rising steadily to flight 58">
+          <line class="grid" x1="40" y1="40" x2="580" y2="40"/><line class="grid" x1="40" y1="100" x2="580" y2="100"/><line class="grid" x1="40" y1="160" x2="580" y2="160"/>
+          <line class="base" x1="40" y1="157" x2="580" y2="157"/>
+          <polyline class="line" points="40,158 67,157 94,159 121,156 148,158 175,157 202,154 229,151 256,149 283,145 310,142 337,137 364,133 391,127 418,121 445,114 472,106 499,97 526,88 553,78 562,75"/>
+          <line class="now" x1="562" y1="30" x2="562" y2="170"/>
+          <text x="40" y="190">1</text><text x="283" y="190">28</text><text x="540" y="190">58</text>
+          <text x="4" y="164">0 K</text><text x="4" y="44">+12 K</text>
+        </svg>
+        <p class="footnote">Sensors normalized for altitude, Mach and throttle. Dashed line: expected value for a healthy engine.</p>
+      </div>
+      <div>
+        <p class="panel-title">Why: what pushes remaining life down (SHAP, flights)</p>
+        <div class="bars">
+          <div class="bar-row"><span>Fuel flow residual</span><span class="bar bar--down"><i style="--w:78"></i></span><span class="measured">−3.1</span></div>
+          <div class="bar-row"><span>T48 residual</span><span class="bar bar--down"><i style="--w:55"></i></span><span class="measured">−2.2</span></div>
+          <div class="bar-row"><span>Core speed residual</span><span class="bar bar--down"><i style="--w:30"></i></span><span class="measured">−1.2</span></div>
+          <div class="bar-row"><span>Flight class 2</span><span class="bar bar--up"><i style="--w:15"></i></span><span class="measured">+0.6</span></div>
+        </div>
+      </div>
+      <div>
+        <p class="panel-title">Diagnosis: predicted degraded module (from sensors)</p>
+        <div class="bars">
+          <div class="bar-row"><span>HPC</span><span class="bar"><i style="--w:64"></i></span><span class="measured">0.64</span></div>
+          <div class="bar-row"><span>LPC + HPC combined</span><span class="bar"><i style="--w:21"></i></span><span class="measured">0.21</span></div>
+          <div class="bar-row"><span>HPT</span><span class="bar"><i style="--w:8"></i></span><span class="measured">0.08</span></div>
+          <div class="bar-row"><span>Other modes</span><span class="bar"><i style="--w:7"></i></span><span class="measured">0.07</span></div>
+        </div>
+        <p class="footnote">Needs HPC module kit. Depot stock 0, next arrival day 61: <a href="#parts">parts risk</a>.</p>
+      </div>
+    </div>
+    <p class="mocknote">Illustrative mock values for layout review only. Not model output.</p>
+  </div>
+</section>
+
+<!-- 3. Bakım planı -->
+<section class="screen" id="plan">
+  <div class="wrap">
+    <div class="screen-head">
+      <h2>Maintenance plan</h2>
+      <p>Next 14 days by engine-change bay. Re-planned every 7 days.</p>
+    </div>
+    <div class="gantt">
+      <table>
+        <thead><tr><th scope="col"><span class="visually-hidden">Bay</span></th>
+          <th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Training, bay 1</th><td class="today"></td><td></td><td colspan="2"><span class="job job--crit">E-104</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Training, bay 2</th><td class="today"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Airlift, bay 1</th><td class="today"></td><td></td><td></td><td></td><td></td><td colspan="2"><span class="job job--crit">E-217</span></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Airlift, bay 2</th><td class="today"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+          <tr><th scope="row">Patrol, bay 1</th><td class="today"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td colspan="1"><span class="job">E-311</span></td></tr>
+          <tr><th scope="row">Patrol, bay 2</th><td class="today"></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panels compare">
+      <div>
+        <p class="panel-title">Optimized plan against the rule-based plan, 180 days, 10 replications</p>
+        <dl class="vs">
+          <dt>Unscheduled removals</dt><dd class="win">2 %</dd>
+          <dt>Rule-based</dt><dd>9 %</dd>
+        </dl>
+      </div>
+      <div>
+        <p class="panel-title">Wasted life at removal (simulation only)</p>
+        <dl class="vs">
+          <dt>Optimized</dt><dd>4.1 flights</dd>
+          <dt>Rule-based</dt><dd>3.2 flights</dd>
+        </dl>
+      </div>
+      <div>
+        <p class="panel-title">Total cost (relative units)</p>
+        <dl class="vs">
+          <dt>Optimized</dt><dd class="win">41.5</dd>
+          <dt>Rule-based</dt><dd>52.8</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="mocknote">Illustrative mock values for layout review only. Not simulation output.</p>
+  </div>
+</section>
+
+<!-- 4. Parçalar ve stok -->
+<section class="screen" id="parts">
+  <div class="wrap">
+    <div class="screen-head">
+      <h2>Parts &amp; inventory</h2>
+      <p>Module kits at the central depot against demand from predicted fault modes.</p>
+    </div>
+    <div class="parts-grid">
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr><th>Module kit</th><th class="r">In stock</th><th class="r">On order</th><th class="r">Next arrival</th><th class="r">Demand, 60 days</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr class="risk"><td>HPC</td><td class="measured">0</td><td class="measured">1</td><td class="measured">day 61</td><td class="measured">2</td><td><span class="chip chip--parts">Parts risk</span></td></tr>
+            <tr><td>LPT</td><td class="measured">1</td><td class="measured">1</td><td class="measured">day 34</td><td class="measured">2</td><td><span class="chip chip--warn">Tight</span></td></tr>
+            <tr><td>HPT</td><td class="measured">2</td><td class="measured">0</td><td class="measured">none</td><td class="measured">1</td><td><span class="chip chip--ok">Covered</span></td></tr>
+            <tr><td>Fan</td><td class="measured">2</td><td class="measured">0</td><td class="measured">none</td><td class="measured">1</td><td><span class="chip chip--ok">Covered</span></td></tr>
+            <tr><td>LPC</td><td class="measured">2</td><td class="measured">0</td><td class="measured">none</td><td class="measured">0</td><td><span class="chip chip--ok">Covered</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <p class="panel-title">Arrivals, next 90 days</p>
+        <div class="arrivals" aria-label="Kit arrivals timeline">
+          <span class="arr" style="--d:34">LPT kit<span class="measured">day 34</span></span>
+          <span class="arr arr--late" style="--d:61">HPC kit<span class="measured">day 61, after need</span></span>
+        </div>
+        <div class="empty">
+          <strong>No spare engines in transit</strong>
+          The depot pipeline holds 22 engines. Transfers appear here when the plan sends one to a base.
+        </div>
+      </div>
+    </div>
+    <p class="mocknote">Illustrative mock values for layout review only.</p>
+  </div>
+</section>
+
+<!-- 5. Senaryo laboratuvarı -->
+<section class="screen" id="scenarios">
+  <div class="wrap">
+    <div class="screen-head">
+      <h2>Scenario lab</h2>
+      <p>Change one thing, compare 180 days of readiness under both policies.</p>
+    </div>
+    <div class="panels lab">
+      <form onsubmit="return false">
+        <div class="field">
+          <label for="tempo">Operating tempo</label>
+          <input id="tempo" type="range" min="-50" max="100" step="10" value="30">
+          <output for="tempo">+30 % sorties</output>
+        </div>
+        <div class="field">
+          <label for="kit">Kit to change</label>
+          <select id="kit"><option>HPC module kit</option><option>HPT module kit</option><option>LPT module kit</option></select>
+        </div>
+        <div class="field">
+          <label for="lead">Lead time multiplier</label>
+          <select id="lead"><option>1x</option><option selected>2x</option><option>3x</option></select>
+        </div>
+        <div class="field">
+          <label for="bays">Engine-change bays, Patrol Base</label>
+          <input id="bays" type="number" min="1" max="4" value="2">
+          <span class="hint">Aircraft per base is limited by the engine pool: Training at most 13.</span>
+        </div>
+        <button class="btn btn--primary" type="submit">Run 10 replications</button>
+      </form>
+      <div>
+        <p class="panel-title">Fleet readiness, 180-day mean, dot is mean, bar is 5 to 95 % of replications</p>
+        <div class="dist" style="--goal:66.7">
+          <div class="dist-axis"><span></span><div><span style="--x:0">50 %</span><span style="--x:66.7">80 % demand</span><span style="--x:100">95 %</span></div><span></span></div>
+          <div class="dist-row"><span>Baseline, optimized</span><div class="dist-track" style="--goal:66.7"><span class="dist-range" style="--a:70;--b:90"></span><span class="dist-mean" style="--m:80"></span></div><span class="measured">86.0 %</span></div>
+          <div class="dist-row"><span>Scenario, optimized</span><div class="dist-track" style="--goal:66.7"><span class="dist-range" style="--a:52;--b:76"></span><span class="dist-mean" style="--m:64.9"></span></div><span class="measured">79.2 %</span></div>
+          <div class="dist-row"><span>Scenario, rule-based</span><div class="dist-track" style="--goal:66.7"><span class="dist-range" style="--a:38;--b:70"></span><span class="dist-mean" style="--m:55.6"></span></div><span class="measured">75.0 %</span></div>
+          <div class="dist-row"><span>Scenario, rerun</span><div class="skeleton" aria-label="Running replications"></div><span class="measured">7 / 10</span></div>
+        </div>
+        <p class="verdict">Optimized keeps readiness <span class="measured">4.2</span> points higher than rule-based on the same seeds (5 to 95 %: <span class="measured">1.6</span> to <span class="measured">6.9</span>).</p>
+        <p class="mocknote">Illustrative mock values for layout review only. Not simulation output.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">NABIZ Phase 0 design mockup. Fictional fleet; engine data NASA N-CMAPSS (simulated commercial turbofan, CC0 1.0).</div>
+</footer>
+
+<script>
+  // Mockup: sim günü sayacı (gerçek uygulamada API'ye day=N gönderilir)
+  const dayEl = document.getElementById('day');
+  document.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
+    const s = Number(b.dataset.step);
+    dayEl.textContent = s === 0 ? 0 : Number(dayEl.textContent) + s;
+  }));
+  const t = document.getElementById('tempo'), o = document.querySelector('output[for="tempo"]');
+  t.addEventListener('input', () => { o.textContent = (t.value > 0 ? '+' : '') + t.value + ' % sorties'; });
+</script>
+</body>
+</html>
