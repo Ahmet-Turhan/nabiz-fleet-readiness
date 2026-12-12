@@ -31,7 +31,7 @@
 | File | Uncompressed size | CRC32 (zip) | SHA256 (extracted) | Content check |
 |---|---|---|---|---|
 | N-CMAPSS_DS01-005.h5 | 2.873 GB | ddff9029 | – | – |
-| N-CMAPSS_DS02-006.h5 | 2.450 GB | e85c00fc | pending | pending |
+| N-CMAPSS_DS02-006.h5 | 2.450 GB | e85c00fc | 47971a68b239ecb756833218a95d68ded6eb7e63ee84e86671c8b188de1ca765 | PASS (dev units 2,5,10,16,18,20; test 11,14,15; 4+14+14+10+4 variables as in paper) |
 | N-CMAPSS_DS03-012.h5 | 3.693 GB | 09436ac4 | – | – |
 | N-CMAPSS_DS04.h5 | 3.752 GB | ab3ca572 | – | – |
 | N-CMAPSS_DS05.h5 | 2.599 GB | 1f65f636 | – | – |
