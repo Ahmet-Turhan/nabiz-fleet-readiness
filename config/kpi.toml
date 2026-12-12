@@ -1,0 +1,13 @@
+# KPI eşikleri (bkz. docs/kpi_definitions.md). Senaryoda değiştirilebilir.
+
+[risk]
+critical_days = 7        # days_left <= 7 -> Critical
+warning_days = 30        # 7 < days_left <= 30 -> Warning
+parts_risk_flag = true   # K4b
+
+[horizons]
+short_days = 7
+long_days = 30
+
+[prediction]
+rul_lower_quantile = 0.10   # Faz 1'de kesinleşecek

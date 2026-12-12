@@ -25,3 +25,4 @@ Format: ID · date · decision · reason. Newest at the bottom.
 | D-019 | 2026-12-12 | Fleet-engine predictions are out-of-fold (group k-fold, flight-profile aware where possible). | Prevents leakage into the fleet view. |
 | D-020 | 2026-12-12 | Parameters split into scenario-adjustable and fixed data settings; scenarios validated (engine capacity per flight class); seed fixed across scenarios. | Prevents invalid scenarios and keeps comparisons fair. |
 | D-021 | 2026-12-12 | Whole user interface in English. | Portfolio consistency with docs. |
+| D-022 | 2026-12-12 | KPI set K1–K10 approved; risk thresholds 7 / 30 days on conservative `days_left`; parts-risk flag (K4b); each KPI marked Live or Sim only. | Shared definitions for all layers; links diagnosis to logistics. |
