@@ -1,0 +1,19 @@
+# Faz 1 makine öğrenmesi ayarları (bkz. docs/model_report.md)
+
+[features]
+w_cols = ["alt", "Mach", "TRA", "T2"]
+sensor_cols = ["T24", "T30", "T48", "T50", "P15", "P2", "P21", "P24", "Ps30", "P40", "P50", "Nf", "Nc", "Wf"]
+# Her motorun ilk N uçuşu sağlıklı referans kabul edilir (bozulma en erken 15. uçuşta başlıyor)
+baseline_flights = 10
+# Normalizasyon modelini eğitirken her k. satır alınır (hız için)
+normalizer_train_stride = 20
+# Uçuş özetlerini hesaplarken her k. satır alınır (1 Hz veri, ortalama/std için yeterli)
+feature_stride = 5
+# Seyir: uçuşun maksimum irtifasının bu oranından yüksek kısım
+cruise_alt_fraction = 0.9
+output_csv = "data/processed/flights.csv"
+normalizer_path = "artifacts/normalizer.joblib"
+
+[split]
+n_folds = 5
+seed = 42

@@ -1,3 +1,12 @@
+# Ana bağımlılıklar (tam kilitli liste: requirements-lock.txt)
+# PyTorch CPU sürümü için:
+--extra-index-url https://download.pytorch.org/whl/cpu
 h5py==3.16.0
 numpy==2.5.5
 pandas==3.1.2
+scikit-learn==1.10.0
+xgboost==3.4.1
+shap==0.54.1
+torch==2.15.0+cpu
+matplotlib==3.11.2
+pytest==9.2.0

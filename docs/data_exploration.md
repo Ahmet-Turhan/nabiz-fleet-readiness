@@ -41,7 +41,7 @@ Script: `scripts/explore_ncmapss.py`. First pass on **DS02** (other subsets to f
 4. **Fault-mode labels come from T.** The non-zero `*_mod` parameters identify the degraded modules (here: HPT, or HPT+LPT). → Target for the fault-mode classifier (D-003), derived per unit; never shown as a "diagnosis" directly.
 5. **`hs` is a coarse label.** It switches from normal to abnormal at a nearly fixed early flight (~16–19 in class 3). Useful as a two-stage target (healthy → degrading), not as a precise onset detector.
 6. **Raw sensors are dominated by operating conditions.** Spearman correlation between cruise-mean sensor values and RUL is weak (strongest: T48 −0.30, T50 −0.25). Temperatures after the turbines rising with degradation matches the HPT/LPT fault modes. → Phase 1 feature engineering must **normalize sensors for operating conditions** (e.g. regress sensors on W using healthy flights, use residuals) before windowing/aggregation.
-7. **Open question – sampling rate.** Rows per flight imply ~0.6 / 1.8 / 3.3 h at 1 Hz, while the paper describes class durations of 1–3 / 3–5 / 5–7 h. Either the sampling is not 1 Hz or only part of each flight is stored. To be resolved from the paper before Phase 1 (does not block Phase 0).
+7. **Sampling rate (resolved in Phase 1).** Altitude changes by 4–14 ft per row during climb, consistent with ~1 Hz sampling. Flights in DS01 start and end at ~3,000 ft, so ground and low-altitude segments are not stored (DS02: ~10,000 ft). This explains why rows per flight are lower than the paper's class durations (inference from the data, not stated in the paper).
 
 ## All subsets (`scripts/summarize_ncmapss.py`)
 
