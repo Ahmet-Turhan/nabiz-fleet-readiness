@@ -45,9 +45,10 @@ def fault_mode_from_t(t_last: np.ndarray, t_var: list[str]) -> str:
     return "+".join(sorted(mods, key=lambda m: order.index(m.lower()))) or "none"
 
 
-def iter_engines(stride: int = 1, max_cycle: int | None = None) -> Iterator[EngineData]:
+def iter_engines(stride: int = 1, max_cycle: int | None = None,
+                 subsets: list[str] | None = None) -> Iterator[EngineData]:
     """Havuzdaki her motoru sırayla döndürür. `stride` ile satır seyreltme, `max_cycle` ile uçuş sınırı."""
-    subsets = config.load("fleet")["engine_pool"]["subsets"]
+    subsets = subsets or config.load("fleet")["engine_pool"]["subsets"]
     raw_dir = config.path(config.load("data")["ncmapss"]["raw_dir"])
     for subset in subsets:
         with h5py.File(raw_dir / f"N-CMAPSS_{subset}.h5", "r") as f:
@@ -72,11 +73,11 @@ def iter_engines(stride: int = 1, max_cycle: int | None = None) -> Iterator[Engi
                     )
 
 
-def fit_normalizer(cfg: dict) -> list[HistGradientBoostingRegressor]:
+def fit_normalizer(cfg: dict, subsets: list[str] | None = None) -> list[HistGradientBoostingRegressor]:
     """Sağlıklı referans uçuşlarından W -> sensör modellerini eğitir (sensör başına bir model)."""
     k = cfg["baseline_flights"]
     w_parts, x_parts = [], []
-    for e in iter_engines(stride=cfg["normalizer_train_stride"], max_cycle=k):
+    for e in iter_engines(stride=cfg["normalizer_train_stride"], max_cycle=k, subsets=subsets):
         w_parts.append(e.w)
         x_parts.append(e.xs)
     w, xs = np.vstack(w_parts), np.vstack(x_parts)
@@ -93,12 +94,12 @@ def residuals(models: list, w: np.ndarray, xs: np.ndarray) -> np.ndarray:
     return xs - pred
 
 
-def flight_table(models: list, cfg: dict) -> pd.DataFrame:
+def flight_table(models: list, cfg: dict, subsets: list[str] | None = None) -> pd.DataFrame:
     """Her motor ve uçuş için tek satırlık özellik tablosu."""
     sensors, k = cfg["sensor_cols"], cfg["baseline_flights"]
     frac = cfg["cruise_alt_fraction"]
     rows = []
-    for e in iter_engines(stride=cfg["feature_stride"]):
+    for e in iter_engines(stride=cfg["feature_stride"], subsets=subsets):
         r = residuals(models, e.w, e.xs)
         r -= r[e.cycle <= k].mean(axis=0)  # motorun kendi referansı
         df = pd.DataFrame(r, columns=sensors)
