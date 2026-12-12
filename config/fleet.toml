@@ -68,3 +68,15 @@ LPT = { initial_stock = 2, lead_time_days = 60, kit_cost = 0.6 }
 [engine_pool]
 # Kullanılan alt kümeler (D-014); DS02 sadece literatür kontrolü, DS08d bozuk
 subsets = ["DS01-005", "DS03-012", "DS04", "DS05", "DS06", "DS07", "DS08a-009", "DS08c-008"]
+
+[scenario]
+# Senaryoda değiştirilebilen parametreler (diğerleri sabit veri ayarı: seed, flight_class,
+# hours_per_sortie, engines_per_aircraft, snapshot, time_scaling, engine_pool)
+adjustable = [
+  "bases.aircraft", "bases.sorties_per_week", "bases.required_ready_fraction",
+  "bases.engine_change_bays", "bases.technician_teams",
+  "maintenance.*", "costs.*",
+  "modules.*.initial_stock", "modules.*.lead_time_days", "modules.*.kit_cost",
+]
+# Sınır kontrolü: aircraft * engines_per_aircraft <= o uçuş sınıfındaki motor sayısı
+validate_engine_capacity = true

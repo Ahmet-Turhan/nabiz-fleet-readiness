@@ -87,3 +87,12 @@ same flight profile does not appear in both training and prediction where possib
 All parameters above live in `config/fleet.toml` and are exposed to the scenario engine:
 aircraft per base, sorties per week, hours per sortie, required ready fraction, bays, technician teams,
 maintenance durations, costs, module stock and lead times, snapshot range, time scaling, seed.
+
+### Adjustable vs fixed
+- **Adjustable in scenarios:** aircraft per base, sorties per week, required ready fraction, bays, technician teams,
+  maintenance durations, costs, module stock / lead time / cost.
+- **Fixed data settings:** seed, base ↔ flight-class mapping, hours per sortie, engines per aircraft, snapshot range,
+  time scaling, engine pool. A scenario changes only what the user changes; the seed stays fixed so that
+  scenario results are comparable with the baseline.
+- **Validation:** a scenario is rejected if a base needs more engines than its flight-class pool holds
+  (e.g. Training Base: 26 engines → at most 13 aircraft).

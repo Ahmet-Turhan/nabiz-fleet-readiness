@@ -23,3 +23,5 @@ Format: ID · date · decision · reason. Newest at the bottom.
 | D-017 | 2026-12-12 | Future degradation = replay of real N-CMAPSS trajectories; replacement engines start their own trajectory from flight 1. | No invented degradation curves. |
 | D-018 | 2026-12-12 | All fleet parameters in `config/fleet.toml`, changeable by the scenario engine; values without a source marked [assumption]. Costs in relative units. | User requirement; honesty rule. |
 | D-019 | 2026-12-12 | Fleet-engine predictions are out-of-fold (group k-fold, flight-profile aware where possible). | Prevents leakage into the fleet view. |
+| D-020 | 2026-12-12 | Parameters split into scenario-adjustable and fixed data settings; scenarios validated (engine capacity per flight class); seed fixed across scenarios. | Prevents invalid scenarios and keeps comparisons fair. |
+| D-021 | 2026-12-12 | Whole user interface in English. | Portfolio consistency with docs. |
