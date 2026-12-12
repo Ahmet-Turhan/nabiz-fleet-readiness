@@ -1,0 +1,146 @@
+# Architecture
+
+Status: Phase 0 draft. Related: `fleet_assumptions.md`, `kpi_definitions.md`, `decisions.md`.
+
+## 1. Overview
+
+```
+N-CMAPSS .h5 (28 GB raw, per-second)
+   │  src/nabiz/ml/features  – per-flight features, operating-condition normalization
+   ▼
+Per-flight table (~7k rows, CSV)
+   │  src/nabiz/ml           – RUL quantile model + fault-mode classifier, group k-fold, SHAP
+   ▼
+Out-of-fold predictions for every (engine, flight)  ──►  artifacts/ (models, CSV)
+   │  src/nabiz/fleet        – fleet generation from config/fleet.toml
+   │  src/nabiz/db           – load into SQL Server (database NABIZ)
+   ▼
+SQL Server ─────────────────────────────────────────►  Power BI (management report)
+   ▲   │
+   │   ▼
+src/nabiz/simulation (SimPy) ◄─► src/nabiz/optimization (OR-Tools CP-SAT, weekly re-planning)
+   │
+   ▼
+src/nabiz/api (FastAPI, API-first, OpenAPI)  ──►  frontend/ (React + Vite + TS, mobile-first)
+```
+
+Principles:
+- **Raw data is processed once.** Everything downstream works on small per-flight tables.
+- **Predictions are precomputed** for every engine and flight (out-of-fold, D-019). The simulation looks them up instead of running models → fast and leak-free.
+- **API-first.** The React UI, Power BI and any future client (mobile app, 3D view) use the same data/API; no business logic in the frontend.
+- **Configuration over code.** All parameters in `config/*.toml` (D-018, D-020).
+- **Reusable core.** Simulation and optimization modules depend on plain data classes, not on N-CMAPSS specifics.
+
+## 2. Time model
+
+- **Day 0 = fixed snapshot** ("today"), generated from the base seed (D-015, snapshot range in config).
+- **Time advance (UI control +1 day / +1 week / reset):** stateless. The API receives `day=N`; the simulation runs
+  from day 0 to N with the recommended (optimized) policy on the base seed and returns the fleet state.
+  Results are cached per `(scenario parameters, policy, seed, day)`. Reset = day 0. No mutable state is stored,
+  so concurrent users cannot interfere. Limitation (v1): the recommended plan is applied automatically; manual
+  approval of individual actions is post-v1.
+
+## 3. Simulation (SimPy)
+
+Daily-resolution discrete-event model per base:
+- **Flights:** each aircraft flies according to base tempo. Each flight advances both engines by one N-CMAPSS flight
+  (replay of the real trajectory, D-017). An engine that reaches its last flight fails in service → unscheduled removal.
+- **Maintenance:** engine changes need one bay and one technician team; durations from config.
+- **Depot:** removed engines enter overhaul; module kits required by the *predicted* fault mode are consumed or ordered (lead time).
+- **Replacement engines:** drawn from the depot pipeline.
+
+**Stochastic elements** (needed for meaningful replications):
+| Element | Distribution [assumption] |
+|---|---|
+| Sorties per aircraft per day | Poisson around base tempo |
+| Kit lead time | lead time × lognormal factor (mean 1) |
+| Replacement engine choice | random draw from available pipeline engines |
+
+**Replications and fair comparison:** both policies run with the **same list of seeds** (common random numbers).
+Results are reported as mean and 5–95 % range per KPI, plus the **paired difference** (optimized − rule-based) per seed.
+- UI: default 10 replications, solver time limit per weekly plan, target response ≤ ~30 s.
+- Phase 3 report: 30 replications, run offline.
+
+## 4. Maintenance policies
+
+| Policy | Logic |
+|---|---|
+| **Rule-based (baseline)** | Each week: every engine in risk class *Critical* (K4) is scheduled at the first free bay/team day at its base, in order of `days_left`. |
+| **Optimized (CP-SAT)** | Each week, for a 30-day horizon: choose a removal day (or "not in horizon") per engine. Constraints: bay and team capacity per base and day; kit availability; removal no later than `days_left` (hard where feasible, otherwise heavily penalized). Objective: minimize expected cost = removal and kit costs + aircraft-down days + penalty for early removal (wasted life, estimated from `RUL_mid`) + penalty for readiness falling below demand. |
+
+Both policies see only predictions (`RUL_low`, `RUL_mid`, predicted fault mode), never ground truth.
+
+## 5. Data model (SQL Server, draft)
+
+| Table | Key columns | Notes |
+|---|---|---|
+| `base` | base_id, name, flight_class, required_ready_fraction | from config |
+| `aircraft` | aircraft_id, base_id, tail_number | fictional tail numbers |
+| `engine` | engine_id, source_subset, source_unit, flight_class, total_flights | `true_fault_mode` kept in a separate evaluation table, not exposed by the API as diagnosis |
+| `engine_flight` | engine_id, flight_no, selected sensor summaries | for trend charts |
+| `prediction` | engine_id, flight_no, rul_low, rul_mid, rul_high, p_fan … p_lpt, predicted_fault | out-of-fold |
+| `prediction_explanation` | engine_id, flight_no, rank, feature, shap_value | top-k SHAP |
+| `module_kit` | kit, initial_stock, lead_time_days, kit_cost | from config |
+| `scenario` | scenario_id, name, params_json, created_at | params validated (D-020) |
+| `scenario_run` | run_id, scenario_id, policy, seed | one row per replication |
+| `kpi_daily` | run_id, day, base_id, ready, assigned, readiness, … | K1–K10 inputs |
+| `maintenance_event` | run_id, day, engine_id, aircraft_id, event_type, kit, cost | |
+| `planned_removal` | run_id, plan_week, engine_id, planned_day | plan snapshots |
+
+Power BI reads the baseline scenario's runs (and any saved scenarios). Schema finalized and indexed in Phase 2.
+
+## 6. API (FastAPI, draft)
+
+| Method | Path | Purpose | User scenario |
+|---|---|---|---|
+| GET | `/health` | liveness | – |
+| GET | `/fleet/summary?day=` | readiness per base, risk counts, alerts | 1, 5 |
+| GET | `/engines?base=&risk=&day=` | engine list with risk class, parts-risk flag, top reasons | 1, 6 |
+| GET | `/engines/{id}?day=` | RUL interval, sensor trends, SHAP, predicted fault mode | 2, 6 |
+| GET | `/plan?policy=&day=` | removal plan for the next 30 days | 3 |
+| GET | `/plan/compare?day=` | optimized vs rule-based KPIs | 3 |
+| GET | `/scenarios/parameters` | adjustable parameters, defaults, limits | 4 |
+| POST | `/scenarios` | run a scenario (replications, both policies) | 4 |
+| GET | `/scenarios/{id}` | results: KPI mean, 5–95 %, paired difference | 4 |
+
+Scenario runs execute synchronously when fast; if needed, FastAPI background tasks with polling (no extra queue system).
+
+## 7. Storage formats
+- Per-flight features and predictions: **CSV** (small; avoids adding `pyarrow`).
+- Models: `joblib` (ships with scikit-learn); PyTorch LSTM: `torch.save`.
+- `artifacts/` and `data/` are git-ignored.
+
+## 8. Deployment (Phase 5)
+Docker Compose: SQL Server (Linux container), API, frontend. The image/bundle ships **processed data and trained models**,
+not the 28 GB raw data. Raw download (`scripts/download_ncmapss.py`) and full rebuild are documented in the README.
+Power BI Desktop is Windows-only; the `.pbix` is opened separately (documented limitation).
+
+## 9. Folder structure
+
+```
+nabiz-fleet-readiness/
+├── config/            # data.toml, fleet.toml, kpi.toml
+├── data/              # raw/, processed/ (git-ignored)
+├── artifacts/         # models, predictions (git-ignored)
+├── docs/              # architecture, decisions, data_sources, data_exploration, fleet_assumptions, kpi_definitions, model_report
+├── scripts/           # download, verify, explore, pipeline entry points
+├── src/nabiz/
+│   ├── ml/            # features, models, explain
+│   ├── fleet/         # fleet generation
+│   ├── simulation/    # SimPy model
+│   ├── optimization/  # policies (rule-based, CP-SAT)
+│   ├── db/            # SQLAlchemy models, loaders
+│   └── api/           # FastAPI app
+├── frontend/          # React app
+├── powerbi/
+├── tests/
+└── docker/
+```
+
+## 10. Testing strategy
+- **Data:** integrity (checksums), schema and unit counts, no engine in both train and test of a fold.
+- **ML:** no leakage (fold assignment), interval coverage computed on held-out folds.
+- **Simulation sanity:** zero failures with unlimited capacity and perfect foresight; readiness falls when tempo rises;
+  determinism (same seed → same result).
+- **Optimization:** plans respect capacity and kit constraints.
+- **API:** contract tests for each endpoint.
