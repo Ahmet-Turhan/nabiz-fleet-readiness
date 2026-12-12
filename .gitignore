@@ -1,0 +1,31 @@
+# Veri (büyük, git'e girmez)
+data/
+*.h5
+*.zip
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Gizli bilgiler
+.env
+.env.*
+kaggle.json
+
+# Model ve çıktı dosyaları
+artifacts/
+logs/
+
+# Frontend
+node_modules/
+frontend/dist/
+
+# Editör / sistem
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+

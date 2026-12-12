@@ -1,0 +1,20 @@
+# Veri kaynakları ve beklenen bütünlük değerleri (bkz. docs/data_sources.md)
+
+[ncmapss]
+raw_dir = "data/raw/ncmapss"
+# Ana kaynak: mohyunho/N-CMAPSS_DL README'sindeki Google Drive yedeği (resmi NASA linki 403)
+url = "https://drive.usercontent.google.com/download?id=1X9pHm2E3U0bZZbXIhJubVGSL3rtzqFkn&export=download&confirm=t"
+archive_prefix = "data_set/"
+
+# Zip içindeki CRC32 değerleri (iki bağımsız kopyada aynı)
+[ncmapss.crc32]
+"N-CMAPSS_DS01-005.h5" = "ddff9029"
+"N-CMAPSS_DS02-006.h5" = "e85c00fc"
+"N-CMAPSS_DS03-012.h5" = "09436ac4"
+"N-CMAPSS_DS04.h5" = "ab3ca572"
+"N-CMAPSS_DS05.h5" = "1f65f636"
+"N-CMAPSS_DS06.h5" = "09f6f33b"
+"N-CMAPSS_DS07.h5" = "9b8b410c"
+"N-CMAPSS_DS08a-009.h5" = "b823a8fe"
+"N-CMAPSS_DS08c-008.h5" = "f4a5f8c5"
+"N-CMAPSS_DS08d-010.h5" = "c3acd78a"
