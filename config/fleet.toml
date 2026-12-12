@@ -1,0 +1,70 @@
+# Sanal filo parametreleri (bkz. docs/fleet_assumptions.md)
+# Tüm değerler senaryo motorunda değiştirilebilir. "assumption" = kaynağı olmayan tasarım varsayımı.
+
+[general]
+seed = 42
+engines_per_aircraft = 2
+cost_unit = "relative"           # dolar değil, göreli maliyet birimi
+time_scaling = 1.0               # 1 N-CMAPSS uçuşu = 1 görev uçuşu (hızlandırılmış bozulma)
+
+[snapshot]
+# "Bugün" anında takılı motorların ömür konumu (oran), assumption
+life_fraction_min = 0.10
+life_fraction_max = 0.90
+
+[[bases]]
+id = "TRN"
+name = "Training Base"
+flight_class = 1                 # N-CMAPSS Fc=1 (1–3 h)
+aircraft = 10
+sorties_per_week = 3.0           # uçak başına, assumption
+hours_per_sortie = 2.0           # sınıf aralığının ortası
+required_ready_fraction = 0.80   # görev talebi, assumption
+engine_change_bays = 2           # assumption
+technician_teams = 2             # assumption
+
+[[bases]]
+id = "AIR"
+name = "Airlift Base"
+flight_class = 2                 # Fc=2 (3–5 h)
+aircraft = 12
+sorties_per_week = 1.5
+hours_per_sortie = 4.0
+required_ready_fraction = 0.80
+engine_change_bays = 2
+technician_teams = 2
+
+[[bases]]
+id = "PAT"
+name = "Patrol Base"
+flight_class = 3                 # Fc=3 (5–7 h)
+aircraft = 12
+sorties_per_week = 1.0
+hours_per_sortie = 6.0
+required_ready_fraction = 0.80
+engine_change_bays = 2
+technician_teams = 2
+
+[maintenance]
+# Süreler gün cinsinden, assumption
+scheduled_engine_change_days = 1.5
+unscheduled_engine_change_days = 4.0
+depot_overhaul_days = 45          # kit beklemesi hariç
+
+[costs]
+# Göreli birim, assumption
+scheduled_removal = 1.0
+unscheduled_removal = 3.0
+aircraft_down_per_day = 0.2
+
+[modules]
+# Arıza modu -> gereken modül kiti. Stok merkez depoda, teslim süresi gün. assumption
+fan = { initial_stock = 2, lead_time_days = 30, kit_cost = 0.5 }
+LPC = { initial_stock = 2, lead_time_days = 45, kit_cost = 0.4 }
+HPC = { initial_stock = 2, lead_time_days = 60, kit_cost = 0.8 }
+HPT = { initial_stock = 2, lead_time_days = 75, kit_cost = 1.0 }
+LPT = { initial_stock = 2, lead_time_days = 60, kit_cost = 0.6 }
+
+[engine_pool]
+# Kullanılan alt kümeler (D-014); DS02 sadece literatür kontrolü, DS08d bozuk
+subsets = ["DS01-005", "DS03-012", "DS04", "DS05", "DS06", "DS07", "DS08a-009", "DS08c-008"]
