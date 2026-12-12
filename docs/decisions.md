@@ -16,3 +16,5 @@ Format: ID · date · decision · reason. Newest at the bottom.
 | D-010 | 2026-12-12 | Docker installation deferred to Phase 5. | Only needed for packaging. |
 | D-011 | 2026-12-12 | `h5py` added (tool rule 5.4 approved). | Required to read N-CMAPSS HDF5 files; no simpler alternative. |
 | D-012 | 2026-12-12 | Data download via a small stdlib-only script that reads the remote zip with HTTP range requests and extracts single files. | Avoids downloading the full 15.8 GB archive; no extra tools (e.g. `gdown`). |
+| D-013 | 2026-12-12 | **DS08d excluded**: file is truncated at source (identical CRC32 in both mirrors; padding opens it but HDF5 metadata is corrupt). | No intact copy available. |
+| D-014 | 2026-12-12 | *Proposed:* **DS02 excluded** from model training and fleet; engine pool = 90 unique engines from DS01, DS03–DS07, DS08a, DS08c. | DS02 duplicates DS01/DS03 engines (cropped above ~10,000 ft) with a conflicting split → double counting and leakage. Pending user approval. |

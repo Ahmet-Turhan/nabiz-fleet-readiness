@@ -42,3 +42,37 @@ Script: `scripts/explore_ncmapss.py`. First pass on **DS02** (other subsets to f
 5. **`hs` is a coarse label.** It switches from normal to abnormal at a nearly fixed early flight (~16–19 in class 3). Useful as a two-stage target (healthy → degrading), not as a precise onset detector.
 6. **Raw sensors are dominated by operating conditions.** Spearman correlation between cruise-mean sensor values and RUL is weak (strongest: T48 −0.30, T50 −0.25). Temperatures after the turbines rising with degradation matches the HPT/LPT fault modes. → Phase 1 feature engineering must **normalize sensors for operating conditions** (e.g. regress sensors on W using healthy flights, use residuals) before windowing/aggregation.
 7. **Open question – sampling rate.** Rows per flight imply ~0.6 / 1.8 / 3.3 h at 1 Hz, while the paper describes class durations of 1–3 / 3–5 / 5–7 h. Either the sampling is not 1 Hz or only part of each flight is stored. To be resolved from the paper before Phase 1 (does not block Phase 0).
+
+## All subsets (`scripts/summarize_ncmapss.py`)
+
+DS08d could not be read (truncated at source, see `data_sources.md`). The other 9 files hold **99 unit records**.
+
+| File | Dev | Test | Fault mode (degraded modules) |
+|---|---|---|---|
+| DS01-005 | 6 | 4 | HPT |
+| DS02-006 | 6 | 3 | HPT or HPT+LPT (see duplicate note) |
+| DS03-012 | 9 | 6 | HPT+LPT |
+| DS04 | 6 | 4 | fan |
+| DS05 | 6 | 4 | HPC |
+| DS06 | 6 | 4 | LPC+HPC |
+| DS07 | 6 | 4 | LPT |
+| DS08a-009 | 9 | 6 | fan+LPC+HPC+HPT+LPT |
+| DS08c-008 | 6 | 4 | fan+LPC+HPC+HPT+LPT |
+
+Engine life: 48–100 flights (mean 75.5). Flight classes are well spread across subsets (except DS02).
+
+### Finding: DS02 is not a separate fleet of engines
+DS02 units have the same flight counts, flight conditions and health-parameter trajectories as units in DS01 / DS03
+(DS02 u2, u5, u10 = DS01 u2, u5, u10; DS02 u16, u18, u20 = DS03 u6, u8, u10; DS02 u11, u14, u15 = DS03 u11, u14, u15).
+Every DS02 row exists in the corresponding DS01/DS03 flight; DS02 only drops the low-altitude part of each flight (it starts at ~10,000 ft).
+The DS02 split also conflicts with DS01 (DS01 unit 10 is *test*, the same engine is *dev* in DS02).
+→ Combining DS02 with DS01/DS03 would **double-count engines and leak test engines into training**.
+This also explains the lower rows-per-flight in DS02 (finding 7 above).
+
+### Finding: flight profiles are reused across subsets
+Different subsets reuse identical flight-condition sequences (e.g. DS05 u8 and DS06 u8 have identical W, different degradation).
+→ When splitting data in Phase 1, the same flight profile should not appear in both train and test, otherwise the
+operating-condition normalization can be partly memorized. Group-aware splitting will be evaluated in Phase 1.
+
+### Usable engine pool (proposal)
+DS01, DS03, DS04, DS05, DS06, DS07, DS08a, DS08c → **90 unique engines**, 7 fault modes, all three flight classes.

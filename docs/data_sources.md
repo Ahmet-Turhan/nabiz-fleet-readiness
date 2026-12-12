@@ -24,22 +24,23 @@
   [nuhasa20/Final-Year-Project `ncmapss-ds01-ds08`](https://github.com/nuhasa20/Final-Year-Project/releases/tag/ncmapss-ds01-ds08) (one zip per file).
 
 ### Integrity verification
-1. CRC32 values stored in both mirrors' zip archives were compared: **identical** for the files checked so far (DS01, DS02).
+1. CRC32 values stored in both mirrors' zip archives were compared: **identical** (checked DS01, DS02, DS08d).
+   All 10 extracted files match the CRC32 recorded in the archive.
 2. After extraction, the CRC32 and SHA256 of each `.h5` file are computed and recorded below.
 3. Content is checked against the paper (file name, unit IDs, dev/test split, variable list, flight classes).
 
 | File | Uncompressed size | CRC32 (zip) | SHA256 (extracted) | Content check |
 |---|---|---|---|---|
-| N-CMAPSS_DS01-005.h5 | 2.873 GB | ddff9029 | – | – |
+| N-CMAPSS_DS01-005.h5 | 2.873 GB | ddff9029 | 3abdcee2a3c8136e8880e5d43ac8cdf12ab9f7f3ab37145f23b24c11335afbed | opens OK |
 | N-CMAPSS_DS02-006.h5 | 2.450 GB | e85c00fc | 47971a68b239ecb756833218a95d68ded6eb7e63ee84e86671c8b188de1ca765 | PASS (dev units 2,5,10,16,18,20; test 11,14,15; 4+14+14+10+4 variables as in paper) |
-| N-CMAPSS_DS03-012.h5 | 3.693 GB | 09436ac4 | – | – |
-| N-CMAPSS_DS04.h5 | 3.752 GB | ab3ca572 | – | – |
-| N-CMAPSS_DS05.h5 | 2.599 GB | 1f65f636 | – | – |
-| N-CMAPSS_DS06.h5 | 2.549 GB | 09f6f33b | – | – |
-| N-CMAPSS_DS07.h5 | 2.715 GB | 9b8b410c | – | – |
-| N-CMAPSS_DS08a-009.h5 | 3.237 GB | b823a8fe | – | – |
-| N-CMAPSS_DS08c-008.h5 | 2.413 GB | f4a5f8c5 | – | – |
-| N-CMAPSS_DS08d-010.h5 | 2.885 GB | c3acd78a | – | – |
+| N-CMAPSS_DS03-012.h5 | 3.693 GB | 09436ac4 | f67cc4bd0cf927f09eb8e0198bd62c777e1c6213177cfc46d81cc43bba52c333 | opens OK |
+| N-CMAPSS_DS04.h5 | 3.752 GB | ab3ca572 | 2b58cbb78497679fadafe0761203b2ae3b0e4e1193039dc34ca25f17ecaeb2e6 | opens OK |
+| N-CMAPSS_DS05.h5 | 2.599 GB | 1f65f636 | ef99ead42ac184503035895797c16e9a7e42554a08074aa760d0bba39db42e23 | opens OK |
+| N-CMAPSS_DS06.h5 | 2.549 GB | 09f6f33b | 91ccf478b21dd6337cfa608f20b647ec04228d59cf4ee59be87fad5f08b17b20 | opens OK |
+| N-CMAPSS_DS07.h5 | 2.715 GB | 9b8b410c | 2f88abc61a532d2e30a6e5ff100a511be4921484a6c7071bc8504e300da4d3bd | opens OK |
+| N-CMAPSS_DS08a-009.h5 | 3.237 GB | b823a8fe | 10ddf52e5441a05e3d0d8d797a34e0e5a9ac73dce8ae35d7b22d1ef224d24836 | opens OK |
+| N-CMAPSS_DS08c-008.h5 | 2.413 GB | f4a5f8c5 | 150bf696dcf4bbac84518f439ac0d491410037881e214c5b10c048a71770bb38 | opens OK |
+| N-CMAPSS_DS08d-010.h5 | 2.885 GB | c3acd78a | 693b035be5e78d50d5da58bcac559e44ee371159efdebe2fac433e567a8af884 | **FAIL – truncated at source** (32 bytes short, HDF5 metadata corrupt; identical in both mirrors). Excluded. |
 
 Note: the distributed package contains DS08a, DS08c and DS08d only (no DS08b / DS08e), so fewer than the 128 units described in the paper are available.
 
