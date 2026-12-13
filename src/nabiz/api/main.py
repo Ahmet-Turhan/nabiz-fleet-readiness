@@ -3,13 +3,26 @@ Dokümantasyon: http://localhost:8000/docs
 """
 from __future__ import annotations
 
+import threading
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from nabiz import config
 from nabiz.api.routes import fleet, scenarios
 
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Senaryo karşılaştırmasının baz koşusu (~15 s) açılışta arka planda hazırlanır; ilk kullanıcı beklemez
+    threading.Thread(target=scenarios.baseline_runs, daemon=True).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="NABIZ – Fleet Health & Readiness API",
     version="0.4.0",
     description="Decision support for a **simulated** fleet. Predictions are out-of-fold; ground truth is never "

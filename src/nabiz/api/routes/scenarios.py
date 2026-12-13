@@ -39,7 +39,7 @@ def _run(overrides: dict) -> pd.DataFrame:
 
 
 @lru_cache(maxsize=1)
-def _baseline() -> pd.DataFrame:
+def baseline_runs() -> pd.DataFrame:
     return _run({})
 
 
@@ -93,7 +93,7 @@ def run_scenario(req: ScenarioRequest) -> dict:
         runs.assign(scenario_id=sid, has_detail=False)[["scenario_id", "policy", "seed", "has_detail"] + KPIS
                                                        + ["kit_zero_stock_days"]].to_sql(
             "scenario_run", c, schema="dbo", if_exists="append", index=False)
-    base = summarize(_baseline())
+    base = summarize(baseline_runs())
     res = summarize(runs)
     rec = "optimized"
     vs_base = {k: res["policies"][rec][k]["mean"] - base["policies"][rec][k]["mean"] for k in KPIS}
@@ -145,7 +145,7 @@ def stock_investment(lead_time_factor: float = 1.0) -> dict:
     df = df[df.lead_time_factor == lead_time_factor]
     if df.empty:
         raise HTTPException(404, "no results for this lead_time_factor (available: 1.0, 2.0)")
-    stock_cols = [c for c in df.columns if c.startswith("stock_")]
+    stock_cols = [c for c in df.columns if c.startswith("stock_") and c != "stock_investment_mean"]
     rows = []
     for (sl, pol), g in df.groupby(["service_level", "policy"]):
         rows.append({"service_level": float(sl), "policy": pol, "stock_investment": float(g.base_stock_value.iloc[0]),

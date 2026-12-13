@@ -152,16 +152,23 @@ def engine_row(engine_id: str, info: dict, st: DayState) -> dict:
         "engine_id": engine_id, **info, "flights_flown": flown,
         "rul_low": round(float(p.rul_low), 1), "rul_mid": round(float(p.rul_mid), 1),
         "rul_high": round(float(p.rul_high), 1), "days_left": round(days_left, 1),
+        "days_mid": round(float(p.rul_mid) / rate(b), 1), "days_high": round(float(p.rul_high) / rate(b), 1),
         "risk": risk_class(days_left, kpi["critical_days"], kpi["warning_days"]) if installed else None,
         "diagnosis": diag,
         "parts_risk_kits": parts_risk(mode, days_left, st) if installed and diag["predicted_mode"] else [],
-        "planned_removal_day": st.sim.plan.get(engine_id),
+        # ekranlarda tek plan: bugünkü durumdan hesaplanan önerilen plan (plan ekranıyla aynı)
+        "planned_removal_day": snapshot_plans(st)["optimized"].get(engine_id),
     }
 
 
 def snapshot_plans(st: DayState) -> dict[str, dict[str, int]]:
-    """Aynı durumda iki politikanın bugünkü planı (karşılaştırma için)."""
-    snap = st.sim.snapshot(st.day + 1)
+    """Aynı durumda iki politikanın bugünkü planı (karşılaştırma için). Gün başına bir kez hesaplanır."""
+    return _plans(st.day)
+
+
+@lru_cache(maxsize=32)
+def _plans(day: int) -> dict[str, dict[str, int]]:
+    snap = day_state(day).sim.snapshot(day + 1)
     return {"optimized": recommended_policy().plan(snap), "rule_based": RuleBasedPolicy().plan(snap)}
 
 

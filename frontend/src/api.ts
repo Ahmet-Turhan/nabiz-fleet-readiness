@@ -1,0 +1,129 @@
+// API istemcisi ve yanıt tipleri (src/nabiz/api ile aynı sözleşme)
+import { useEffect, useState } from 'react'
+
+const BASE = import.meta.env.VITE_API_BASE ?? '/api'
+
+export type Risk = 'Critical' | 'Warning' | 'Normal' | null
+export type DiagnosisStatus = 'no_clear_signature' | 'low_confidence' | 'diagnosed'
+
+export interface Diagnosis {
+  probabilities: Record<string, number>
+  predicted_mode: string | null
+  confidence: number
+  status: DiagnosisStatus
+}
+export interface Reason { feature: string; label: string; shap_flights: number; effect: string }
+
+export interface EngineRow {
+  engine_id: string
+  status: 'installed' | 'in_maintenance' | 'failed' | 'spare' | 'in_overhaul'
+  aircraft_id: string | null
+  position: number | null
+  base_id: string
+  flights_flown: number
+  rul_low: number
+  rul_mid: number
+  rul_high: number
+  days_left: number
+  days_mid: number
+  days_high: number
+  risk: Risk
+  diagnosis: Diagnosis
+  parts_risk_kits: string[]
+  planned_removal_day: number | null
+  top_reasons?: Reason[]
+  expected_return_day?: number
+}
+
+export interface BaseSummary {
+  base_id: string; name: string; assigned: number; ready: number; readiness: number; required: number
+  below_demand: boolean; in_maintenance: number; spares: number; critical: number; warning: number
+  critical_backlog: number; parts_risk: number
+}
+export interface FleetSummary {
+  day: number; horizon_days: number
+  fleet: { assigned: number; ready: number; readiness: number }
+  bases: BaseSummary[]
+  readiness_trend: { day: number; readiness: number }[]
+  notice: string
+}
+export interface EngineList { day: number; count: number; engines: EngineRow[] }
+export interface EngineDetail extends EngineRow {
+  day: number
+  source: { subset: string; unit: number; flight_class: number }
+  rul_history: { flight: number; rul_low: number; rul_mid: number; rul_high: number }[]
+  sensor_trends: Record<string, number[]>
+  reasons: Reason[]
+  required_kits: string[]
+}
+export interface PlanItem {
+  engine_id: string; aircraft_id: string | null; base_id: string; planned_day: number; days_left: number
+  risk: Risk; predicted_mode: string | null; kits: string[]; parts_risk_kits: string[]; in_other_plan: boolean
+}
+export interface Plan {
+  day: number; policy: 'optimized' | 'rule_based'; horizon_days: number; change_days: number
+  removals: PlanItem[]
+  capacity_load: Record<string, { capacity: number; daily_used: number[]; load_7d: number; load_30d: number }>
+  note: string
+}
+export interface Stat { mean: number; p5: number; p95: number }
+export interface ScenarioResult {
+  replications: number
+  policies: Record<string, Record<string, Stat>>
+  optimized_minus_rule_based?: Record<string, { mean: number; ci95: number | null }>
+}
+export interface PlanCompare { scenario: string; result: ScenarioResult; note: string }
+export interface Kit {
+  kit_id: string; on_hand: number; in_transit: number; waiting_overhauls: number; base_stock: number
+  lead_time_days: number; kit_cost: number; history: number[]
+}
+export interface Parts {
+  day: number; kits: Kit[]
+  in_overhaul: { engine_id: string; base_id: string; expected_return_day: number | null }[]
+  parts_risk_engines: { engine_id: string; base_id: string; days_left: number; kits: string[] }[]
+}
+export interface Param { key: string; label: string; default: number; min: number; max: number; step: number; unit: string }
+export interface ScenarioRun {
+  scenario_id: number; name: string; overrides: Record<string, number>
+  result: ScenarioResult; baseline: ScenarioResult; recommended_minus_baseline: Record<string, number>
+}
+export interface StockRow {
+  service_level: number; policy: string; stock_investment: number; stock: Record<string, number>
+  readiness_mean: number; unscheduled_removals: number; kit_wait_mean: number; total_cost: number
+}
+export interface Meta {
+  horizon_days: number
+  risk_thresholds_days: { critical_days: number; warning_days: number }
+  bases: { id: string; name: string }[]
+  labels: Record<string, string>
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const r = await fetch(BASE + path, init)
+  if (!r.ok) {
+    const body = await r.json().catch(() => null)
+    const detail = typeof body?.detail === 'string' ? body.detail : r.statusText
+    throw new Error(detail || `HTTP ${r.status}`)
+  }
+  return r.json() as Promise<T>
+}
+
+export const postScenario = (name: string, overrides: Record<string, number>) =>
+  request<ScenarioRun>('/scenarios', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, overrides }),
+  })
+
+interface Loaded<T> { key: string; data?: T; error?: string }
+
+/** GET isteği; yeni istek yüklenirken önceki veri ekranda kalır (titreme olmaz). */
+export function useApi<T>(path: string) {
+  const [state, setState] = useState<Loaded<T>>({ key: '' })
+  useEffect(() => {
+    let live = true
+    request<T>(path)
+      .then((data) => live && setState({ key: path, data }))
+      .catch((e: Error) => live && setState((s) => ({ key: path, data: s.data, error: e.message })))
+    return () => { live = false }
+  }, [path])
+  return { data: state.data, error: state.key === path ? state.error : undefined, loading: state.key !== path }
+}

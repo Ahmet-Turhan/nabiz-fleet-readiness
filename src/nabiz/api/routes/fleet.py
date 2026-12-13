@@ -111,7 +111,7 @@ def plan(day: int = Day, policy: str = Query("optimized", pattern="^(optimized|r
         used = [planned[i] + snap.busy[b][i] for i in range(snap.horizon_days)]
         load[b] = {"capacity": cap, "daily_used": used,
                    "load_7d": round(sum(used[:7]) / (cap * 7), 3), "load_30d": round(sum(used) / (cap * 30), 3)}
-    return {"day": st.day, "policy": policy, "horizon_days": snap.horizon_days, "removals": items,
+    return {"day": st.day, "policy": policy, "horizon_days": snap.horizon_days, "change_days": dur, "removals": items,
             "capacity_load": load,
             "note": "Plan computed for the current state; the simulation re-plans weekly."}
 

@@ -117,3 +117,14 @@ def test_scenario_run_saved_and_cleaned_up():
         with get_engine().begin() as c:
             c.exec_driver_sql("DELETE FROM dbo.scenario_run WHERE scenario_id = ?", (sid,))
             c.exec_driver_sql("DELETE FROM dbo.scenario WHERE scenario_id = ?", (sid,))
+
+
+def test_stock_investment_kits_only():
+    rows = C.get("/analysis/stock-investment").json()["rows"]
+    assert set(rows[0]["stock"]) == {"fan", "LPC", "HPC", "HPT", "LPT"}
+
+
+def test_planned_day_consistent_across_screens():
+    plan = {r["engine_id"]: r["planned_day"] for r in C.get("/plan?day=7").json()["removals"]}
+    for e in C.get("/engines?day=7").json()["engines"]:
+        assert e["planned_removal_day"] == plan.get(e["engine_id"])
