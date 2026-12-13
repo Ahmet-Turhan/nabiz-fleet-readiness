@@ -33,8 +33,8 @@ Cost is in relative units (K9). Differences are `policy − rule_based`, paired 
 | Tempo + 30 % | 95.6 % → 96.3 % | 25.7 → 23.9 | **−3.0 % ± 1.4** | **−4.6 % ± 0.9** | +1.0 % ± 1.4 |
 | One bay per base | 98.4 % → 98.3 % | 5.4 → 5.1 | −0.1 % ± 0.9 | −0.4 % ± 0.4 | −0.2 % ± 0.9 |
 | Tempo + 30 % and lead time × 2 | 84.6 % → 88.5 % | 33.1 → 31.1 | **−10.0 % ± 1.6** | **−12.5 % ± 1.6** | +0.3 % ± 1.2 |
-| Capacity crunch (1 bay, change × 3, tempo + 30 %) | 88.7 % → 89.0 % | see below | +0.9 % ± 1.2 | −1.1 % ± 0.9 | +0.8 % ± 1.2 |
-| Capacity crunch, 2 bays | 91.4 % → 92.1 % | see below | −1.3 % ± 1.3 | −1.7 % ± 0.9 | +0.1 % ± 1.3 |
+| Capacity crunch (1 bay, change × 3, tempo + 30 %) | 88.7 % → 89.0 % | 28.6 → 26.7 | +0.9 % ± 1.2 | −1.1 % ± 0.9 | +0.8 % ± 1.2 |
+| Capacity crunch, 2 bays | 91.4 % → 92.1 % | 25.7 → 22.9 | −1.3 % ± 1.3 | −1.7 % ± 0.9 | +0.1 % ± 1.3 |
 
 **Capacity-crunch scenarios.** "One bay per base" alone does not bind (bays busy ~16 % of the time), so two scenarios
 were added *before* looking at their results: one bay per base, engine-change durations × 3 (4.5 days scheduled,
