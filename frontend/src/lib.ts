@@ -1,7 +1,7 @@
 // Ortak yardımcılar: gün (URL'de ?day=N), dile göre etiketler ve formatlar
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { DiagnosisStatus, EngineRow, Reason } from './api'
+import type { ApiError, DiagnosisStatus, EngineRow, Reason } from './api'
 import { maybe, translate } from './i18n/lang'
 
 export { num, pct, signed } from './i18n/lang'
@@ -64,4 +64,20 @@ export function trendLabel(key: string) {
   const m = /^r_([A-Za-z0-9]+)_(mean|std)$/.exec(key)
   if (!m) return maybe(`plain.${key}`, key)
   return translate('feat.option', { code: m[1], stat: translate(m[2] === 'mean' ? 'feat.mean' : 'feat.std'), sensor: maybe(`sensor.${m[1]}`, m[1]) })
+}
+
+/** Senaryo parametresinin etiketi anahtardan (ör. bases.TRN.aircraft); bilinmeyen anahtarda yedek metin. */
+export function paramLabel(key: string, fallback = key) {
+  const k = key.split('.')
+  if (k[0] === 'bases' && k.length === 3) return maybe(`param.${k[2]}`, fallback, { base: baseFull(k[1]) })
+  if (k[0] === 'modules' && k.length === 3) return translate('param.module_lead', { module: modeLabel(k[1]) })
+  return maybe(`param.${k[k.length - 1]}`, fallback)
+}
+
+/** API hatasının seçili dildeki metni: "err.<code>" + parametreler (parametre ve üs adları da çevrilir). */
+export function errorText(e: ApiError) {
+  const p: Record<string, string | number> = { ...e.params }
+  if (typeof p.param === 'string') p.param = paramLabel(p.param)
+  if (typeof p.base === 'string' && e.code !== 'scenario.unknown_base') p.base = baseFull(p.base)
+  return maybe(`err.${e.code}`, e.message, p)
 }

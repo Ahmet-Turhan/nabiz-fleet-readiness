@@ -13,13 +13,14 @@ import fnmatch
 import math
 
 from nabiz import config
+from nabiz.errors import NabizError
 from nabiz.fleet.generate import validate_capacity
 
 SHORTCUTS = {"tempo_factor", "lead_time_factor", "kit_service_level"}
 
 
-class ScenarioError(ValueError):
-    pass
+class ScenarioError(NabizError):
+    """Geçersiz senaryo (kodlu, bkz. nabiz.errors)."""
 
 
 def poisson_quantile(lam: float, p: float) -> int:
@@ -40,7 +41,7 @@ def flight_volume(cfg: dict) -> float:
 def base_stock(cfg: dict, service_level: float, base_cfg: dict | None = None) -> dict[str, int]:
     """Her kit için baz-stok: teslim süresi boyunca beklenen talebin service_level yüzdeliği."""
     if not 0 < service_level < 1:
-        raise ScenarioError("kit_service_level must be between 0 and 1")
+        raise ScenarioError("scenario.service_level_range")
     demand = config.load("simulation")["inventory"]["demand_per_year"]
     scale = flight_volume(cfg) / flight_volume(base_cfg or config.load("fleet"))
     return {k: poisson_quantile(demand[k] * scale * v["lead_time_days"] / 365, service_level)
@@ -65,19 +66,19 @@ def _set(cfg: dict, path: str, value: float) -> None:
     if parts[0] == "bases":
         node = next((b for b in cfg["bases"] if b["id"] == parts[1]), None)
         if node is None:
-            raise ScenarioError(f"unknown base: {parts[1]}")
+            raise ScenarioError("scenario.unknown_base", base=parts[1])
         key = parts[2]
     else:
         node = cfg
         for p in parts[:-1]:
             if p not in node:
-                raise ScenarioError(f"unknown parameter: {path}")
+                raise ScenarioError("scenario.unknown_param", param=path)
             node = node[p]
         key = parts[-1]
     if key not in node:
-        raise ScenarioError(f"unknown parameter: {path}")
+        raise ScenarioError("scenario.unknown_param", param=path)
     if value < 0:
-        raise ScenarioError(f"{path} must be non-negative")
+        raise ScenarioError("scenario.negative", param=path)
     node[key] = type(node[key])(value) if isinstance(node[key], int) and float(value).is_integer() else value
 
 
@@ -90,16 +91,16 @@ def apply(overrides: dict[str, float], base_cfg: dict | None = None) -> dict:
         if path in SHORTCUTS:
             continue
         if not _adjustable(path, patterns):
-            raise ScenarioError(f"not adjustable in scenarios: {path}")
+            raise ScenarioError("scenario.not_adjustable", param=path)
         _set(cfg, path, value)
     if "tempo_factor" in overrides:
         if overrides["tempo_factor"] <= 0:
-            raise ScenarioError("tempo_factor must be positive")
+            raise ScenarioError("scenario.not_positive", param="tempo_factor")
         for b in cfg["bases"]:
             b["sorties_per_week"] *= overrides["tempo_factor"]
     if "lead_time_factor" in overrides:
         if overrides["lead_time_factor"] <= 0:
-            raise ScenarioError("lead_time_factor must be positive")
+            raise ScenarioError("scenario.not_positive", param="lead_time_factor")
         for v in cfg["modules"].values():
             v["lead_time_days"] = max(1, round(v["lead_time_days"] * overrides["lead_time_factor"]))
     if "kit_service_level" in overrides:
@@ -107,14 +108,14 @@ def apply(overrides: dict[str, float], base_cfg: dict | None = None) -> dict:
             cfg["modules"][k]["initial_stock"] = s
     for b in cfg["bases"]:
         if b["sorties_per_week"] <= 0 or b["aircraft"] < 1:
-            raise ScenarioError(f"{b['id']}: aircraft and sorties_per_week must be positive")
+            raise ScenarioError("scenario.base_not_positive", base=b["id"])
         if not 0 <= b["required_ready_fraction"] <= 1:
-            raise ScenarioError(f"{b['id']}: required_ready_fraction must be in [0, 1]")
+            raise ScenarioError("scenario.readiness_range", base=b["id"])
     pool = {c: n for c, n in _pool_per_class().items()}
     try:
         validate_capacity(cfg, pool)
-    except ValueError as e:
-        raise ScenarioError(str(e)) from e
+    except NabizError as e:           # aynı kod ve parametrelerle senaryo hatası
+        raise ScenarioError(e.code, **e.params) from e
     return cfg
 
 

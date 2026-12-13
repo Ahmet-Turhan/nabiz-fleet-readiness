@@ -1,0 +1,46 @@
+"""Kullanıcıya dönebilecek hatalar: sabit kod + parametre + İngilizce metin (D-063).
+API yanıtı {"detail": metin, "code": kod, "params": {...}}; arayüz metni koddan kendi dilinde kurar.
+Her kodun arayüz çevirisi frontend/src/i18n/messages.ts içinde "err.<kod>" anahtarıyla bulunur (testle denetlenir).
+"""
+from __future__ import annotations
+
+MESSAGES = {
+    "engine.unknown": "unknown engine: {engine}",
+    "scenario.not_found": "scenario not found",
+    "scenario.reports_missing": "report scenarios not loaded (scripts/load_simulation.py)",
+    "analysis.no_results": "no results for this lead_time_factor (available: {available})",
+    "scenario.service_level_range": "kit_service_level must be between 0 and 1",
+    "scenario.unknown_base": "unknown base: {base}",
+    "scenario.unknown_param": "unknown parameter: {param}",
+    "scenario.negative": "{param} must be non-negative",
+    "scenario.not_adjustable": "not adjustable in scenarios: {param}",
+    "scenario.not_positive": "{param} must be positive",
+    "scenario.base_not_positive": "{base}: aircraft and sorties_per_week must be positive",
+    "scenario.readiness_range": "{base}: required_ready_fraction must be in [0, 1]",
+    "fleet.capacity": "{base}: {need} engines needed, pool has {have} (flight class {flight_class})",
+    "request.invalid": "invalid value for {field}",
+    "server.error": "internal server error",
+}
+
+
+def _rebuild(cls, code, status, params):
+    return cls(code, status=status, **params)
+
+
+class NabizError(ValueError):
+    """Kodlu hata. Bilinmeyen kod programlama hatasıdır (KeyError)."""
+
+    status = 400
+
+    def __init__(self, code: str, status: int | None = None, **params):
+        self.code, self.params = code, params
+        if status is not None:
+            self.status = status
+        super().__init__(MESSAGES[code].format(**params))
+
+    def __reduce__(self):
+        # süreç havuzundan dönebilsin (pickle) diye
+        return _rebuild, (type(self), self.code, self.status, self.params)
+
+    def body(self) -> dict:
+        return {"detail": str(self), "code": self.code, "params": self.params}

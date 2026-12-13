@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from nabiz import config
+from nabiz.errors import NabizError
 
 TABLES = ["base", "aircraft", "engine", "engine_installation", "engine_truth",
           "engine_flight", "prediction", "prediction_explanation", "module_kit", "fault_mode_kit"]
@@ -20,7 +21,7 @@ def validate_capacity(fleet: dict, pool_per_class: dict[int, int]) -> None:
     for b in fleet["bases"]:
         need, have = b["aircraft"] * per_ac, pool_per_class.get(b["flight_class"], 0)
         if need > have:
-            raise ValueError(f"{b['id']}: {need} engines needed, pool has {have} (flight class {b['flight_class']})")
+            raise NabizError("fleet.capacity", base=b["id"], need=need, have=have, flight_class=b["flight_class"])
 
 
 def serial_numbers(n: int, general: dict) -> list[str]:

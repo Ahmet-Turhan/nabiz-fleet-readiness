@@ -275,6 +275,24 @@ export const en = {
   'si.n1': 'Horizontal axis: value of the kit base stock (Σ stock × kit cost, relative units). It is shown next to cost, not added to it.',
   'si.n2': 'The vertical axis is zoomed: the whole range is about {n} points, so the table gives the exact values.',
   'si.n3': 'Ordering kits for the predicted fault before removal reaches a given readiness with a lower service level, so with less stock.',
+  // API hata kodları (src/nabiz/errors.py); yer tutucular Python şablonuyla aynı olmalı
+  'err.engine.unknown': 'Unknown engine: {engine}',
+  'err.scenario.not_found': 'Scenario not found',
+  'err.scenario.reports_missing': 'Report scenarios are not loaded (run scripts/load_simulation.py)',
+  'err.analysis.no_results': 'No results for this lead time factor (available: {available})',
+  'err.scenario.service_level_range': 'Kit stock service level must be between 0 and 1',
+  'err.scenario.unknown_base': 'Unknown base: {base}',
+  'err.scenario.unknown_param': 'Unknown parameter: {param}',
+  'err.scenario.negative': '{param} cannot be negative',
+  'err.scenario.not_adjustable': '{param} cannot be changed in scenarios',
+  'err.scenario.not_positive': '{param} must be greater than zero',
+  'err.scenario.base_not_positive': '{base}: aircraft and sorties per week must be greater than zero',
+  'err.scenario.readiness_range': '{base}: required readiness must be between 0 and 1',
+  'err.fleet.capacity': '{base}: {need} engines needed, but the pool for flight class {flight_class} has {have}',
+  'err.request.invalid': 'Invalid value for {field}',
+  'err.server.error': 'Internal server error',
+  'err.network': 'No connection to the API',
+  'err.http': 'Request failed (HTTP {status})',
 } as const
 
 export type Key = keyof typeof en
@@ -551,6 +569,23 @@ export const tr: Record<BaseKey, string> = {
   'si.n1': 'Yatay eksen: kit hedef stoğunun değeri (Σ stok × kit maliyeti, göreli birim). Maliyetin yanında gösterilir, ona eklenmez.',
   'si.n2': 'Dikey eksen yakınlaştırılmış: tüm aralık yaklaşık {n} puan, kesin değerler tabloda.',
   'si.n3': 'Tahmin edilen arızanın kitlerini sökümden önce sipariş etmek, aynı hazırlığa daha düşük hizmet seviyesiyle, yani daha az stokla ulaşır.',
+  'err.engine.unknown': 'Bilinmeyen motor: {engine}',
+  'err.scenario.not_found': 'Senaryo bulunamadı',
+  'err.scenario.reports_missing': 'Rapor senaryoları yüklenmemiş (scripts/load_simulation.py çalıştırın)',
+  'err.analysis.no_results': 'Bu teslim süresi katsayısı için sonuç yok (mevcut: {available})',
+  'err.scenario.service_level_range': 'Kit stoğu hizmet seviyesi 0 ile 1 arasında olmalı',
+  'err.scenario.unknown_base': 'Bilinmeyen üs: {base}',
+  'err.scenario.unknown_param': 'Bilinmeyen parametre: {param}',
+  'err.scenario.negative': '{param} negatif olamaz',
+  'err.scenario.not_adjustable': '{param} senaryoda değiştirilemez',
+  'err.scenario.not_positive': '{param} sıfırdan büyük olmalı',
+  'err.scenario.base_not_positive': '{base}: uçak sayısı ve haftalık sorti sıfırdan büyük olmalı',
+  'err.scenario.readiness_range': '{base}: gereken hazırlık 0 ile 1 arasında olmalı',
+  'err.fleet.capacity': '{base}: {need} motor gerekiyor, ama uçuş sınıfı {flight_class} havuzunda {have} motor var',
+  'err.request.invalid': 'Geçersiz değer: {field}',
+  'err.server.error': 'Sunucu hatası',
+  'err.network': 'API ile bağlantı kurulamadı',
+  'err.http': 'İstek başarısız oldu (HTTP {status})',
 }
 
 // İki dilde bilerek aynı kalan metinler (kısaltma, özel ad veya aynı kelime); test bunları atlar

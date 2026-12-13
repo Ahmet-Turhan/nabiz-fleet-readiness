@@ -44,6 +44,19 @@ test('every sensor and feature the API explains has a label', () => {
   for (const p of plain) assert.ok(`plain.${p}` in EN, `plain.${p} missing`)
 })
 
+test('every API error code has a translated text with the same placeholders', () => {
+  const py = readFileSync(join(SRC, '../../src/nabiz/errors.py'), 'utf8')
+  const block = /^MESSAGES = \{([\s\S]*?)\n\}/m.exec(py)?.[1] ?? ''
+  const codes = [...block.matchAll(/"([\w.]+)": "([^"]*)"/g)].map((m) => [m[1], m[2]])
+  assert.ok(codes.length >= 10, 'could not read errors.py')
+  for (const [code, template] of codes) {
+    const key = `err.${code}`
+    assert.ok(key in EN && key in TR, `${key} missing`)
+    assert.deepEqual(holes(EN[key]), holes(template), `${key} placeholders differ from errors.py`)
+  }
+  for (const key of ['err.network', 'err.http']) assert.ok(key in EN && key in TR, `${key} missing`)
+})
+
 // Koda gömülü metin taraması: JSX metin düğümleri, erişilebilirlik öznitelikleri, cümle gibi görünen dizgiler
 const ALLOWED = new Set(['NABIZ', 'uvicorn nabiz.api.main:app --app-dir src'])
 function files(dir: string): string[] {

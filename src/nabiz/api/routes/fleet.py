@@ -1,10 +1,11 @@
 """Filo, motor, plan ve parça endpoint'leri (gün N durumu)."""
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, Query
 
 from nabiz import config
 from nabiz.api import state as S
+from nabiz.errors import NabizError
 from nabiz.optimization.policy import change_days
 
 router = APIRouter()
@@ -67,7 +68,7 @@ def engine_detail(engine: str, day: int = Day) -> dict:
     status = S.engine_status(st)
     engine_id = S.resolve_engine(engine)
     if engine_id not in status:
-        raise HTTPException(404, f"unknown engine: {engine}")
+        raise NabizError("engine.unknown", status=404, engine=engine)
     row = S.engine_row(engine_id, status[engine_id], st)
     flown = max(st.sim.flown[engine_id], 1)
     pred = S.static().prediction.loc[engine_id].loc[:flown]

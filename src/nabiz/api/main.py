@@ -6,11 +6,14 @@ from __future__ import annotations
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from nabiz import config
 from nabiz.api.routes import fleet, scenarios
+from nabiz.errors import NabizError
 
 
 @asynccontextmanager
@@ -31,6 +34,31 @@ app = FastAPI(
 )
 app.add_middleware(CORSMiddleware, allow_origins=config.load("api")["cors"]["origins"],
                    allow_methods=["GET", "POST"], allow_headers=["*"])
+# Hata yanıtları: İngilizce "detail" + arayüzün çevirdiği "code" ve "params" (D-063)
+@app.exception_handler(NabizError)
+async def nabiz_error(_: Request, e: NabizError) -> JSONResponse:
+    return JSONResponse(e.body(), status_code=e.status)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, e: RequestValidationError) -> JSONResponse:
+    errs = e.errors()
+    field = ".".join(str(p) for p in errs[0]["loc"][1:]) if errs else "request"
+    body = NabizError("request.invalid", field=field).body()
+    return JSONResponse({**body, "errors": jsonable(errs)}, status_code=422)
+
+
+@app.exception_handler(Exception)
+async def server_error(_: Request, e: Exception) -> JSONResponse:
+    return JSONResponse(NabizError("server.error").body(), status_code=500)
+
+
+def jsonable(errs: list[dict]) -> list[dict]:
+    # pydantic hatalarında JSON'a çevrilemeyen nesneler (ör. ctx içindeki istisna) metne çevrilir
+    return [{k: (v if k != "ctx" else {ck: str(cv) for ck, cv in v.items()}) for k, v in x.items() if k != "url"}
+            for x in errs]
+
+
 app.include_router(fleet.router)
 app.include_router(scenarios.router)
 

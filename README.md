@@ -167,11 +167,11 @@ python scripts/load_simulation.py       # simulation results into SQL Server
 python scripts/build_powerbi.py         # Power BI views and report files
 ```
 
-**Tests:** 78 Python tests and 5 frontend tests (`npm test`: translation completeness, matching placeholders and no
-hard-coded English in components). CI (GitHub Actions) runs the Python tests, the frontend tests, lint and build, and
-the Docker image builds on every push. CI has no database, so the 29 Python tests that need a loaded one (API and
-database checks) are skipped there; the others need the demo data bundle, which CI downloads from the latest release
-(49 tests then run). All 78 run locally with data and database.
+**Tests:** 87 Python tests and 6 frontend tests (`npm test`: translation completeness, matching placeholders, a text
+for every API error code and no hard-coded English in components). CI (GitHub Actions) runs the Python tests, the
+frontend tests, lint and build, and the Docker image builds on every push. CI has no database, so the 30 Python tests
+that need a loaded one (API and database checks) are skipped there; the others need the demo data bundle, which CI
+downloads from the latest release (57 tests then run). All 87 run locally with data and database.
 
 ## 6. Limitations
 - **Simulated data.** N-CMAPSS is simulated commercial-engine data; real fleets have sensor noise, missing data and

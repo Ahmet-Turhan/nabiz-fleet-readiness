@@ -1,11 +1,11 @@
 // Ekran 5: "ne olursa" senaryosu (iki politika, aynı seed'ler) + hizmet seviyesine göre stok yatırımı ve hazırlık
 import { useState } from 'react'
-import { postScenario, useApi, type Param, type ScenarioRun, type Stat, type StockRow } from '../api'
+import { ApiError, postScenario, useApi, type Param, type ScenarioRun, type Stat, type StockRow } from '../api'
 import XYChart from '../components/XYChart'
 import { ErrorBox, Skeleton } from '../ui'
-import { maybe, rich, translate, useLang } from '../i18n/lang'
+import { rich, translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
-import { baseFull, modeLabel, num, pct, signed } from '../lib'
+import { errorText, num, paramLabel, pct, signed } from '../lib'
 
 const MAIN = ['tempo_factor', 'lead_time_factor', 'kit_service_level']
 
@@ -16,13 +16,6 @@ function fmtParam(p: Param, v: number) {
   return `${num(v, digits)}${p.unit === 'days' ? ` ${translate('unit.days')}` : p.unit ? ` ${p.unit}` : ''}`
 }
 
-/** Parametre etiketi anahtardan kurulur (ör. bases.TRN.aircraft); bilinmeyen anahtarda API'nin metni. */
-function paramLabel(p: Param) {
-  const k = p.key.split('.')
-  if (k[0] === 'bases') return maybe(`param.${k[2]}`, p.label, { base: baseFull(k[1]) })
-  if (k[0] === 'modules') return translate('param.module_lead', { module: modeLabel(k[1]) })
-  return maybe(`param.${k[k.length - 1]}`, p.label)
-}
 
 function DistRow({ label, s, lo, goal }: { label: string; s: Stat; lo: number; goal: number }) {
   const at = (v: number) => ((v - lo) / (1 - lo)) * 100
@@ -166,7 +159,7 @@ export default function ScenarioLab() {
   const { t } = useLang()
   const params = useApi<{ parameters: Param[]; replications: number }>('/scenarios/parameters')
   const [values, setValues] = useState<Record<string, number>>({})
-  const [run, setRun] = useState<{ busy: boolean; result?: ScenarioRun; error?: string }>({ busy: false })
+  const [run, setRun] = useState<{ busy: boolean; result?: ScenarioRun; error?: ApiError }>({ busy: false })
   const ps = params.data?.parameters ?? []
   const val = (p: Param) => values[p.key] ?? p.default
   const overrides = Object.fromEntries(ps.filter((p) => val(p) !== p.default).map((p) => [p.key, val(p)]))
@@ -179,13 +172,13 @@ export default function ScenarioLab() {
       const name = Object.entries(overrides).map(([k, v]) => `${k.split('.').pop()}=${v}`).join(',').slice(0, 40) || 'baseline'
       setRun({ busy: false, result: await postScenario(name, overrides) })
     } catch (err) {
-      setRun({ busy: false, error: (err as Error).message })
+      setRun({ busy: false, error: err instanceof ApiError ? err : new ApiError('http', String(err)) })
     }
   }
 
   const field = (p: Param, range: boolean) => (
     <div className="field" key={p.key}>
-      <label htmlFor={p.key}>{paramLabel(p)}</label>
+      <label htmlFor={p.key}>{paramLabel(p.key, p.label)}</label>
       {range
         ? <input id={p.key} type="range" min={p.min} max={p.max} step={p.step} value={val(p)} onChange={(e) => set(p.key, Number(e.target.value))} />
         : <input id={p.key} type="number" min={p.min} max={p.max} step={p.step} value={val(p)} onChange={(e) => set(p.key, Number(e.target.value))} />}
@@ -219,7 +212,7 @@ export default function ScenarioLab() {
           </form>
           <div aria-live="polite">
             {run.busy && <><p className="panel-title">{t('sc.running_title', { n: params.data.replications })}</p><Skeleton rows={4} /></>}
-            {!run.busy && run.error && <div className="empty" role="alert"><strong>{t('sc.rejected')}</strong>{run.error}</div>}
+            {!run.busy && run.error && <div className="empty" role="alert"><strong>{t('sc.rejected')}</strong>{errorText(run.error)}</div>}
             {!run.busy && run.result && <Result r={run.result} />}
             {!run.busy && !run.result && !run.error && (
               <div className="empty"><strong>{t('sc.none_title')}</strong>{t('sc.none_text')}</div>

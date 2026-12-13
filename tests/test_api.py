@@ -144,3 +144,21 @@ def test_serial_numbers_are_the_visible_identity():
     assert all(re.fullmatch(r"ESN-\d{5}", r["serial"]) for r in plan)
     reasons = [x for r in rows for x in r["top_reasons"]]
     assert reasons and all(x["label_parts"]["kind"] in ("sensor", "plain") for x in reasons)
+
+
+def test_errors_are_coded_for_translation():
+    """D-063: hata yanıtı İngilizce detail + arayüzün çevirdiği code ve params taşır."""
+    from nabiz.errors import MESSAGES
+    cases = [
+        (C.get("/engines/ESN-00000?day=0"), 404, "engine.unknown", {"engine": "ESN-00000"}),
+        (C.post("/scenarios", json={"overrides": {"tempo_factor": 0}}), 400, "scenario.not_positive", {"param": "tempo_factor"}),
+        (C.post("/scenarios", json={"overrides": {"bases.TRN.aircraft": 99}}), 400, "fleet.capacity", None),
+        (C.get("/engines?day=abc"), 422, "request.invalid", {"field": "day"}),
+        (C.get("/analysis/stock-investment?lead_time_factor=7"), 404, "analysis.no_results", None),
+    ]
+    for r, status, code, params in cases:
+        body = r.json()
+        assert r.status_code == status and body["code"] == code and body["code"] in MESSAGES, body
+        assert isinstance(body["detail"], str) and body["detail"]
+        if params is not None:
+            assert body["params"] == params

@@ -7,13 +7,14 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 
 import pandas as pd
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from nabiz import config
 from nabiz.api.scenarios_service import KPIS, summarize
 from nabiz.db.connection import get_engine
+from nabiz.errors import NabizError
 from nabiz.optimization.cpsat import default_policy
 from nabiz.optimization.policy import RuleBasedPolicy
 from nabiz.simulation import runner, scenario
@@ -89,10 +90,7 @@ def parameters() -> dict:
 @router.post("/scenarios")
 def run_scenario(req: ScenarioRequest) -> dict:
     """Senaryoyu iki politikayla, aynı seed'lerle çalıştırır; sonucu kaydeder ve baz senaryoyla karşılaştırır."""
-    try:
-        runs = _run(req.overrides)
-    except scenario.ScenarioError as e:
-        raise HTTPException(400, str(e)) from e
+    runs = _run(req.overrides)        # geçersiz senaryo: ScenarioError -> 400 (main.py)
     name = f"{(req.name or 'user').strip()[:40]}-{uuid.uuid4().hex[:6]}"
     q = config.load("kpi")["prediction"]["rul_lower_quantile"]
     with get_engine().begin() as c:
@@ -131,7 +129,7 @@ def list_scenarios() -> dict:
 def get_scenario(scenario_id: int) -> dict:
     df = _from_db("WHERE s.scenario_id = :i", {"i": scenario_id})
     if df.empty:
-        raise HTTPException(404, "scenario not found")
+        raise NabizError("scenario.not_found", status=404)
     return {"scenario_id": scenario_id, "name": df.name.iloc[0], "overrides": json.loads(df.params_json.iloc[0]),
             "result": summarize(df[df.policy.isin(["rule_based", "optimized"])])}
 
@@ -141,7 +139,7 @@ def plan_compare() -> dict:
     """Önerilen ve kural tabanlı politikanın yıllık karşılaştırması (rapor, normal koşul, 30 seed)."""
     df = _from_db("WHERE s.name = :n", {"n": "baseline"})
     if df.empty:
-        raise HTTPException(404, "report scenarios not loaded (scripts/load_simulation.py)")
+        raise NabizError("scenario.reports_missing", status=404)
     return {"scenario": "baseline", "result": summarize(df[df.policy.isin(["rule_based", "optimized"])]),
             "note": "Recommended = CP-SAT schedule + predictive kit ordering. See docs/simulation_report.md."}
 
@@ -152,7 +150,7 @@ def stock_investment(lead_time_factor: float = 1.0) -> dict:
     df = pd.read_csv(config.path("artifacts/service_level_results.csv"))
     df = df[df.lead_time_factor == lead_time_factor]
     if df.empty:
-        raise HTTPException(404, "no results for this lead_time_factor (available: 1.0, 2.0)")
+        raise NabizError("analysis.no_results", status=404, available="1.0, 2.0")
     stock_cols = [c for c in df.columns if c.startswith("stock_") and c != "stock_investment_mean"]
     rows = []
     for (sl, pol), g in df.groupby(["service_level", "policy"]):

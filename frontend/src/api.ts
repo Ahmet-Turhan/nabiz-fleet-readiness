@@ -103,12 +103,28 @@ export interface Meta {
   labels: Record<string, string>
 }
 
+/** API hatası: code + params arayüzde çevrilir (src/nabiz/errors.py), message İngilizce yedek metindir. */
+export class ApiError extends Error {
+  code: string
+  params: Record<string, string | number>
+  constructor(code: string, message: string, params: Record<string, string | number> = {}) {
+    super(message)
+    this.code = code
+    this.params = params
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const r = await fetch(BASE + path, init)
+  let r: Response
+  try {
+    r = await fetch(BASE + path, init)
+  } catch (e) {
+    throw new ApiError('network', (e as Error).message)
+  }
   if (!r.ok) {
     const body = await r.json().catch(() => null)
-    const detail = typeof body?.detail === 'string' ? body.detail : r.statusText
-    throw new Error(detail || `HTTP ${r.status}`)
+    if (typeof body?.code === 'string') throw new ApiError(body.code, String(body.detail ?? body.code), body.params ?? {})
+    throw new ApiError('http', r.statusText || `HTTP ${r.status}`, { status: r.status })
   }
   return r.json() as Promise<T>
 }
@@ -118,7 +134,7 @@ export const postScenario = (name: string, overrides: Record<string, number>) =>
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, overrides }),
   })
 
-interface Loaded<T> { key: string; data?: T; error?: string }
+interface Loaded<T> { key: string; data?: T; error?: ApiError }
 
 /** GET isteği; yeni istek yüklenirken önceki veri ekranda kalır (titreme olmaz). */
 export function useApi<T>(path: string) {
@@ -127,7 +143,9 @@ export function useApi<T>(path: string) {
     let live = true
     request<T>(path)
       .then((data) => live && setState({ key: path, data }))
-      .catch((e: Error) => live && setState((s) => ({ key: path, data: s.data, error: e.message })))
+      .catch((e: unknown) => live && setState((s) => ({
+        key: path, data: s.data, error: e instanceof ApiError ? e : new ApiError('http', String(e)),
+      })))
     return () => { live = false }
   }, [path])
   return { data: state.data, error: state.key === path ? state.error : undefined, loading: state.key !== path }
