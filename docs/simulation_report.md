@@ -33,11 +33,22 @@ Cost is in relative units (K9). Differences are `policy − rule_based`, paired 
 | Tempo + 30 % | 95.6 % → 96.3 % | 25.7 → 23.9 | **−3.0 % ± 1.4** | **−4.6 % ± 0.9** | +1.0 % ± 1.4 |
 | One bay per base | 98.4 % → 98.3 % | 5.4 → 5.1 | −0.1 % ± 0.9 | −0.4 % ± 0.4 | −0.2 % ± 0.9 |
 | Tempo + 30 % and lead time × 2 | 84.6 % → 88.5 % | 33.1 → 31.1 | **−10.0 % ± 1.6** | **−12.5 % ± 1.6** | +0.3 % ± 1.2 |
+| Capacity crunch (1 bay, change × 3, tempo + 30 %) | 88.7 % → 89.0 % | see below | +0.9 % ± 1.2 | −1.1 % ± 0.9 | +0.8 % ± 1.2 |
+| Capacity crunch, 2 bays | 91.4 % → 92.1 % | see below | −1.3 % ± 1.3 | −1.7 % ± 0.9 | +0.1 % ± 1.3 |
+
+**Capacity-crunch scenarios.** "One bay per base" alone does not bind (bays busy ~16 % of the time), so two scenarios
+were added *before* looking at their results: one bay per base, engine-change durations × 3 (4.5 days scheduled,
+12 days unscheduled, representing bays shared with non-engine work) and tempo + 30 %; and the same with two bays.
+Capacity binds: bay occupancy including queueing rises from 22 % (tempo + 30 %) to 121 % (rule-based, 10 seeds) and
+readiness falls to 88.7 %. **CP-SAT scheduling still gives no measurable gain** (readiness +0.1 ± 0.3 points, cost
++0.8 % ± 1.2 without pre-ordering). A plausible explanation: in a saturated hangar most losses come from in-service
+failures whose timing no schedule controls, and the rule already serves the most urgent engines first; the optimizer can
+only reorder a few slots. Pre-ordering gains are small here because kits are not the bottleneck.
 
 ![Policy cost by scenario](figures/policy_cost_by_scenario.png)
 
 **Findings**
-1. **Under normal conditions the policies are equivalent.** A well-designed threshold rule is close to optimal when
+1. **Under normal conditions, and even with a saturated hangar, the scheduling policies are equivalent.** A well-designed threshold rule is close to optimal when
    capacity and kits are not binding; differences are inside the noise.
 2. **Under logistics stress the gain comes from predictive kit ordering, not from scheduling.** Ordering the kits of
    the *predicted* fault mode when a removal is planned cuts the kit wait roughly in half (lead × 2: 16.2 → 8.8 days)

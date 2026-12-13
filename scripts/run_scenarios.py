@@ -28,7 +28,15 @@ SCENARIOS = {
     "tempo_+30%_and_lead_time_x2": ({"tempo_factor": 1.3, "lead_time_factor": 2.0}, q),
     "bound_q05_baseline": ({}, q_alt),
     "bound_q05_tempo_+30%": ({"tempo_factor": 1.3}, q_alt),
+    # Hangar/ekip darboğazı: değişim süreleri x3 (hangar motor dışı işlerle paylaşılır), tempo +%30
+    "capacity_crunch": ({**{f"bases.{b}.engine_change_bays": 1 for b in ("TRN", "AIR", "PAT")},
+                         "maintenance.scheduled_engine_change_days": 4.5,
+                         "maintenance.unscheduled_engine_change_days": 12.0, "tempo_factor": 1.3}, q),
+    "capacity_crunch_2bays": ({"maintenance.scheduled_engine_change_days": 4.5,
+                               "maintenance.unscheduled_engine_change_days": 12.0, "tempo_factor": 1.3}, q),
 }
+# Sadece belirli senaryoları çalıştırıp mevcut sonuçlara eklemek için: --only ad1,ad2
+ONLY = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
 
 
 def policies(cfg: dict, lq: float) -> list:
@@ -39,12 +47,20 @@ def policies(cfg: dict, lq: float) -> list:
 
 rows = []
 for name, (ov, lq) in SCENARIOS.items():
+    if ONLY and name not in ONLY:
+        continue
     cfg = scenario.apply(ov)
     df = runner.run_replications(runner.load_data(cfg, lq), policies(cfg, lq), seeds)
     rows.append(df.assign(scenario=name, lower_quantile=lq))
     print(f"{name} done ({time.time() - t0:.0f}s)", flush=True)
 out = config.path("artifacts")
-pd.concat(rows).to_csv(out / "scenario_results.csv", index=False)
+res = pd.concat(rows)
+if ONLY and (out / "scenario_results.csv").exists():
+    old = pd.read_csv(out / "scenario_results.csv")
+    res = pd.concat([old[~old.scenario.isin(ONLY)], res])
+res.to_csv(out / "scenario_results.csv", index=False)
+if ONLY:
+    sys.exit(0)
 
 # Stok yatırımı ve hazırlık: hizmet seviyesi taraması (normal tempo ve teslim süresi x2)
 rows = []
