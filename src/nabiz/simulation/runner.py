@@ -26,9 +26,20 @@ def run_one(data: FleetData, policy: Policy, seed: int, s: SimSettings | None = 
     return FleetSimulation(data, policy, s or settings(), seed).run()
 
 
+def _summary(args) -> dict:
+    data, p, sd, s = args
+    return {"policy": p.name, "seed": sd, **run_one(data, p, sd, s).summary}
+
+
 def run_replications(data: FleetData, policies: list[Policy], seeds: list[int],
-                     s: SimSettings | None = None) -> pd.DataFrame:
-    """Her politika aynı seed listesiyle; satır = (politika, seed) KPI özeti."""
+                     s: SimSettings | None = None, executor=None) -> pd.DataFrame:
+    """Her politika aynı seed listesiyle; satır = (politika, seed) KPI özeti.
+    executor (ör. ProcessPoolExecutor) verilirse koşular paralel çalışır; her koşu kendi seed'iyle, sonuç seri ile aynı."""
     s = s or settings()
-    rows = [{"policy": p.name, "seed": sd, **run_one(data, p, sd, s).summary} for p in policies for sd in seeds]
-    return pd.DataFrame(rows)
+    jobs = [(data, p, sd, s) for p in policies for sd in seeds]
+    if executor is None:
+        return pd.DataFrame([_summary(j) for j in jobs])
+    # uzun koşular (planlayan politikalar listede sonda) kuyruğa önce girsin; çıktı sırası korunur
+    order = list(reversed(range(len(jobs))))
+    out = dict(zip(order, executor.map(_summary, [jobs[i] for i in order])))
+    return pd.DataFrame([out[i] for i in range(len(jobs))])

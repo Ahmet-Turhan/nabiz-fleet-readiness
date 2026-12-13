@@ -200,7 +200,7 @@ export default function ScenarioLab() {
               </button>
               <button className="btn" type="button" disabled={run.busy || Object.keys(values).length === 0} onClick={() => setValues({})}>Reset values</button>
             </div>
-            <p className="hint">{Object.keys(overrides).length} change{Object.keys(overrides).length === 1 ? '' : 's'} from normal. A run takes about 15 seconds.</p>
+            <p className="hint">{Object.keys(overrides).length} change{Object.keys(overrides).length === 1 ? '' : 's'} from normal. A run takes about 5 to 10 seconds.</p>
           </form>
           <div aria-live="polite">
             {run.busy && <><p className="panel-title">Running {params.data.replications} replications for each policy…</p><Skeleton rows={4} /></>}

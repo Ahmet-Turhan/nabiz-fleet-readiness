@@ -3,6 +3,10 @@
 [time]
 seed = 101                       # zaman kontrolünün kullandığı sabit seed (rapor seed listesinin ilki)
 
+[scenarios]
+# Senaryo laboratuvarı: koşular (10 seed x 2 politika) ayrı süreçlerde paralel. 1 = seri. Sonuçlar seri ile aynıdır.
+workers = 10                     # bir senaryodaki planlayan politika koşusu sayısı kadar (10 seed)
+
 [cors]
 origins = ["http://localhost:5173", "http://127.0.0.1:5173"]
 

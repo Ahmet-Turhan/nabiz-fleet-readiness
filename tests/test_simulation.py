@@ -3,6 +3,7 @@ import copy
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -102,3 +103,15 @@ def test_kit_inventory_position_is_conserved(preorder):
         held = sim.kits[k].level + sim.kit_in_transit[k]
         waiting = len(sim.kits[k].get_queue)          # kit bekleyen overhaul'lar
         assert held - waiting == v["initial_stock"] + sim.preorder_credit[k], k
+
+
+def test_parallel_replications_equal_serial():
+    """Paralel koşu (süreç havuzu) seri koşuyla birebir aynı sonucu vermeli (seed'ler bağımsız)."""
+    from concurrent.futures import ProcessPoolExecutor
+
+    from nabiz.optimization.policy import RuleBasedPolicy
+    data = runner.load_data()
+    serial = runner.run_replications(data, [RuleBasedPolicy()], [101, 102, 103])
+    with ProcessPoolExecutor(2) as ex:
+        par = runner.run_replications(data, [RuleBasedPolicy()], [101, 102, 103], executor=ex)
+    pd.testing.assert_frame_equal(serial, par)

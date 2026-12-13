@@ -13,12 +13,13 @@ from nabiz import config
 from nabiz.api.routes import fleet, scenarios
 
 
-
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    # Senaryo karşılaştırmasının baz koşusu (~15 s) açılışta arka planda hazırlanır; ilk kullanıcı beklemez
+    # Senaryo karşılaştırmasının baz koşusu açılışta arka planda hazırlanır (süreç havuzunu da ısıtır); ilk kullanıcı beklemez
     threading.Thread(target=scenarios.baseline_runs, daemon=True).start()
     yield
+    if scenarios.pool() is not None:
+        scenarios.pool().shutdown(cancel_futures=True)
 
 
 app = FastAPI(

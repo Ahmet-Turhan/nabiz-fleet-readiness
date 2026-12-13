@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 
 import pandas as pd
@@ -26,6 +27,13 @@ class ScenarioRequest(BaseModel):
                                         examples=[{"tempo_factor": 1.3}, {"modules.HPT.lead_time_days": 150}])
 
 
+@lru_cache(maxsize=1)
+def pool() -> ProcessPoolExecutor | None:
+    """Senaryo koşuları için kalıcı süreç havuzu (her istekte süreç başlatma maliyeti olmasın). workers=1: seri."""
+    n = config.load("api")["scenarios"]["workers"]
+    return ProcessPoolExecutor(max_workers=n) if n > 1 else None
+
+
 def _ui_seeds() -> list[int]:
     sim = config.load("simulation")
     return sim["run"]["seeds"][: sim["run"]["ui_replications"]]
@@ -35,7 +43,7 @@ def _run(overrides: dict) -> pd.DataFrame:
     cfg = scenario.apply(overrides)
     q = config.load("kpi")["prediction"]["rul_lower_quantile"]
     pols = [RuleBasedPolicy(), default_policy(cfg, config.load("simulation")["optimization"], q)]
-    return runner.run_replications(runner.load_data(cfg, q), pols, _ui_seeds())
+    return runner.run_replications(runner.load_data(cfg, q), pols, _ui_seeds(), executor=pool())
 
 
 @lru_cache(maxsize=1)
