@@ -13,6 +13,7 @@ __pycache__/
 # Gizli bilgiler
 .env
 .env.*
+!.env.example
 kaggle.json
 
 # Model ve çıktı dosyaları

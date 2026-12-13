@@ -39,3 +39,6 @@ Format: ID · date · decision · reason. Newest at the bottom.
 | D-033 | 2026-12-12 | Final models trained on all 90 engines saved to `artifacts/models.joblib`; the fleet uses out-of-fold predictions. | Reusable for new data; fleet view stays leak-free. |
 | D-034 | 2026-12-12 | LSTM kept as comparison only (worse than XGBoost on all metrics). | Planned scope; small data favours XGBoost. |
 | D-035 | 2026-12-13 | Late conservative bounds near end of life are not patched in the model; Phase 3 compares `rul_lower_quantile` levels (e.g. 0.10 vs 0.05) in simulation (unscheduled removals vs wasted life). | Risk appetite is a decision-layer choice; user approved. |
+| D-036 | 2026-12-13 | Schema source of truth is `src/nabiz/db/schema.sql` (plain T-SQL); Python uses SQLAlchemy + pyodbc only to connect and load. No migration tool in v1. | Readable for the user and Power BI; re-runnable script is enough for v1. User approved. |
+| D-037 | 2026-12-13 | Ground truth (total life, true fault mode, onset) stored only in `engine_truth`. | Operational tables contain only what a real system would know. |
+| D-038 | 2026-12-13 | `.env` read by a tiny built-in parser (no python-dotenv); Windows auth by default, SQL auth via `NABIZ_DB_USER/PASSWORD` for Docker. | Avoids a dependency; secrets never in code. |

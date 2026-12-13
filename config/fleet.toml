@@ -80,3 +80,11 @@ adjustable = [
 ]
 # Sınır kontrolü: aircraft * engines_per_aircraft <= o uçuş sınıfındaki motor sayısı
 validate_engine_capacity = true
+
+[output]
+# Filo üreticisinin çıktı klasörü (git'e girmez)
+dir = "data/processed/fleet"
+# Trend grafikleri için veritabanına yazılan uçuş özetleri (kalıntılar, D-030)
+trend_columns = ["alt_max", "mach_mean", "r_T50_mean", "r_T48_mean", "r_T30_mean", "r_Nc_mean", "r_Ps30_mean", "r_Wf_mean"]
+# Arıza modu etiketlerinin veritabanı sütun adları
+fault_mode_columns = { "fan" = "p_fan", "HPC" = "p_hpc", "HPT" = "p_hpt", "LPT" = "p_lpt", "LPC+HPC" = "p_lpc_hpc", "HPT+LPT" = "p_hpt_lpt", "fan+LPC+HPC+HPT+LPT" = "p_all_modules" }
