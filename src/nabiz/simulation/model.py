@@ -47,6 +47,7 @@ class FleetSimulation:
         self.failed: set[str] = set()
         self.active_until: dict[str, list[float]] = {b: [] for b in data.bases}
         self.plan: dict[str, int] = {}
+        self.overhaul_eta: dict[str, tuple[str, float]] = {}   # depo: motor -> (üs, beklenen dönüş günü)
         self.spares = {b: simpy.Store(self.env) for b in data.bases}
         for b, lst in data.spares.items():
             self.spares[b].items.extend(lst)
@@ -93,7 +94,9 @@ class FleetSimulation:
             {k: int(c.level) for k, c in self.kits.items()},
             {k: v["lead_time_days"] for k, v in self.d.kits.items()}, self.d.fault_kits,
             change_days(self.d.maintenance["scheduled_engine_change_days"]),
-            self.s.critical_days, self.s.warning_days)
+            self.s.critical_days, self.s.warning_days,
+            {b: sorted(max(0.0, eta - day) for bb, eta in self.overhaul_eta.values() if bb == b)
+             for b in self.d.bases})
 
     def _ready(self, ac: str) -> bool:
         return self.in_maint[ac] == 0 and not any(e in self.failed for e in self.installed[ac])
@@ -123,15 +126,21 @@ class FleetSimulation:
 
     def _overhaul(self, engine: str, base: str):
         start, kit_cost = self.env.now, 0.0
+        overhaul = self.d.maintenance["depot_overhaul_days"]
         for k in self.d.fault_kits[self.d.engines[engine].true_fault_mode]:   # söküm sonrası gerçek ihtiyaç
             t0 = self.env.now
+            # Beklenen dönüş: kit stokta yoksa nominal teslim süresi kadar gecikme varsayılır
+            wait = 0 if self.kits[k].level > 0 else self.d.kits[k]["lead_time_days"]
+            self.overhaul_eta[engine] = (base, t0 + wait + overhaul)
             yield self.kits[k].get(1)
             kit_cost += self.d.kits[k]["kit_cost"]
             self.events.append({"day": t0, "end_day": self.env.now, "event": "kit_issue", "base_id": base,
                                 "engine_id": engine, "kit_id": k, "kit_wait_days": self.env.now - t0,
                                 "cost": self.d.kits[k]["kit_cost"]})
             self.env.process(self._reorder(k))
-        yield self.env.timeout(self.d.maintenance["depot_overhaul_days"])
+        self.overhaul_eta[engine] = (base, self.env.now + overhaul)
+        yield self.env.timeout(overhaul)
+        self.overhaul_eta.pop(engine, None)
         self.flown[engine] = 0                                               # overhaul sonrası yeni kabul edilir
         self.events.append({"day": start, "end_day": self.env.now, "event": "overhaul_done", "base_id": base,
                             "engine_id": engine, "cost": 0.0})
@@ -161,17 +170,25 @@ class FleetSimulation:
 
     def _start_planned(self, day: int):
         free = {b: len(st.items) for b, st in self.spares.items()}
+        due = []
         for ac in self.aircraft:
             if self.in_maint[ac]:
                 continue
-            for e in list(self.installed[ac]):
+            for e in self.installed[ac]:
                 pd_ = self.plan.get(e)
-                b = self.base_of[ac]
-                if pd_ is not None and pd_ <= day and e not in self.failed and free[b] > 0:
-                    free[b] -= 1
-                    del self.plan[e]
-                    self._start_change(ac, e, "scheduled")
-                    break                                                   # aynı gün uçak başına bir değişim
+                if pd_ is not None and pd_ <= day and e not in self.failed:
+                    lo = self.d.engines[e].prediction_at(self.flown[e])[0]
+                    due.append((pd_, lo, ac, e))
+        # Yedek motor kıtsa öncelik: plan günü en eski, sonra kalan ömrü en az olan
+        started: set[str] = set()
+        for _, _, ac, e in sorted(due):
+            b = self.base_of[ac]
+            if ac in started or free[b] == 0:                               # aynı gün uçak başına bir değişim
+                continue
+            free[b] -= 1
+            started.add(ac)
+            del self.plan[e]
+            self._start_change(ac, e, "scheduled")
 
     def _fly(self, day: int):
         for i, ac in enumerate(self.aircraft):

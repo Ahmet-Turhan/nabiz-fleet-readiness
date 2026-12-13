@@ -66,13 +66,18 @@ Capacity per base: 2 engine-change bays, 2 technician teams; one change occupies
 ## 8. Parts (module kits) [assumption]
 The predicted fault mode (from the Phase 1 classifier) determines which module kits the overhaul needs.
 
-| Module kit | Initial depot stock | Lead time (days) | Kit cost |
-|---|---|---|---|
-| Fan | 2 | 30 | 0.5 |
-| LPC | 2 | 45 | 0.4 |
-| HPC | 2 | 60 | 0.8 |
-| HPT | 2 | 75 | 1.0 |
-| LPT | 2 | 60 | 0.6 |
+| Module kit | Initial depot stock | Lead time (days) | Kit cost | Demand (kits / year, simulated) |
+|---|---|---|---|---|
+| Fan | 4 | 30 | 0.5 | 29 |
+| LPC | 7 | 45 | 0.4 | 36 |
+| HPC | 11 | 60 | 0.8 | 46 |
+| HPT | 15 | 75 | 1.0 | 51 |
+| LPT | 13 | 60 | 0.6 | 54 |
+
+**Stock sizing (D-043).** Each kit is replenished one-for-one (every kit issued triggers an order). Stock is set with the
+standard base-stock rule: the smallest level `S` with `P(Poisson(demand × lead time) ≤ S) ≥ 0.90` (90 % service level).
+Demand was estimated from the baseline simulation with unlimited kits (10 seeds). The Phase 0 value (2 per kit) kept the
+fleet in a permanent kit shortage (readiness 69 %, 54 days mean kit wait). Lead times and costs remain [assumption].
 
 ## 9. Mission demand [assumption]
 Each base needs **80 %** of its aircraft mission-ready every day. This is the readiness target used in KPIs and scenarios.

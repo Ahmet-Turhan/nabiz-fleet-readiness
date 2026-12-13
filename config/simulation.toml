@@ -14,3 +14,11 @@ seeds = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110,
 [stochastic]
 # Günlük uçuş sayısı ~ Poisson(sorties_per_week / 7); kit teslim süresi x lognormal(ortalama 1), assumption
 lead_time_sigma = 0.25
+
+[optimization]
+# Boşa giden bir uçuşluk ömrün maliyeti (göreli birim), assumption:
+# (planlı söküm 1.0 + overhaul başına ortalama kit maliyeti ~1.9) / ortalama ömür ~76 uçuş ≈ 0.04
+wasted_flight_cost = 0.04
+time_limit_s = 2.0              # CP-SAT deterministik süre limiti (üs başına, her planlamada)
+# Risk eğrisi kalibrasyonu: medyan kalan ömür bu aralıktayken (uçuş) alt sınırın gerçek aşılma oranı ölçülür (D-045)
+calibration_mid_range = [5, 40]

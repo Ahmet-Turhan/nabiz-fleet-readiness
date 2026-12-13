@@ -5,7 +5,7 @@ Politika sadece tahminleri görür (PlanningSnapshot); gerçek ömür veya gerç
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 
@@ -35,6 +35,7 @@ class PlanningSnapshot:
     change_days: int                          # planlı değişimin kapladığı gün sayısı
     critical_days: float
     warning_days: float
+    spare_returns: dict[str, list[float]] = field(default_factory=dict)   # üs -> overhaul'dan dönüşe kalan gün
 
 
 Plan = dict[str, int]                         # engine_id -> planlanan mutlak gün
