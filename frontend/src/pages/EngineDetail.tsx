@@ -88,7 +88,7 @@ function Engine({ id }: { id: string }) {
           <dl className="kv">
             <dt>Risk class</dt><dd>{d.risk ? <RiskChip risk={d.risk} /> : 'not installed'}</dd>
             <dt>Status</dt><dd>{STATUS_LABEL[d.status]}</dd>
-            <dt>Planned removal</dt><dd className="measured">{plan == null ? 'not planned' : plan <= 0 ? 'today' : `in ${plan} days (day ${d.planned_removal_day})`}</dd>
+            <dt>Planned removal</dt><dd className="measured">{plan == null ? 'not planned' : plan <= 0 ? 'today' : `in ${plan} day${plan === 1 ? '' : 's'} (day ${d.planned_removal_day})`}</dd>
             <dt>Flights flown</dt><dd className="measured">{d.flights_flown}</dd>
             <dt>Interval</dt><dd>10th to 90th percentile; decisions use the lower bound</dd>
           </dl>

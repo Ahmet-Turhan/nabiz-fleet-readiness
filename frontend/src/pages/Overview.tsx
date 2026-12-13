@@ -30,7 +30,7 @@ function RunwayRow({ e, day }: { e: EngineRow; day: number }) {
   // ikincil nedenler: sensör adı bazında tekrarsız, ilk nedenin sensörü hariç
   const short = (l: string) => l.split(/ deviation| variability/)[0]
   const others = [...new Set(why.slice(1).map((r) => short(r.label)))].filter((n) => !why[0] || n !== short(why[0].label)).slice(0, 2)
-  const desc = `${e.days_left} to ${e.days_high} days${plan != null ? `, removal planned in ${plan} days` : ', not planned'}`
+  const desc = `${e.days_left} to ${e.days_high} days${plan != null ? `, removal planned in ${plan} day${plan === 1 ? '' : 's'}` : ', not planned'}`
   return (
     <DayLink className="rw-row" to={`/engines/${e.engine_id}`}>
       <span className="rw-id"><strong>{e.engine_id}</strong><span>{diagnosisText(e.diagnosis.status, e.diagnosis.predicted_mode)}</span></span>
