@@ -21,6 +21,7 @@ hangar, spare-engine and kit constraints, and lets a manager test "what if" scen
 5. [Development setup](#5-development-setup)
 6. [Limitations](#6-limitations)
 7. [Repository layout](#7-repository-layout)
+8. [License](#8-license)
 
 ## 1. What it does
 
@@ -189,3 +190,20 @@ tests/          pytest suite
 
 Built with Python (pandas, scikit-learn, XGBoost, PyTorch for the LSTM comparison, SHAP, SimPy, OR-Tools), SQL Server,
 FastAPI, React, Power BI, Docker and GitHub Actions.
+
+## 8. License
+Copyright (C) 2026 Ahmet Turhan.
+
+NABIZ is free software under the **GNU Affero General Public License v3.0 only** ([`LICENSE`](LICENSE)). If you run a
+modified version as a network service, the AGPL requires you to offer its source code to the users of that service.
+
+Third-party components keep their own licenses:
+- Python and JavaScript dependencies are under permissive licenses compatible with the AGPL (BSD, MIT, ISC, Apache-2.0,
+  PSF, Unlicense); none of them is copyleft.
+- **Data:** NASA N-CMAPSS is CC0 1.0. The demo data bundle (derived features, model and simulation outputs) is
+  distributed under CC0 1.0 as well.
+- **Not covered by this license:** Microsoft SQL Server (the Docker setup pulls the free Developer edition, licensed for
+  development and testing only, not production), the Microsoft ODBC Driver for SQL Server installed in the API image,
+  Power BI Desktop, and the Power BI base theme file written by Power BI Desktop
+  (`powerbi/Nabiz.Report/StaticResources/SharedResources/BaseThemes/`). Fonts are loaded from Google Fonts at runtime.
+
