@@ -38,3 +38,4 @@ Format: ID · date · decision · reason. Newest at the bottom.
 | D-032 | 2026-12-12 | Fault classifier trained on degradation-phase flights; UI shows probabilities. | No signal before onset; LPT-only is weak (≈0.44 recall). |
 | D-033 | 2026-12-12 | Final models trained on all 90 engines saved to `artifacts/models.joblib`; the fleet uses out-of-fold predictions. | Reusable for new data; fleet view stays leak-free. |
 | D-034 | 2026-12-12 | LSTM kept as comparison only (worse than XGBoost on all metrics). | Planned scope; small data favours XGBoost. |
+| D-035 | 2026-12-13 | Late conservative bounds near end of life are not patched in the model; Phase 3 compares `rul_lower_quantile` levels (e.g. 0.10 vs 0.05) in simulation (unscheduled removals vs wasted life). | Risk appetite is a decision-layer choice; user approved. |
