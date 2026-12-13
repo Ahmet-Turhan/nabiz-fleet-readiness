@@ -91,21 +91,25 @@ In the simulation, overhaul consumes kits of the **true** fault mode (revealed a
 
 Power BI reads the baseline scenario's runs (and any saved scenarios). Schema finalized and indexed in Phase 2.
 
-## 6. API (FastAPI, draft)
+## 6. API (FastAPI)
+
+Run: `uvicorn nabiz.api.main:app --app-dir src` → OpenAPI docs at `/docs`. All `day` parameters are stateless (D-023, D-053).
 
 | Method | Path | Purpose | User scenario |
 |---|---|---|---|
-| GET | `/health` | liveness | – |
-| GET | `/fleet/summary?day=` | readiness per base, risk counts, alerts | 1, 5 |
-| GET | `/engines?base=&risk=&day=` | engine list with risk class, parts-risk flag, top reasons | 1, 6 |
-| GET | `/engines/{id}?day=` | RUL interval, sensor trends, SHAP, predicted fault mode | 2, 6 |
-| GET | `/plan?policy=&day=` | removal plan for the next 30 days | 3 |
-| GET | `/plan/compare?day=` | optimized vs rule-based KPIs | 3 |
+| GET | `/health`, `/meta` | liveness; horizon, thresholds, labels | – |
+| GET | `/fleet/summary?day=` | readiness per base and fleet, risk counts, critical backlog, parts risk, readiness trend | 1, 5 |
+| GET | `/engines?day=&base=&risk=&include_uninstalled=` | engines with risk class, RUL interval, diagnosis, parts-risk flag, top SHAP reasons | 1, 6 |
+| GET | `/engines/{id}?day=` | RUL interval history, sensor trends, top-5 reasons, fault probabilities, required kits | 2, 6 |
+| GET | `/plan?day=&policy=` | 30-day removal plan (optimized or rule-based on the same state), capacity load (K5) | 3 |
+| GET | `/plan/compare` | annual KPI comparison of both policies (report, 30 seeds) | 3 |
+| GET | `/parts?day=` | kit stock, in transit, waiting overhauls, stock history, engines with parts risk | 3 |
 | GET | `/scenarios/parameters` | adjustable parameters, defaults, limits | 4 |
-| POST | `/scenarios` | run a scenario (replications, both policies) | 4 |
-| GET | `/scenarios/{id}` | results: KPI mean, 5–95 %, paired difference | 4 |
+| POST | `/scenarios` | run a scenario (10 seeds × 2 policies), store summaries, compare with baseline | 4 |
+| GET | `/scenarios`, `/scenarios/{id}` | stored scenarios (report and user) | 4, 5 |
+| GET | `/analysis/stock-investment?lead_time_factor=` | service level vs stock investment and readiness | 4 |
 
-Scenario runs execute synchronously when fast; if needed, FastAPI background tasks with polling (no extra queue system).
+Ground truth is never returned (tested in `tests/test_api.py`).
 
 ## 7. Storage formats
 - Per-flight features and predictions: **CSV** (small; avoids adding `pyarrow`).

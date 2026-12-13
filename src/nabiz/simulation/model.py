@@ -102,6 +102,13 @@ class FleetSimulation:
             {b: sorted(max(0.0, eta - day) for bb, eta in self.overhaul_eta.values() if bb == b)
              for b in self.d.bases})
 
+    def snapshot(self, day: int) -> PlanningSnapshot:
+        """Politikanın göreceği durum (API karşılaştırma ekranı için de kullanılır)."""
+        return self._snapshot(day)
+
+    def engine_views(self) -> list[EngineView]:
+        return self._views()
+
     def _ready(self, ac: str) -> bool:
         return self.in_maint[ac] == 0 and not any(e in self.failed for e in self.installed[ac])
 
@@ -247,9 +254,12 @@ class FleetSimulation:
         for k, c in self.kits.items():
             self.kit_log.append({"day": day, "kit_id": k, "stock": int(c.level)})
 
-    def run(self) -> SimResult:
+    def run(self, until_day: int | None = None) -> SimResult:
+        """Simülasyonu çalıştırır. until_day verilirse o günün sonunda durur; durum (installed, flown, plan,
+        spares, kits) o güne aittir. Rastgele sayılar önceden üretildiği için N. güne kadarki sonuç tam koşuyla aynıdır."""
+        last = self.s.horizon_days if until_day is None else min(until_day, self.s.horizon_days)
         self.env.process(self._days())
-        self.env.run(until=self.s.horizon_days + 1)
+        self.env.run(until=last + 1)
         r = SimResult(pd.DataFrame(self.daily), pd.DataFrame(self.events), pd.DataFrame(self.kit_log),
                       pd.DataFrame(self.plan_log, columns=["plan_day", "engine_id", "planned_day"]))
         r.summary = summarize(r, self.d)
