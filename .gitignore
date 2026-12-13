@@ -34,3 +34,6 @@ Thumbs.db
 *.pbix
 **/.pbi/cache.abf
 **/.pbi/localSettings.json
+
+# Dağıtım paketi
+dist/

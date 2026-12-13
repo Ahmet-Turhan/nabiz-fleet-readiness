@@ -1,0 +1,53 @@
+# NABIZ: tek komutla kurulum (README "Quick start"). Gerekli: .env içinde NABIZ_SA_PASSWORD, demo veri paketi açılmış.
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Developer
+      MSSQL_SA_PASSWORD: ${NABIZ_SA_PASSWORD:?set NABIZ_SA_PASSWORD in .env}
+    ports:
+      - "14333:1433"          # yerel SQL Server (1433) ile çakışmasın; Power BI: localhost,14333
+    volumes:
+      - dbdata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # Tek seferlik: veritabanı, sanal filo ve simülasyon sonuçları (ilk kurulumda ~10 dk; sonra atlanır)
+  init:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    command: ["python", "scripts/docker_init.py"]
+    environment: &dbenv
+      NABIZ_DB_SERVER: db
+      NABIZ_DB_NAME: NABIZ
+      NABIZ_DB_USER: sa
+      NABIZ_DB_PASSWORD: ${NABIZ_SA_PASSWORD}
+      NABIZ_DB_TRUST_CERT: "yes"
+    volumes: &data
+      - ./data/processed:/app/data/processed
+      - ./artifacts:/app/artifacts
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    environment: *dbenv
+    volumes: *data
+    ports:
+      - "8000:8000"           # API dokümantasyonu: http://localhost:8000/docs
+    depends_on:
+      init: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ., dockerfile: docker/web.Dockerfile }
+    ports:
+      - "8080:80"             # arayüz: http://localhost:8080
+    depends_on:
+      - api
+
+volumes:
+  dbdata:

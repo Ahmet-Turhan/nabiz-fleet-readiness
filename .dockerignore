@@ -1,0 +1,15 @@
+.env
+.env.*
+.git
+.venv
+data
+artifacts
+powerbi
+docs
+notebooks
+tests
+logs
+**/__pycache__
+**/node_modules
+frontend/dist
+*.zip

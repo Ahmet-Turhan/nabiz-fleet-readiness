@@ -1,0 +1,57 @@
+# Her push ve pull request'te: Python testleri, frontend lint + build, Docker imajlarının derlenmesi.
+# Veri (N-CMAPSS) ve veritabanı gerektiren testler CI'da atlanır (veri repoda yok); özet adımı sayıları yazar.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: System packages (pyodbc needs unixODBC)
+        run: sudo apt-get update && sudo apt-get install -y unixodbc
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Tests
+        env:
+          NABIZ_DB_SERVER: no-database-in-ci   # veritabanı testleri temiz şekilde atlansın
+        run: pytest -q -rs --junitxml=pytest.xml
+      - name: Summary (passed / skipped)
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          s = ET.parse("pytest.xml").getroot().find("testsuite")
+          print(f"Tests: {s.get('tests')}, skipped (need data or database): {s.get('skipped')}, "
+                f"failures: {s.get('failures')}, errors: {s.get('errors')}")
+          PY
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  docker:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build images
+        run: NABIZ_SA_PASSWORD=ci-only-Placeholder1 docker compose build
