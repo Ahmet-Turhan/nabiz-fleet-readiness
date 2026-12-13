@@ -22,3 +22,12 @@ wasted_flight_cost = 0.04
 time_limit_s = 2.0              # CP-SAT deterministik süre limiti (üs başına, her planlamada)
 # Risk eğrisi kalibrasyonu: medyan kalan ömür bu aralıktayken (uçuş) alt sınırın gerçek aşılma oranı ölçülür (D-045)
 calibration_mid_range = [5, 40]
+
+[inventory]
+# Normal tempoda yıllık kit talebi (sınırsız kitle kural tabanlı simülasyon, 10 seed; D-043).
+# Hizmet seviyesinden stok hesabında kullanılır; tempo değişirse filo uçuş hacmiyle orantılı ölçeklenir.
+demand_per_year = { fan = 28.8, LPC = 35.5, HPC = 45.7, HPT = 50.5, LPT = 53.6 }
+
+[report]
+replications = 30
+service_levels = [0.50, 0.75, 0.90, 0.95, 0.99]

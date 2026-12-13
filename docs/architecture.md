@@ -65,10 +65,12 @@ Results are reported as mean and 5–95 % range per KPI, plus the **paired diffe
 
 | Policy | Logic |
 |---|---|
-| **Rule-based (baseline)** | Each week: every engine in risk class *Critical* (K4) is scheduled at the first free bay/team day at its base, in order of `days_left`. |
-| **Optimized (CP-SAT)** | Each week, for a 30-day horizon: choose a removal day (or "not in horizon") per engine. Constraints: bay and team capacity per base and day; kit availability; removal no later than `days_left` (hard where feasible, otherwise heavily penalized). Objective: minimize expected cost = removal and kit costs + aircraft-down days + penalty for early removal (wasted life, estimated from `RUL_mid`) + penalty for readiness falling below demand. |
+| **Rule-based (baseline)** | Each week: every engine that will be *Critical* (K4) before the next planning run (`days_left ≤ critical_days + plan_interval`, D-041) is scheduled at the first free bay/team day at its base, in order of `days_left`. Kits are ordered after they are consumed (reactive). |
+| **Optimized (recommended)** | Each week, per base, CP-SAT over a 30-day horizon chooses a removal day or "not in horizon" per engine. Constraints: change capacity per day (ongoing work included), spare engines (on hand + expected overhaul returns), one change per aircraft per day. Objective: expected cost = failure probability × (unscheduled cost + expected spare wait) + (1 − failure probability) × (scheduled cost + wasted-life cost). Failure probability combines the RUL interval (bound exceedance measured on out-of-fold data, D-045) with Poisson sorties. **Predictive kit pre-ordering** (D-048): kits for the predicted fault mode are ordered when a removal is planned within the next week. |
 
+Ablation variants (report only): rule-based + pre-ordering, optimized without pre-ordering.
 Both policies see only predictions (`RUL_low`, `RUL_mid`, predicted fault mode), never ground truth.
+In the simulation, overhaul consumes kits of the **true** fault mode (revealed at teardown, D-040).
 
 ## 5. Data model (SQL Server, draft)
 
