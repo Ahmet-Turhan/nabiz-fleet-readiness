@@ -9,8 +9,8 @@ time_scaling = 1.0               # 1 N-CMAPSS uçuşu = 1 görev uçuşu (hızla
 
 [snapshot]
 # "Bugün" anında takılı motorların ömür konumu (oran), assumption
-life_fraction_min = 0.10
-life_fraction_max = 0.90
+life_fraction_min = 0.02
+life_fraction_max = 0.98
 
 [[bases]]
 id = "TRN"

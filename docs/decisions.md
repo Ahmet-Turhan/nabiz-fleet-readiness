@@ -42,3 +42,4 @@ Format: ID · date · decision · reason. Newest at the bottom.
 | D-036 | 2026-12-13 | Schema source of truth is `src/nabiz/db/schema.sql` (plain T-SQL); Python uses SQLAlchemy + pyodbc only to connect and load. No migration tool in v1. | Readable for the user and Power BI; re-runnable script is enough for v1. User approved. |
 | D-037 | 2026-12-13 | Ground truth (total life, true fault mode, onset) stored only in `engine_truth`. | Operational tables contain only what a real system would know. |
 | D-038 | 2026-12-13 | `.env` read by a tiny built-in parser (no python-dotenv); Windows auth by default, SQL auth via `NABIZ_DB_USER/PASSWORD` for Docker. | Avoids a dependency; secrets never in code. |
+| D-039 | 2026-12-13 | Snapshot life range changed from 10–90 % to 2–98 %. | Steady-state fleet covers the whole life; 10–90 % left AIR/PAT with no Warning/Critical engine on day 0. User approved (option B). |

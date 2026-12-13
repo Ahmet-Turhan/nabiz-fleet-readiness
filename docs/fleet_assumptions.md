@@ -41,8 +41,11 @@ Hours per sortie are the midpoints of the N-CMAPSS flight-class ranges. The mont
 estimate for military-style operations (well below commercial airline utilisation); no verified source.
 
 ## 5. Snapshot ("today")
-Installed engines start at a random point of their life, uniformly between 10 % and 90 % (fixed seed). [assumption]
-This yields a realistic mix of healthy, degrading and near-end-of-life engines on day 0.
+Installed engines start at a random point of their life, uniformly between 2 % and 98 % (fixed seed). [assumption]
+Rationale: in a fleet whose engine changes are spread over time, engines are found at every point of their life
+(steady state), so the snapshot should cover nearly the whole life. An earlier 10–90 % range (Phase 0) cut off the
+ends and left the low-tempo bases without any near-end-of-life engine on day 0 (D-039).
+Resulting day-0 mix (installed engines, conservative bound): TRN 3 Critical / 3 Warning, AIR 2 Warning, PAT 1 Warning, rest Normal.
 
 ## 6. Future degradation in the simulation
 The simulation **replays each engine's real N-CMAPSS trajectory** flight by flight; no synthetic degradation curve is invented.
