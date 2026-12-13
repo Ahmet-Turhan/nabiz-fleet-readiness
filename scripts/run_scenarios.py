@@ -13,6 +13,7 @@ from nabiz import config  # noqa: E402
 from nabiz.optimization.cpsat import default_policy  # noqa: E402
 from nabiz.optimization.policy import RuleBasedPolicy  # noqa: E402
 from nabiz.simulation import runner, scenario  # noqa: E402
+from nabiz.simulation.report import policies as make_policies, report_scenarios  # noqa: E402
 
 t0 = time.time()
 sim = config.load("simulation")
@@ -20,29 +21,13 @@ seeds = sim["run"]["seeds"][: sim["report"]["replications"]]
 q = config.load("kpi")["prediction"]["rul_lower_quantile"]
 q_alt = config.load("kpi")["prediction"]["alt_lower_quantile"]
 
-SCENARIOS = {
-    "baseline": ({}, q),
-    "lead_time_x2": ({"lead_time_factor": 2.0}, q),
-    "tempo_+30%": ({"tempo_factor": 1.3}, q),
-    "one_bay_per_base": ({f"bases.{b}.engine_change_bays": 1 for b in ("TRN", "AIR", "PAT")}, q),
-    "tempo_+30%_and_lead_time_x2": ({"tempo_factor": 1.3, "lead_time_factor": 2.0}, q),
-    "bound_q05_baseline": ({}, q_alt),
-    "bound_q05_tempo_+30%": ({"tempo_factor": 1.3}, q_alt),
-    # Hangar/ekip darboğazı: değişim süreleri x3 (hangar motor dışı işlerle paylaşılır), tempo +%30
-    "capacity_crunch": ({**{f"bases.{b}.engine_change_bays": 1 for b in ("TRN", "AIR", "PAT")},
-                         "maintenance.scheduled_engine_change_days": 4.5,
-                         "maintenance.unscheduled_engine_change_days": 12.0, "tempo_factor": 1.3}, q),
-    "capacity_crunch_2bays": ({"maintenance.scheduled_engine_change_days": 4.5,
-                               "maintenance.unscheduled_engine_change_days": 12.0, "tempo_factor": 1.3}, q),
-}
+SCENARIOS = report_scenarios(q, q_alt)
 # Sadece belirli senaryoları çalıştırıp mevcut sonuçlara eklemek için: --only ad1,ad2
 ONLY = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
 
 
 def policies(cfg: dict, lq: float) -> list:
-    oc = sim["optimization"]
-    return [RuleBasedPolicy(), RuleBasedPolicy(preorder_kits=True),
-            default_policy(cfg, oc, lq, preorder_kits=False), default_policy(cfg, oc, lq, preorder_kits=True)]
+    return make_policies(cfg, lq)
 
 
 rows = []

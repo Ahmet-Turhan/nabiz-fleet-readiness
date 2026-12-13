@@ -22,8 +22,8 @@ def create_database() -> None:
         c.execute(text(f"IF DB_ID('{name}') IS NULL CREATE DATABASE [{name}]"))
 
 
-def apply_schema() -> None:
-    batches = [b.strip() for b in re.split(r"^\s*GO\s*$", SCHEMA.read_text(encoding="utf-8"), flags=re.M)]
+def apply_schema(path=SCHEMA) -> None:
+    batches = [b.strip() for b in re.split(r"^\s*GO\s*$", path.read_text(encoding="utf-8"), flags=re.M)]
     with get_engine().begin() as c:
         for b in batches:
             if b and not all(l.strip().startswith("--") or not l.strip() for l in b.splitlines()):

@@ -4,7 +4,7 @@ SQL Server database `NABIZ` (default: localhost, Windows authentication; setting
 DDL: `src/nabiz/db/schema.sql` (re-runnable). Build: `python scripts/build_fleet.py` (generates the fleet, writes
 `data/processed/fleet/*.csv`, creates the database if missing, applies the schema, loads all tables in one transaction).
 **All fleet data is simulated** (fictional bases and aircraft, see `fleet_assumptions.md`).
-Simulation output tables (scenarios, daily KPIs, maintenance events, plans) are added in Phase 3.
+Simulation output tables: see section "Simulation tables (Phase 3)" below.
 
 ## Tables
 
@@ -37,3 +37,21 @@ module_kit 1─* fault_mode_kit
 - Tests (`tests/test_fleet.py`): counts match config, two engines per aircraft of the base's flight class, no engine
   in two places, day-0 position inside the engine's life, a prediction for every flight, ground truth absent from
   operational tables, same seed → same fleet, database row counts = generated tables.
+
+## Simulation tables (Phase 3)
+
+DDL: `src/nabiz/db/schema_simulation.sql`. Load: `python scripts/run_scenarios.py` then `python scripts/load_simulation.py`
+(re-runs the detailed runs with the same seeds and checks that their summaries equal the report, D-051).
+Re-running `build_fleet.py` drops these tables (they reference fleet tables); load them again afterwards.
+
+| Table | Rows (report) | Key | Content |
+|---|---|---|---|
+| `scenario` | 9 | scenario_id | Report scenarios: overrides (JSON) and decision bound |
+| `scenario_run` | 1,080 | run_id; unique (scenario, policy, seed) | One replication of a scenario with one policy; summary KPIs (K2, K3, K7–K10, stock investment); `has_detail` marks runs with daily data |
+| `kpi_daily` | 592,920 | run_id, day, base_id | Daily readiness, maintenance, risk counts, critical backlog, spares (rule_based and optimized only) |
+| `maintenance_event` | 282,688 | event_id | Removals, kit issues, kit pre-orders, completed overhauls; `true_remaining_flights` is simulation-only (K8) |
+| `planned_removal` | 112,760 | run_id, plan_day, engine_id | Weekly plan snapshots |
+| `kit_inventory_daily` | 988,200 | run_id, day, kit_id | Depot stock per kit and day (K10) |
+
+Detail is stored for `rule_based` and `optimized` only (540 runs); ablation variants keep summaries (D-051).
+Readiness is engine-related only (D-044). `aircraft_id` in events has no FK because scenarios may change aircraft counts.
