@@ -1,0 +1,155 @@
+table Runs
+	lineageTag: bb9bde22-e178-58b5-917f-073fde1b328d
+
+	column 'Run ID'
+		dataType: int64
+		isHidden
+		lineageTag: 4c50add0-35c4-5906-aba9-a0e340c53e28
+		summarizeBy: none
+		sourceColumn: run_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Scenario ID'
+		dataType: int64
+		isHidden
+		lineageTag: 4da54ded-45cb-5a6a-ac39-f140a382e27e
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy
+		dataType: string
+		isHidden
+		lineageTag: ae365d6a-d160-53c4-ba96-7b95834037f4
+		summarizeBy: none
+		sourceColumn: policy
+
+		annotation SummarizationSetBy = Automatic
+
+	column Seed
+		dataType: int64
+		lineageTag: c214112d-3f6d-53fb-8a03-b98c0f4faf61
+		summarizeBy: none
+		sourceColumn: seed
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Has Detail'
+		dataType: boolean
+		lineageTag: 3f4ceff2-aa70-5dd5-a353-f64d66e9f12c
+		summarizeBy: none
+		sourceColumn: has_detail
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Readiness Mean'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 5f2ddfc9-86b7-5cec-9396-00310cecbfa9
+		summarizeBy: none
+		sourceColumn: readiness_mean
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Shortfall Days'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 2ffaa292-54dd-562d-b2c0-81974764449a
+		summarizeBy: none
+		sourceColumn: shortfall_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column Removals
+		dataType: int64
+		formatString: #,0
+		lineageTag: 55132c67-013f-5294-b39a-0e02f87d93a6
+		summarizeBy: none
+		sourceColumn: removals
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Unscheduled Removals'
+		dataType: int64
+		formatString: #,0
+		lineageTag: ed478134-5393-5bd5-9077-864df9f06c9a
+		summarizeBy: none
+		sourceColumn: unscheduled_removals
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Unscheduled Rate'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 87d32c42-4cd4-56b5-89ff-d6c80b2143ba
+		summarizeBy: none
+		sourceColumn: unscheduled_rate
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Wasted Life Mean'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 41b7073e-f19d-5964-87e8-7e534cc08270
+		summarizeBy: none
+		sourceColumn: wasted_life_mean
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Aircraft Down Days'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 52d8bb21-ddea-5554-be26-5ad137244a85
+		summarizeBy: none
+		sourceColumn: aircraft_down_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Total Cost'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: b60e5bf4-7e63-54cc-8adf-49fb70bce56c
+		summarizeBy: none
+		sourceColumn: total_cost
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Kit Zero Stock Days'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 7e94c847-2a36-5351-b290-9f1d1be6d3bf
+		summarizeBy: none
+		sourceColumn: kit_zero_stock_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Kit Wait Mean'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 57a80e75-35da-58e7-abd5-9a48a8ad6350
+		summarizeBy: none
+		sourceColumn: kit_wait_mean
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Stock Investment Mean'
+		dataType: double
+		formatString: #,0.0
+		lineageTag: 172ebd81-4e0c-5551-a3fe-3ec0b05d58cd
+		summarizeBy: none
+		sourceColumn: stock_investment_mean
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Runs = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_run"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

@@ -1,0 +1,21 @@
+table Week
+	lineageTag: fcae70dd-ae6b-5e47-ad31-e3ab82c6e991
+
+	column Week
+		dataType: int64
+		lineageTag: 1c70fff9-8b28-5d67-b82e-09f21be51d73
+		summarizeBy: none
+		sourceColumn: week
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Week = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_week"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

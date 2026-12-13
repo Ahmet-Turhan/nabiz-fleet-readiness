@@ -1,0 +1,23 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 0
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref cultureInfo en-US
+
+ref table Scenario
+ref table Policy
+ref table Base
+ref table Week
+ref table Runs
+ref table 'Readiness Weekly'
+ref table 'Maintenance Weekly'
+ref table _Measures

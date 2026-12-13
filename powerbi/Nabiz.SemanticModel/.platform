@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Nabiz"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "53b7b99c-cbc6-433b-8b5d-95c6b32ed05a"
+  }
+}

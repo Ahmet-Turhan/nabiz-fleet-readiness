@@ -1,0 +1,9 @@
+expression SqlServer = "localhost" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: c7a780b7-63f1-5d42-8089-1e4ac1128a64
+
+	annotation PBI_ResultType = Text
+
+expression SqlDatabase = "NABIZ" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]
+	lineageTag: 5c3299fc-38ec-585b-ac9d-5196a0cbf3e2
+
+	annotation PBI_ResultType = Text

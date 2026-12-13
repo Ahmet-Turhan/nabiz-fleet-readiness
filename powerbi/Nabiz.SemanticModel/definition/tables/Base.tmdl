@@ -1,0 +1,56 @@
+table Base
+	lineageTag: c85a642f-de04-5621-809e-eca5b4aa2227
+
+	column 'Base ID'
+		dataType: string
+		lineageTag: 5e49448d-94d3-545f-b8f5-59a67ab7127d
+		summarizeBy: none
+		sourceColumn: base_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Base Name'
+		dataType: string
+		lineageTag: d8613d57-f51c-5e02-84ee-1eeee4c85726
+		summarizeBy: none
+		sourceColumn: base_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Required Ready Fraction'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: ce39ae4d-8340-509c-8c34-390c4e48d13c
+		summarizeBy: none
+		sourceColumn: required_ready_fraction
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Engine Change Bays'
+		dataType: int64
+		formatString: #,0
+		lineageTag: bdf85734-44d9-5ec7-bdbb-bb2816e7cbcc
+		summarizeBy: none
+		sourceColumn: engine_change_bays
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Aircraft Count'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 0a9d23d8-e51f-5aae-a559-53b9ff1a3a73
+		summarizeBy: none
+		sourceColumn: aircraft_count
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Base = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_base"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

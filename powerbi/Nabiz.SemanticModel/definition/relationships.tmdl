@@ -1,0 +1,39 @@
+relationship 6b1468e1-6f80-5235-8731-fa22b26b5935
+	fromColumn: Runs.'Scenario ID'
+	toColumn: Scenario.'Scenario ID'
+
+relationship c58acf4b-d5bd-5daa-9075-e31affa210f8
+	fromColumn: Runs.Policy
+	toColumn: Policy.Policy
+
+relationship 58ae5379-b926-5de4-9a14-1400d3f6275e
+	fromColumn: 'Readiness Weekly'.'Scenario ID'
+	toColumn: Scenario.'Scenario ID'
+
+relationship ad4495b2-cfab-5832-a2db-0099df76cab2
+	fromColumn: 'Readiness Weekly'.Policy
+	toColumn: Policy.Policy
+
+relationship 2036c424-089d-5cbc-866e-539630c16df8
+	fromColumn: 'Readiness Weekly'.'Base ID'
+	toColumn: Base.'Base ID'
+
+relationship fe57c6e8-42da-5db1-bb0f-fdceaba15973
+	fromColumn: 'Readiness Weekly'.Week
+	toColumn: Week.Week
+
+relationship 171b3326-f4ba-537b-8302-22f2d64b8fd9
+	fromColumn: 'Maintenance Weekly'.'Scenario ID'
+	toColumn: Scenario.'Scenario ID'
+
+relationship d92627b3-bf12-5003-ad1e-5f03c50b4d60
+	fromColumn: 'Maintenance Weekly'.Policy
+	toColumn: Policy.Policy
+
+relationship bdc30570-1925-5f76-a4d6-cc8317c5aaa6
+	fromColumn: 'Maintenance Weekly'.'Base ID'
+	toColumn: Base.'Base ID'
+
+relationship a80c26fe-f125-5b0b-bdbb-7e8fe043907a
+	fromColumn: 'Maintenance Weekly'.Week
+	toColumn: Week.Week

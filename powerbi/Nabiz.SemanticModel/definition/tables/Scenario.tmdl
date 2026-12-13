@@ -1,0 +1,83 @@
+table Scenario
+	lineageTag: 62e95d56-cfb7-5849-b5c6-0a97bf5c091d
+
+	column 'Scenario ID'
+		dataType: int64
+		isHidden
+		lineageTag: 8d33b9f5-1dee-5ae8-8c89-a9357390efa0
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Scenario
+		dataType: string
+		sortByColumn: 'Sort Order'
+		lineageTag: f6304976-f47d-5821-8ef9-71ea6d10550e
+		summarizeBy: none
+		sourceColumn: scenario
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Scenario Code'
+		dataType: string
+		lineageTag: 19a3054b-ea76-5124-8e2d-8edb1a0ef8f8
+		summarizeBy: none
+		sourceColumn: scenario_code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Scenario Source'
+		dataType: string
+		lineageTag: 014bc502-5a92-5e2d-a2bb-4cd690626347
+		summarizeBy: none
+		sourceColumn: scenario_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column Parameters
+		dataType: string
+		isHidden
+		lineageTag: 29e087c4-2cdb-5ec2-b11e-54a4340cbdc3
+		summarizeBy: none
+		sourceColumn: parameters
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Lower Quantile'
+		dataType: double
+		formatString: 0.0%
+		lineageTag: 0c28a5da-bb37-505f-819c-39954b0dbdbd
+		summarizeBy: none
+		sourceColumn: lower_quantile
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Created At'
+		dataType: dateTime
+		formatString: yyyy-mm-dd hh:nn
+		lineageTag: 748d668c-8ac2-5180-95d9-82e6d045893e
+		summarizeBy: none
+		sourceColumn: created_at
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Sort Order'
+		dataType: int64
+		isHidden
+		lineageTag: 58c5ec1b-d291-5e17-8236-e0abd8869517
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Scenario = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_scenario"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

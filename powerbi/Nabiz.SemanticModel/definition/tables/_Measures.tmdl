@@ -1,0 +1,178 @@
+table _Measures
+	lineageTag: 44d21843-df14-5b83-88e3-946112a4d780
+
+	measure Replications = COUNTROWS(Runs)
+		formatString: #,0
+		displayFolder: Runs
+		lineageTag: 24f538f3-3f0c-5109-9eab-788b6da98659
+
+	measure 'Detail Runs' = CALCULATE(COUNTROWS(Runs), Runs[Has Detail] = TRUE())
+		formatString: #,0
+		displayFolder: Runs
+		lineageTag: 514a7373-2371-5d38-9f4b-652f57d5e3ce
+
+	measure 'Avg Readiness' = AVERAGE(Runs[Readiness Mean])
+		formatString: 0.0%
+		displayFolder: Runs
+		lineageTag: a5364be4-29c6-5965-9ba8-294602ebdc29
+
+	measure 'Avg Shortfall Days' = AVERAGE(Runs[Shortfall Days])
+		formatString: #,0.0
+		displayFolder: Runs
+		lineageTag: 0f9d6767-e409-5d30-bf92-10005d15e7a9
+
+	measure 'Avg Removals' = AVERAGE(Runs[Removals])
+		formatString: #,0.0
+		displayFolder: Runs
+		lineageTag: 481c9661-4078-5bfb-8a3d-28df5238bde2
+
+	measure 'Avg Unscheduled Removals' = AVERAGE(Runs[Unscheduled Removals])
+		formatString: #,0.0
+		displayFolder: Runs
+		lineageTag: e3d0fc09-45ac-55cb-b18b-4887ac097d85
+
+	measure 'Unscheduled Share' = DIVIDE(SUM(Runs[Unscheduled Removals]), SUM(Runs[Removals]))
+		formatString: 0.0%
+		displayFolder: Runs
+		lineageTag: b7df4c54-8648-52d0-9cdb-9e80943917eb
+
+	measure 'Avg Kit Wait Days' = AVERAGE(Runs[Kit Wait Mean])
+		formatString: #,0.0
+		displayFolder: Runs
+		lineageTag: fe84c979-1475-52ef-bbcd-68173850211a
+
+	measure 'Avg Aircraft Down Days' = AVERAGE(Runs[Aircraft Down Days])
+		formatString: #,0.0
+		displayFolder: Runs
+		lineageTag: 6ae268f8-6ee4-5ea1-9225-64e1306ae6e3
+
+	measure 'Avg Total Cost' = AVERAGE(Runs[Total Cost])
+		formatString: #,0
+		displayFolder: Runs
+		lineageTag: 6bb23f68-cd0b-516b-9cb8-e7a1f5bcbe4b
+
+	measure 'Readiness Optimized' = CALCULATE([Avg Readiness], Policy[Policy] = "optimized")
+		formatString: 0.00%
+		displayFolder: Comparison
+		lineageTag: e9925adf-0082-5e01-808b-8a2bdf242ccf
+
+	measure 'Readiness Rule-based' = CALCULATE([Avg Readiness], Policy[Policy] = "rule_based")
+		formatString: 0.00%
+		displayFolder: Comparison
+		lineageTag: 2ae3e33d-0086-59d5-83ef-8e70f5b964db
+
+	measure 'Cost Optimized' = CALCULATE([Avg Total Cost], Policy[Policy] = "optimized")
+		formatString: #,0
+		displayFolder: Comparison
+		lineageTag: ffca19b2-8284-52d2-9938-365f924348f2
+
+	measure 'Cost Rule-based' = CALCULATE([Avg Total Cost], Policy[Policy] = "rule_based")
+		formatString: #,0
+		displayFolder: Comparison
+		lineageTag: 8bfb742b-f1a2-5dc3-b9fc-91ebdeafdcd9
+
+	measure 'Cost Change vs Rule-based' = DIVIDE([Cost Optimized] - [Cost Rule-based], [Cost Rule-based])
+		formatString: 0.0%
+		displayFolder: Comparison
+		lineageTag: d57d66da-5564-58b3-a23f-57d7791f392b
+
+	measure 'Selected Readiness' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Readiness], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: 0.0%
+		displayFolder: Selected
+		lineageTag: c58492fb-e1a7-530a-b81a-d26aee976cb0
+
+	measure 'Selected Shortfall Days' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Shortfall Days], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Selected
+		lineageTag: fbf1bad0-c3a8-5b2e-af4e-31a5d2a7a7da
+
+	measure 'Selected Removals' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Removals], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Selected
+		lineageTag: 93aef6cc-b798-5526-aa68-b00a0bb84326
+
+	measure 'Selected Unscheduled Removals' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Unscheduled Removals], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Selected
+		lineageTag: 7118094a-17f0-57a3-8c3d-391bea6eba9b
+
+	measure 'Selected Unscheduled Share' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Unscheduled Share], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: 0.0%
+		displayFolder: Selected
+		lineageTag: 28638999-0c7a-53f6-bcfa-a03705f8a2f8
+
+	measure 'Selected Kit Wait Days' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Kit Wait Days], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Selected
+		lineageTag: 86267c03-e968-5c5b-a32a-1ec4dc77f5df
+
+	measure 'Selected Aircraft Down Days' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Aircraft Down Days], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Selected
+		lineageTag: 79152f69-553e-5484-bc9a-81b7e3bb355e
+
+	measure 'Selected Total Cost' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Total Cost], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0
+		displayFolder: Selected
+		lineageTag: f51a9dcf-768c-5778-9fde-3013d75de8c1
+
+	measure 'Weekly Readiness' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Ready Aircraft Days]), SUM('Readiness Weekly'[Assigned Aircraft Days])), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: 0.0%
+		displayFolder: Weekly
+		lineageTag: 0103bd32-b4cf-5103-955b-1347eb4575b9
+
+	measure 'Required Readiness' = AVERAGE(Base[Required Ready Fraction])
+		formatString: 0.0%
+		displayFolder: Weekly
+		lineageTag: d73a4877-0c46-514e-aece-093fb7fdf229
+
+	measure 'Critical Engines' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Critical Engine Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: b7bf69ea-2084-5ed0-817a-6c62b20bf809
+
+	measure 'Warning Engines' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Warning Engine Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: d78ac165-6e98-5166-8cff-72c2199e3c75
+
+	measure 'Normal Engines' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Normal Engine Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: 1b727137-05d6-588b-af53-4a417f54426e
+
+	measure 'Aircraft In Maintenance' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[In Maintenance Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: 8884634d-f419-5669-8560-d165cf7e2298
+
+	measure 'Scheduled Removals (mean)' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(CALCULATE(SUM('Maintenance Weekly'[Events]), 'Maintenance Weekly'[Event Type] = "scheduled_removal"), [Detail Runs]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: 86ac86b8-526c-5111-8a8a-94a40a88b420
+
+	measure 'Unscheduled Removals (mean)' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(CALCULATE(SUM('Maintenance Weekly'[Events]), 'Maintenance Weekly'[Event Type] = "unscheduled_removal"), [Detail Runs]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: d30bdee6-c1a4-525b-ad0f-9f823ea2972a
+
+	measure 'Kit Wait per Kit' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(CALCULATE(SUM('Maintenance Weekly'[Kit Wait Days]), 'Maintenance Weekly'[Event Type] = "kit_issue"), CALCULATE(SUM('Maintenance Weekly'[Events]), 'Maintenance Weekly'[Event Type] = "kit_issue")), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: 1ccb6d01-205f-542e-b65d-4e8c10043d8f
+
+	measure 'Selection Note' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN "Showing: " & LOOKUPVALUE(Scenario[Scenario], Scenario[Scenario Code], sc) & ", " & LOOKUPVALUE(Policy[Policy Label], Policy[Policy], pol) & ". Mean of " & FORMAT(CALCULATE([Replications], Scenario[Scenario Code] = sc, Policy[Policy] = pol), "0") & " simulated replications, one year each."
+		displayFolder: Selected
+		lineageTag: edd6cf8a-76fe-5ded-86b0-359a680a522c
+
+	column Value
+		dataType: int64
+		isHidden
+		isNameInferred
+		lineageTag: cc4c530c-dc37-5a2a-a15b-5b3e5b40a144
+		summarizeBy: none
+		sourceColumn: [Value]
+
+	partition _Measures = calculated
+		mode: import
+		source = ROW("Value", 0)

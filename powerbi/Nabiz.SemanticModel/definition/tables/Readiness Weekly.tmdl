@@ -1,0 +1,149 @@
+table 'Readiness Weekly'
+	lineageTag: 680887a5-6bc0-5ead-b05e-c83e64872359
+
+	column 'Scenario ID'
+		dataType: int64
+		isHidden
+		lineageTag: 488a46c4-3e17-5cc5-a35e-7b3264fd3d85
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy
+		dataType: string
+		isHidden
+		lineageTag: d48d43c7-0f0b-5aac-ad43-3d587c46f17c
+		summarizeBy: none
+		sourceColumn: policy
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Base ID'
+		dataType: string
+		isHidden
+		lineageTag: 2a58b0d7-d9b6-5e18-8b34-8c641982288d
+		summarizeBy: none
+		sourceColumn: base_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Week
+		dataType: int64
+		isHidden
+		lineageTag: e0d967c9-2b22-50ee-8252-8507dbcc27ad
+		summarizeBy: none
+		sourceColumn: week
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Run Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 897a3034-271c-583a-8960-b2127a31d970
+		summarizeBy: none
+		sourceColumn: run_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Ready Aircraft Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 5a95ea9e-8daf-5ff0-9974-50118958caff
+		summarizeBy: none
+		sourceColumn: ready_aircraft_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Assigned Aircraft Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: a6c4a0f8-97d9-5904-a955-811b43234ae1
+		summarizeBy: none
+		sourceColumn: assigned_aircraft_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Below Demand Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: a213974f-d0da-511f-a7b6-6d75415803da
+		summarizeBy: none
+		sourceColumn: below_demand_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'In Maintenance Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: bfdef573-bc00-5a68-bf77-8215cf233f82
+		summarizeBy: none
+		sourceColumn: in_maintenance_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Critical Engine Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 48cc79c0-7ea5-5e21-b0c3-07fd2bce5e77
+		summarizeBy: none
+		sourceColumn: critical_engine_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Warning Engine Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: dd83b459-954b-5259-b4a8-095a95e69048
+		summarizeBy: none
+		sourceColumn: warning_engine_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Normal Engine Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: a664de33-39ba-557a-80cf-6a51f8fa4ea7
+		summarizeBy: none
+		sourceColumn: normal_engine_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Critical Backlog Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 0f802086-988f-5a46-9403-49936a8ada5e
+		summarizeBy: none
+		sourceColumn: critical_backlog_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Spare Engine Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 10c1417d-e642-5cf7-88a3-ebdb95fd014a
+		summarizeBy: none
+		sourceColumn: spare_engine_days
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Readiness Weekly' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_readiness_weekly"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

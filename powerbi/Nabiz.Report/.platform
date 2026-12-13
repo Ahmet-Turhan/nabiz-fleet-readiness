@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "Report",
+    "displayName": "Nabiz"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "dc287e6f-b27f-40b8-be6e-6d27f22828d9"
+  }
+}

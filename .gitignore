@@ -30,3 +30,7 @@ frontend/dist/
 Thumbs.db
 .DS_Store
 
+# Power BI yerel dosyaları
+*.pbix
+**/.pbi/cache.abf
+**/.pbi/localSettings.json

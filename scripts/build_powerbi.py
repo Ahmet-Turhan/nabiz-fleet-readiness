@@ -1,0 +1,520 @@
+"""Power BI yönetim raporunu üretir (PBIP: TMDL model + PBIR rapor), Faz 4c.
+
+1. SQL Server'da salt-okunur view'ları kurar (src/nabiz/db/schema_powerbi.sql).
+2. Sütunları INFORMATION_SCHEMA'dan okuyup semantik modeli (tablolar, ilişkiler, DAX ölçüleri) yazar.
+3. 3 sayfalık raporu yazar: Fleet Readiness, Maintenance Load, Scenario Comparison.
+İskelet (şema sürümleri, temel tema) Power BI Desktop'ta kaydedilmiş bir projeden gelir: powerbi/Nabiz.*
+Yapı, kullanıcının credit-risk-analytics projesindeki tools/build_pbip.py ile aynıdır.
+Power BI Desktop KAPALI olmalı. Kullanım: python scripts/build_powerbi.py
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import sys
+import uuid
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from nabiz import config  # noqa: E402
+from nabiz.db.connection import database_name, get_engine  # noqa: E402
+from nabiz.db.load import apply_schema  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+PBI = ROOT / "powerbi"
+SM = PBI / "Nabiz.SemanticModel" / "definition"
+RPT = PBI / "Nabiz.Report"
+NS = uuid.UUID("2b7e3c1a-9d4f-4e8a-b6c2-5a1f0d9e7c33")    # sabit: aynı girdi aynı lineageTag'i verir
+VISUAL_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
+PAGE_W, PAGE_H = 1280, 720
+
+# Açık tema: NABIZ arayüzünün kehribar (vurgu) ve soğuk mavi (ölçüm) renkleri; durum renkleri risk sınıflarıyla aynı anlamda
+THEME = {
+    "name": "NABIZ Light",
+    "ink": {"primary": "#1C2430", "secondary": "#5A6472", "muted": "#8B94A1"},
+    "surface": {"page": "#F4F5F7", "card": "#FFFFFF", "border": "#DFE3E8", "grid": "#ECEFF2"},
+    "categorical": ["#2F6DB5", "#C9860E", "#2E8B6E", "#7A62C9", "#B5476E"],
+    "risk": {"critical": "#C0392B", "warning": "#D69A1E", "normal": "#8FB8A6"},
+    "context": "#B8C0CB",
+    "font": {"family": "Segoe UI", "title": "Segoe UI Semibold"},
+}
+
+# (model tablosu, view, gizli sütunlar, sıralama {sütun: sıralama sütunu})
+TABLES = [
+    ("Scenario", "vw_pbi_scenario", {"scenario_id", "sort_order", "parameters"}, {"scenario": "sort_order"}),
+    ("Policy", "vw_pbi_policy", {"sort_order", "is_main"}, {"policy_label": "sort_order"}),
+    ("Base", "vw_pbi_base", set(), {}),
+    ("Week", "vw_pbi_week", set(), {}),
+    ("Runs", "vw_pbi_run", {"run_id", "scenario_id", "policy"}, {}),
+    ("Readiness Weekly", "vw_pbi_readiness_weekly", "*", {}),
+    ("Maintenance Weekly", "vw_pbi_maintenance_weekly", "*", {}),
+]
+RELATIONSHIPS = [
+    ("Runs", "scenario_id", "Scenario", "scenario_id"),
+    ("Runs", "policy", "Policy", "policy"),
+    ("Readiness Weekly", "scenario_id", "Scenario", "scenario_id"),
+    ("Readiness Weekly", "policy", "Policy", "policy"),
+    ("Readiness Weekly", "base_id", "Base", "base_id"),
+    ("Readiness Weekly", "week", "Week", "week"),
+    ("Maintenance Weekly", "scenario_id", "Scenario", "scenario_id"),
+    ("Maintenance Weekly", "policy", "Policy", "policy"),
+    ("Maintenance Weekly", "base_id", "Base", "base_id"),
+    ("Maintenance Weekly", "week", "Week", "week"),
+]
+
+FMT_PCT, FMT_PCT2, FMT_DEC, FMT_INT = "0.0%", "0.00%", "#,0.0", "#,0"
+DEFAULT_SCENARIO, DEFAULT_POLICY = "baseline", "optimized"
+
+
+def sel(expr: str) -> str:
+    """Sayfa 1-2 ölçüleri: seçili senaryo ve politika; seçim yoksa 'Normal conditions' + 'Optimized' (varsayılan)."""
+    return (f'VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "{DEFAULT_SCENARIO}") '
+            f'VAR pol = SELECTEDVALUE(Policy[Policy], "{DEFAULT_POLICY}") '
+            f"RETURN CALCULATE({expr}, Scenario[Scenario Code] = sc, Policy[Policy] = pol)")
+
+
+def per_week(column: str) -> str:
+    """Haftalık ortalama sayı: (gün toplamı / koşu-gün) x üs sayısı → filo toplamı; seri üs ise tek üs."""
+    return (f"DIVIDE(SUM('Readiness Weekly'[{column}]), SUM('Readiness Weekly'[Run Days])) "
+            f"* DISTINCTCOUNT('Readiness Weekly'[Base ID])")
+
+
+def events(event_type: str) -> str:
+    return f"CALCULATE(SUM('Maintenance Weekly'[Events]), 'Maintenance Weekly'[Event Type] = \"{event_type}\")"
+
+
+# (ad, DAX, format, klasör)
+MEASURES = [
+    # Koşu özetleri: senaryo x politika başına seed ortalaması (Runs tablosu, yıllık)
+    ("Replications", "COUNTROWS(Runs)", FMT_INT, "Runs"),
+    ("Detail Runs", "CALCULATE(COUNTROWS(Runs), Runs[Has Detail] = TRUE())", FMT_INT, "Runs"),
+    ("Avg Readiness", "AVERAGE(Runs[Readiness Mean])", FMT_PCT, "Runs"),
+    ("Avg Shortfall Days", "AVERAGE(Runs[Shortfall Days])", FMT_DEC, "Runs"),
+    ("Avg Removals", "AVERAGE(Runs[Removals])", FMT_DEC, "Runs"),
+    ("Avg Unscheduled Removals", "AVERAGE(Runs[Unscheduled Removals])", FMT_DEC, "Runs"),
+    ("Unscheduled Share", "DIVIDE(SUM(Runs[Unscheduled Removals]), SUM(Runs[Removals]))", FMT_PCT, "Runs"),
+    ("Avg Kit Wait Days", "AVERAGE(Runs[Kit Wait Mean])", FMT_DEC, "Runs"),
+    ("Avg Aircraft Down Days", "AVERAGE(Runs[Aircraft Down Days])", FMT_DEC, "Runs"),
+    ("Avg Total Cost", "AVERAGE(Runs[Total Cost])", FMT_INT, "Runs"),
+    # Senaryo karşılaştırması (sayfa 3): önerilen politika ile kural tabanlı, aynı seed'ler
+    ("Readiness Optimized", 'CALCULATE([Avg Readiness], Policy[Policy] = "optimized")', FMT_PCT2, "Comparison"),
+    ("Readiness Rule-based", 'CALCULATE([Avg Readiness], Policy[Policy] = "rule_based")', FMT_PCT2, "Comparison"),
+    ("Cost Optimized", 'CALCULATE([Avg Total Cost], Policy[Policy] = "optimized")', FMT_INT, "Comparison"),
+    ("Cost Rule-based", 'CALCULATE([Avg Total Cost], Policy[Policy] = "rule_based")', FMT_INT, "Comparison"),
+    ("Cost Change vs Rule-based", "DIVIDE([Cost Optimized] - [Cost Rule-based], [Cost Rule-based])", FMT_PCT, "Comparison"),
+    # Seçili senaryo (sayfa 1-2)
+    ("Selected Readiness", sel("[Avg Readiness]"), FMT_PCT, "Selected"),
+    ("Selected Shortfall Days", sel("[Avg Shortfall Days]"), FMT_DEC, "Selected"),
+    ("Selected Removals", sel("[Avg Removals]"), FMT_DEC, "Selected"),
+    ("Selected Unscheduled Removals", sel("[Avg Unscheduled Removals]"), FMT_DEC, "Selected"),
+    ("Selected Unscheduled Share", sel("[Unscheduled Share]"), FMT_PCT, "Selected"),
+    ("Selected Kit Wait Days", sel("[Avg Kit Wait Days]"), FMT_DEC, "Selected"),
+    ("Selected Aircraft Down Days", sel("[Avg Aircraft Down Days]"), FMT_DEC, "Selected"),
+    ("Selected Total Cost", sel("[Avg Total Cost]"), FMT_INT, "Selected"),
+    ("Weekly Readiness", sel("DIVIDE(SUM('Readiness Weekly'[Ready Aircraft Days]), "
+                             "SUM('Readiness Weekly'[Assigned Aircraft Days]))"), FMT_PCT, "Weekly"),
+    ("Required Readiness", "AVERAGE(Base[Required Ready Fraction])", FMT_PCT, "Weekly"),
+    ("Critical Engines", sel(per_week("Critical Engine Days")), FMT_DEC, "Weekly"),
+    ("Warning Engines", sel(per_week("Warning Engine Days")), FMT_DEC, "Weekly"),
+    ("Normal Engines", sel(per_week("Normal Engine Days")), FMT_DEC, "Weekly"),
+    ("Aircraft In Maintenance", sel(per_week("In Maintenance Days")), FMT_DEC, "Weekly"),
+    ("Scheduled Removals (mean)", sel(f"DIVIDE({events('scheduled_removal')}, [Detail Runs])"), FMT_DEC, "Weekly"),
+    ("Unscheduled Removals (mean)", sel(f"DIVIDE({events('unscheduled_removal')}, [Detail Runs])"), FMT_DEC, "Weekly"),
+    ("Kit Wait per Kit", sel("DIVIDE(CALCULATE(SUM('Maintenance Weekly'[Kit Wait Days]), "
+                             "'Maintenance Weekly'[Event Type] = \"kit_issue\"), " + events("kit_issue") + ")"),
+     FMT_DEC, "Weekly"),
+    ("Selection Note",
+     f'VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "{DEFAULT_SCENARIO}") '
+     f'VAR pol = SELECTEDVALUE(Policy[Policy], "{DEFAULT_POLICY}") '
+     'RETURN "Showing: " & LOOKUPVALUE(Scenario[Scenario], Scenario[Scenario Code], sc) & ", " '
+     '& LOOKUPVALUE(Policy[Policy Label], Policy[Policy], pol) & ". Mean of " '
+     '& FORMAT(CALCULATE([Replications], Scenario[Scenario Code] = sc, Policy[Policy] = pol), "0") '
+     '& " simulated replications, one year each."', None, "Selected"),
+]
+
+
+# ---------------------------------------------------------------- yardımcılar
+def nice(col: str) -> str:
+    """snake_case → 'Title Case' (model sütun adı)."""
+    return " ".join(w.upper() if w in ("id",) else w.capitalize() for w in col.split("_"))
+
+
+def q(name: str) -> str:
+    return name if name.replace("_", "").isalnum() else "'" + name.replace("'", "''") + "'"
+
+
+def tag(*parts: str) -> str:
+    return str(uuid.uuid5(NS, "|".join(parts)))
+
+
+def hexid(*parts: str) -> str:
+    return hashlib.sha1("|".join(parts).encode()).hexdigest()[:20]
+
+
+def tmdl_type(sql_type: str) -> str:
+    if sql_type in ("int", "smallint", "tinyint", "bigint"):
+        return "int64"
+    if sql_type == "bit":
+        return "boolean"
+    if sql_type in ("date", "datetime", "datetime2"):
+        return "dateTime"
+    if sql_type in ("float", "real", "decimal", "numeric"):
+        return "double"
+    return "string"
+
+
+def view_columns() -> dict[str, list[tuple[str, str]]]:
+    with get_engine().connect() as c:
+        rows = c.exec_driver_sql("""
+            SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE FROM INFORMATION_SCHEMA.COLUMNS
+            WHERE TABLE_SCHEMA = 'dbo' AND TABLE_NAME LIKE 'vw[_]pbi[_]%' ORDER BY TABLE_NAME, ORDINAL_POSITION""").all()
+    out: dict[str, list] = {}
+    for t, c, dt in rows:
+        out.setdefault(t, []).append((c, dt))
+    return out
+
+
+# ---------------------------------------------------------------- semantik model (TMDL)
+def write_model(cols: dict) -> None:
+    tables_dir = SM / "tables"
+    if tables_dir.exists():
+        shutil.rmtree(tables_dir)
+    tables_dir.mkdir(parents=True)
+    for name, view, hidden, sort_by in TABLES:
+        if view not in cols:
+            raise SystemExit(f"View not found: dbo.{view}")
+        L = [f"table {q(name)}", f"\tlineageTag: {tag('t', name)}", ""]
+        for c, dt in cols[view]:
+            typ = tmdl_type(dt)
+            L += [f"\tcolumn {q(nice(c))}", f"\t\tdataType: {typ}"]
+            if typ == "dateTime":
+                L.append("\t\tformatString: yyyy-mm-dd hh:nn")
+            elif typ == "double" and any(k in c for k in ("readiness", "rate", "fraction", "quantile")):
+                L.append(f"\t\tformatString: {FMT_PCT}")
+            elif typ == "double":
+                L.append(f"\t\tformatString: {FMT_DEC}")
+            elif typ == "int64" and not c.endswith(("_id", "week", "seed", "sort_order")):
+                L.append(f"\t\tformatString: {FMT_INT}")
+            if hidden == "*" or c in hidden:
+                L.append("\t\tisHidden")
+            if c in sort_by:
+                L.append(f"\t\tsortByColumn: {q(nice(sort_by[c]))}")
+            L += [f"\t\tlineageTag: {tag('c', name, c)}", "\t\tsummarizeBy: none", f"\t\tsourceColumn: {c}", "",
+                  "\t\tannotation SummarizationSetBy = Automatic", ""]
+        L += [f"\tpartition {q(name)} = m", "\t\tmode: import", "\t\tsource =", "\t\t\t\tlet",
+              "\t\t\t\t    Source = Sql.Database(SqlServer, SqlDatabase),",
+              f"\t\t\t\t    Data = Source{{[Schema=\"dbo\",Item=\"{view}\"]}}[Data]",
+              "\t\t\t\tin", "\t\t\t\t    Data", "", "\tannotation PBI_ResultType = Table", ""]
+        (tables_dir / f"{name}.tmdl").write_text("\n".join(L), encoding="utf-8")
+
+    L = ["table _Measures", f"\tlineageTag: {tag('t', '_Measures')}", ""]
+    for name, dax, fmt, folder in MEASURES:
+        L += [f"\tmeasure {q(name)} = {dax}"]
+        if fmt:
+            L.append(f"\t\tformatString: {fmt}")
+        L += [f"\t\tdisplayFolder: {folder}", f"\t\tlineageTag: {tag('m', name)}", ""]
+    L += ["\tcolumn Value", "\t\tdataType: int64", "\t\tisHidden", "\t\tisNameInferred",
+          f"\t\tlineageTag: {tag('c', '_Measures', 'Value')}", "\t\tsummarizeBy: none", "\t\tsourceColumn: [Value]", "",
+          "\tpartition _Measures = calculated", "\t\tmode: import", "\t\tsource = ROW(\"Value\", 0)", ""]
+    (tables_dir / "_Measures.tmdl").write_text("\n".join(L), encoding="utf-8")
+
+    # Bağlantı parametreleri tek yerde (.env'deki sunucu ve veritabanı; Windows girişi)
+    server = _env("NABIZ_DB_SERVER", "localhost")
+    (SM / "expressions.tmdl").write_text("\n".join([
+        f'expression SqlServer = "{server}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+        f"\tlineageTag: {tag('e', 'SqlServer')}", "", "\tannotation PBI_ResultType = Text", "",
+        f'expression SqlDatabase = "{database_name()}" meta [IsParameterQuery=true, Type="Text", IsParameterQueryRequired=true]',
+        f"\tlineageTag: {tag('e', 'SqlDatabase')}", "", "\tannotation PBI_ResultType = Text", ""]), encoding="utf-8")
+
+    rel = []
+    for ft, fc, tt, tc in RELATIONSHIPS:
+        rel += [f"relationship {tag('r', ft, fc, tt, tc)}", f"\tfromColumn: {q(ft)}.{q(nice(fc))}",
+                f"\ttoColumn: {q(tt)}.{q(nice(tc))}", ""]
+    (SM / "relationships.tmdl").write_text("\n".join(rel), encoding="utf-8")
+
+    model = (SM / "model.tmdl").read_text(encoding="utf-8")
+    model = "\n".join(l for l in model.splitlines() if not l.startswith("ref table ")).rstrip() + "\n\n"
+    model += "\n".join(f"ref table {q(n)}" for n, *_ in TABLES) + "\nref table _Measures\n"
+    (SM / "model.tmdl").write_text(model, encoding="utf-8")
+
+
+def _env(key: str, default: str) -> str:
+    env = ROOT / ".env"
+    if env.exists():
+        for line in env.read_text(encoding="utf-8").splitlines():
+            if line.startswith(key + "="):
+                return line.split("=", 1)[1].strip()
+    return default
+
+
+# ---------------------------------------------------------------- tema
+def write_theme() -> str:
+    t = THEME
+    solid = lambda c: {"solid": {"color": c}}  # noqa: E731
+    theme = {
+        "name": t["name"], "dataColors": t["categorical"],
+        "foreground": t["ink"]["primary"], "foregroundNeutralSecondary": t["ink"]["secondary"],
+        "foregroundNeutralTertiary": t["ink"]["muted"],
+        "background": t["surface"]["card"], "backgroundLight": t["surface"]["page"],
+        "backgroundNeutral": t["surface"]["border"], "tableAccent": t["categorical"][0],
+        "good": t["risk"]["normal"], "neutral": t["risk"]["warning"], "bad": t["risk"]["critical"],
+        "textClasses": {
+            "callout": {"fontSize": 24, "fontFace": t["font"]["title"], "color": t["ink"]["primary"]},
+            "title": {"fontSize": 11, "fontFace": t["font"]["title"], "color": t["ink"]["primary"]},
+            "header": {"fontSize": 11, "fontFace": t["font"]["title"], "color": t["ink"]["primary"]},
+            "label": {"fontSize": 10, "fontFace": t["font"]["family"], "color": t["ink"]["secondary"]},
+        },
+        "visualStyles": {
+            "page": {"*": {"background": [{"color": solid(t["surface"]["page"]), "transparency": 0}],
+                           "outspace": [{"color": solid(t["surface"]["page"]), "transparency": 0}]}},
+            "*": {"*": {
+                "background": [{"show": True, "color": solid(t["surface"]["card"]), "transparency": 0}],
+                "border": [{"show": True, "color": solid(t["surface"]["border"]), "radius": 6}],
+                "dropShadow": [{"show": False}],
+                "title": [{"fontColor": solid(t["ink"]["primary"]), "fontSize": 11}],
+                "valueAxis": [{"gridlineColor": solid(t["surface"]["grid"]), "labelColor": solid(t["ink"]["secondary"])}],
+                "categoryAxis": [{"labelColor": solid(t["ink"]["secondary"])}],
+            }},
+        },
+    }
+    fname = "NabizLight.json"
+    reg = RPT / "StaticResources" / "RegisteredResources"
+    reg.mkdir(parents=True, exist_ok=True)
+    (reg / fname).write_text(json.dumps(theme, indent=2, ensure_ascii=False), encoding="utf-8")
+    rj = RPT / "definition" / "report.json"
+    report = json.loads(rj.read_text(encoding="utf-8"))
+    base = report["themeCollection"]["baseTheme"]
+    report["themeCollection"]["customTheme"] = {"name": fname, "reportVersionAtImport": base["reportVersionAtImport"],
+                                                "type": "RegisteredResources"}
+    report["resourcePackages"] = [p for p in report["resourcePackages"] if p["name"] != "RegisteredResources"]
+    report["resourcePackages"].append({"name": "RegisteredResources", "type": "RegisteredResources",
+                                       "items": [{"name": fname, "path": fname, "type": "CustomTheme"}]})
+    rj.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    return fname
+
+
+# ---------------------------------------------------------------- rapor (PBIR)
+def lit(v) -> dict:
+    if isinstance(v, bool):
+        return {"expr": {"Literal": {"Value": "true" if v else "false"}}}
+    if isinstance(v, (int, float)):
+        return {"expr": {"Literal": {"Value": f"{v}D"}}}
+    return {"expr": {"Literal": {"Value": f"'{v}'"}}}
+
+
+def col(table: str, column: str) -> dict:
+    return {"Column": {"Expression": {"SourceRef": {"Entity": table}}, "Property": nice(column)}}
+
+
+def meas(name: str) -> dict:
+    return {"Measure": {"Expression": {"SourceRef": {"Entity": "_Measures"}}, "Property": name}}
+
+
+def proj(field: dict) -> dict:
+    kind = "Column" if "Column" in field else "Measure"
+    ent, prop = field[kind]["Expression"]["SourceRef"]["Entity"], field[kind]["Property"]
+    return {"field": field, "queryRef": f"{ent}.{prop}", "nativeQueryRef": prop}
+
+
+def color(c: str) -> dict:
+    return {"solid": {"color": lit(c)}}
+
+
+class Page:
+    CONTENT_Y = 84
+
+    def __init__(self, title: str, subtitle: str, selection: bool = True):
+        self.title, self.id, self.visuals, self.z = title, hexid("page", title), [], 0
+        self.text(title, subtitle)
+        if selection:   # senaryo ve politika: tek seçim; seçim yoksa ölçüler varsayılanı kullanır
+            self.visual("slicer", (820, 6, 220, 66), {"Values": [col("Scenario", "scenario")]},
+                        objects={"data": [{"properties": {"mode": lit("Dropdown")}}],
+                                 "selection": [{"properties": {"singleSelect": lit(True)}}]})
+            self.visual("slicer", (1050, 6, 210, 66), {"Values": [col("Policy", "policy_label")]},
+                        objects={"data": [{"properties": {"mode": lit("Dropdown")}}],
+                                 "selection": [{"properties": {"singleSelect": lit(True)}}]})
+
+    def visual(self, vtype, pos, roles, title=None, objects=None, sort=None, labels=False):
+        x, y, w, h = pos
+        self.z += 1000
+        v = {"visualType": vtype,
+             "query": {"queryState": {r: {"projections": [proj(f) for f in fs]} for r, fs in roles.items()}},
+             "objects": dict(objects or {}), "visualContainerObjects": {}}
+        if sort:
+            field, direction = sort
+            v["query"]["sortDefinition"] = {"sort": [{"field": field, "direction": direction}]}
+        if labels:
+            v["objects"]["labels"] = [{"properties": {"show": lit(True)}}]
+        if title:
+            v["visualContainerObjects"]["title"] = [{"properties": {"show": lit(True), "text": lit(title)}}]
+            v["visualContainerObjects"]["subTitle"] = [{"properties": {"show": lit(False)}}]
+        v = {k: val for k, val in v.items() if val != {}}
+        self.visuals.append({"$schema": VISUAL_SCHEMA, "name": hexid(self.title, vtype, str(pos)),
+                             "position": {"x": x, "y": y, "z": self.z, "width": w, "height": h, "tabOrder": self.z},
+                             "visual": v})
+
+    def text(self, title: str, subtitle: str, pos=(12, 4, 800, 70)):
+        self.z += 1000
+        runs = [{"textRuns": [{"value": title, "textStyle": {"fontFamily": THEME["font"]["title"], "fontSize": "18pt",
+                                                             "color": THEME["ink"]["primary"]}}]}]
+        if subtitle:
+            runs.append({"textRuns": [{"value": subtitle, "textStyle": {"fontSize": "9pt",
+                                                                        "color": THEME["ink"]["secondary"]}}]})
+        x, y, w, h = pos
+        self.visuals.append({"$schema": VISUAL_SCHEMA, "name": hexid(self.title, "text", title),
+                             "position": {"x": x, "y": y, "z": self.z, "width": w, "height": h, "tabOrder": self.z},
+                             "visual": {"visualType": "textbox",
+                                        "objects": {"general": [{"properties": {"paragraphs": runs}}]},
+                                        "visualContainerObjects": {"background": [{"properties": {"show": lit(False)}}],
+                                                                   "border": [{"properties": {"show": lit(False)}}]}}})
+
+    def cards(self, items, y=CONTENT_Y, h=92):
+        w = (PAGE_W - 40 - 16 * (len(items) - 1)) // len(items)
+        for i, (m, ttl) in enumerate(items):
+            self.visual("card", (20 + i * (w + 16), y, w, h), {"Values": [meas(m)]}, title=ttl,
+                        objects={"categoryLabels": [{"properties": {"show": lit(False)}}],
+                                 "labels": [{"properties": {"labelDisplayUnits": lit(1)}}]})
+
+    def note(self, pos, measure):
+        """Seçim notu: hangi senaryo ve politikanın gösterildiğini yazar (yanlış okumaya karşı)."""
+        self.visual("card", pos, {"Values": [meas(measure)]},
+                    objects={"categoryLabels": [{"properties": {"show": lit(False)}}],
+                             "labels": [{"properties": {"fontSize": lit(10), "color": color(THEME["ink"]["secondary"])}}]})
+
+
+def measure_colors(pairs) -> list:
+    return [{"properties": {"fill": color(c)}, "selector": {"metadata": f"_Measures.{m}"}} for m, c in pairs]
+
+
+def build_pages() -> list[Page]:
+    sim = "Simulated fleet (NASA N-CMAPSS engines). Readiness counts engine-related causes only. Costs in relative units."
+    Y = Page.CONTENT_Y
+    risk = THEME["risk"]
+
+    p1 = Page("Fleet Readiness", "Are we ready, and where is the risk? " + sim)
+    p1.cards([("Selected Readiness", "Engine-related readiness, year mean"),
+              ("Selected Shortfall Days", "Base-days below demand per year"),
+              ("Selected Unscheduled Removals", "Unscheduled removals per year"),
+              ("Selected Aircraft Down Days", "Aircraft-days down per year"),
+              ("Selected Total Cost", "Total cost per year (relative)")])
+    p1.visual("lineChart", (20, Y + 108, 820, 260),
+              {"Category": [col("Week", "week")], "Y": [meas("Weekly Readiness")], "Series": [col("Base", "base_name")]},
+              title="Readiness by week and base (demand 80 %)",
+              objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "strokeWidth": lit(2),
+                                                      "showMarker": lit(False)}}],
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]},
+              sort=(col("Week", "week"), "Ascending"))
+    p1.visual("clusteredColumnChart", (860, Y + 108, 400, 260),
+              {"Category": [col("Base", "base_name")], "Y": [meas("Weekly Readiness"), meas("Required Readiness")]},
+              title="Readiness against demand by base", labels=True,
+              objects={"valueAxis": [{"properties": {"start": lit(0), "end": lit(1)}}],
+                       "dataPoint": measure_colors([("Weekly Readiness", THEME["categorical"][0]),
+                                                    ("Required Readiness", THEME["context"])]),
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
+    p1.visual("columnChart", (20, Y + 384, 820, 238),
+              {"Category": [col("Week", "week")],
+               "Y": [meas("Critical Engines"), meas("Warning Engines"), meas("Normal Engines")]},
+              title="Risk distribution: installed engines by risk class (weekly mean)",
+              sort=(col("Week", "week"), "Ascending"),
+              objects={"dataPoint": measure_colors([("Critical Engines", risk["critical"]),
+                                                    ("Warning Engines", risk["warning"]),
+                                                    ("Normal Engines", risk["normal"])]),
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
+    p1.note((860, Y + 384, 400, 110), "Selection Note")
+    p1.text("How to read", "Critical: conservative remaining life under 7 days. Warning: 7 to 30 days. "
+            "Risk uses the lower bound of the 80 % prediction interval. Pick a scenario and a policy at the top right; "
+            "with nothing picked the page shows normal conditions under the recommended policy.",
+            pos=(860, Y + 504, 400, 118))
+
+    p2 = Page("Maintenance Load", "How much work, and what slows it down? " + sim)
+    p2.cards([("Selected Removals", "Engine removals per year"),
+              ("Selected Unscheduled Share", "Share unscheduled"),
+              ("Selected Kit Wait Days", "Mean kit wait per overhaul (days)"),
+              ("Selected Aircraft Down Days", "Aircraft-days down per year")])
+    p2.visual("columnChart", (20, Y + 108, 820, 260),
+              {"Category": [col("Week", "week")],
+               "Y": [meas("Scheduled Removals (mean)"), meas("Unscheduled Removals (mean)")]},
+              title="Engine removals per week (mean of replications)", sort=(col("Week", "week"), "Ascending"),
+              objects={"dataPoint": measure_colors([("Scheduled Removals (mean)", THEME["categorical"][0]),
+                                                    ("Unscheduled Removals (mean)", risk["critical"])]),
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
+    p2.visual("clusteredBarChart", (860, Y + 108, 400, 260),
+              {"Category": [col("Base", "base_name")],
+               "Y": [meas("Scheduled Removals (mean)"), meas("Unscheduled Removals (mean)")]},
+              title="Removals per year by base", labels=True,
+              objects={"dataPoint": measure_colors([("Scheduled Removals (mean)", THEME["categorical"][0]),
+                                                    ("Unscheduled Removals (mean)", risk["critical"])]),
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
+    p2.visual("lineChart", (20, Y + 384, 610, 238),
+              {"Category": [col("Week", "week")], "Y": [meas("Aircraft In Maintenance")]},
+              title="Aircraft in engine maintenance (weekly mean, fleet)", sort=(col("Week", "week"), "Ascending"),
+              objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "showMarker": lit(False)}}],
+                       "valueAxis": [{"properties": {"start": lit(0)}}]})
+    p2.visual("lineChart", (650, Y + 384, 610, 238),
+              {"Category": [col("Week", "week")], "Y": [meas("Kit Wait per Kit")]},
+              title="Kit wait per overhaul started that week (days)", sort=(col("Week", "week"), "Ascending"),
+              objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "showMarker": lit(False)}}],
+                       "dataPoint": measure_colors([("Kit Wait per Kit", THEME["categorical"][1])]),
+                       "valueAxis": [{"properties": {"start": lit(0)}}]})
+
+    p3 = Page("Scenario Comparison",
+              "What if conditions change, and does the recommended policy help? Means of the replications; "
+              "confidence intervals in docs/simulation_report.md. " + sim, selection=False)
+    p3.visual("clusteredBarChart", (20, Y, 610, 330),
+              {"Category": [col("Scenario", "scenario")], "Y": [meas("Readiness Optimized"), meas("Readiness Rule-based")]},
+              title="Readiness by scenario: recommended against rule-based", labels=True,
+              sort=(col("Scenario", "scenario"), "Ascending"),
+              objects={"dataPoint": measure_colors([("Readiness Optimized", THEME["categorical"][0]),
+                                                    ("Readiness Rule-based", THEME["context"])]),
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
+    p3.visual("clusteredBarChart", (650, Y, 610, 330),
+              {"Category": [col("Scenario", "scenario")], "Y": [meas("Cost Change vs Rule-based")]},
+              title="Cost of the recommended policy against rule-based (negative = cheaper)", labels=True,
+              sort=(col("Scenario", "scenario"), "Ascending"),
+              objects={"dataPoint": measure_colors([("Cost Change vs Rule-based", THEME["categorical"][1])])})
+    p3.visual("tableEx", (20, Y + 346, 1240, 276),
+              {"Values": [col("Scenario", "scenario"), col("Scenario", "scenario_source"), col("Policy", "policy_label"),
+                          meas("Avg Readiness"), meas("Avg Shortfall Days"), meas("Avg Unscheduled Removals"),
+                          meas("Avg Kit Wait Days"), meas("Avg Total Cost"), meas("Replications")]},
+              title="All scenarios and policies (includes scenarios saved from the Scenario lab)",
+              sort=(col("Scenario", "scenario"), "Ascending"))
+    return [p1, p2, p3]
+
+
+def write_report(pages: list[Page]) -> None:
+    pdir = RPT / "definition" / "pages"
+    old = json.loads((pdir / "pages.json").read_text(encoding="utf-8"))
+    for d in pdir.iterdir():
+        if d.is_dir():
+            shutil.rmtree(d)
+    page_schema = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json"
+    for p in pages:
+        d = pdir / p.id
+        (d / "visuals").mkdir(parents=True)
+        page = {"$schema": page_schema, "name": p.id, "displayName": p.title,
+                "displayOption": "FitToPage", "height": PAGE_H, "width": PAGE_W}
+        (d / "page.json").write_text(json.dumps(page, indent=2, ensure_ascii=False), encoding="utf-8")
+        for v in p.visuals:
+            vd = d / "visuals" / v["name"]
+            vd.mkdir()
+            (vd / "visual.json").write_text(json.dumps(v, indent=2, ensure_ascii=False), encoding="utf-8")
+    (pdir / "pages.json").write_text(json.dumps({"$schema": old["$schema"], "pageOrder": [p.id for p in pages],
+                                                 "activePageName": pages[0].id}, indent=2), encoding="utf-8")
+
+
+def main() -> None:
+    if not (SM / "model.tmdl").exists() or not (RPT / "definition" / "report.json").exists():
+        raise SystemExit("Skeleton not found: powerbi/Nabiz.* is missing.")
+    apply_schema(config.path("src/nabiz/db/schema_powerbi.sql"))
+    write_model(view_columns())
+    theme = write_theme()
+    pages = build_pages()
+    write_report(pages)
+    print(f"Model: {len(TABLES) + 1} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures, theme {theme}, "
+          f"{len(pages)} pages, {sum(len(p.visuals) for p in pages)} visuals")
+
+
+if __name__ == "__main__":
+    main()

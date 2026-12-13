@@ -1,0 +1,88 @@
+table 'Maintenance Weekly'
+	lineageTag: f8d83a71-291c-56e4-9958-507cc7bab728
+
+	column 'Scenario ID'
+		dataType: int64
+		isHidden
+		lineageTag: e9f2a34c-7450-5efd-ae15-04536b1574ce
+		summarizeBy: none
+		sourceColumn: scenario_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Policy
+		dataType: string
+		isHidden
+		lineageTag: 07a94548-564e-53dd-87aa-7bee8f667938
+		summarizeBy: none
+		sourceColumn: policy
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Base ID'
+		dataType: string
+		isHidden
+		lineageTag: 0bcfaf05-df12-54c0-85c6-af210b50414f
+		summarizeBy: none
+		sourceColumn: base_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column Week
+		dataType: int64
+		isHidden
+		lineageTag: f47e1eb6-f217-5b5f-ad86-f7912f383178
+		summarizeBy: none
+		sourceColumn: week
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Event Type'
+		dataType: string
+		isHidden
+		lineageTag: bde141c7-5d61-5c2d-b06b-904001600e30
+		summarizeBy: none
+		sourceColumn: event_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column Events
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 172f929a-9bbb-5ddb-af1e-8775c80673a2
+		summarizeBy: none
+		sourceColumn: events
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Kit Wait Days'
+		dataType: double
+		formatString: #,0.0
+		isHidden
+		lineageTag: ad60161a-937a-5ad0-b8f6-df6f8f230f92
+		summarizeBy: none
+		sourceColumn: kit_wait_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column Cost
+		dataType: double
+		formatString: #,0.0
+		isHidden
+		lineageTag: 4bf335bf-30ae-5598-85b4-82fe65012f23
+		summarizeBy: none
+		sourceColumn: cost
+
+		annotation SummarizationSetBy = Automatic
+
+	partition 'Maintenance Weekly' = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_maintenance_weekly"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

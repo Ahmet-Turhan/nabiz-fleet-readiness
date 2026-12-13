@@ -1,0 +1,49 @@
+table Policy
+	lineageTag: 4f660944-2c69-599a-b0ed-44f8c240a69c
+
+	column Policy
+		dataType: string
+		lineageTag: d8a516bf-1744-5618-af5b-f5b7bb432c95
+		summarizeBy: none
+		sourceColumn: policy
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Policy Label'
+		dataType: string
+		sortByColumn: 'Sort Order'
+		lineageTag: d59f4330-efa5-5e29-b347-8815999f954f
+		summarizeBy: none
+		sourceColumn: policy_label
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Sort Order'
+		dataType: int64
+		isHidden
+		lineageTag: 47443a97-9f0b-5f9b-a7ce-6609ebf80cdb
+		summarizeBy: none
+		sourceColumn: sort_order
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Is Main'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: ebd70c1a-fe95-5db6-af0c-a4812ddcb638
+		summarizeBy: none
+		sourceColumn: is_main
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Policy = m
+		mode: import
+		source =
+				let
+				    Source = Sql.Database(SqlServer, SqlDatabase),
+				    Data = Source{[Schema="dbo",Item="vw_pbi_policy"]}[Data]
+				in
+				    Data
+
+	annotation PBI_ResultType = Table

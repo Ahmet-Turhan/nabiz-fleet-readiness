@@ -1,6 +1,6 @@
 # NABIZ – Fleet Health & Readiness Digital Twin
 
-> Work in progress (Phase 3 – decision engine).
+> Work in progress (Phase 4 – interfaces: API, operations UI, Power BI report).
 
 Decision-support system for a **fictional, simulated** aircraft fleet: remaining-useful-life prediction with uncertainty, fault diagnosis, explainability, fleet simulation and capacity-constrained maintenance planning.
 
