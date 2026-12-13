@@ -1,12 +1,12 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "058a5c905b5057d9ba6c",
+  "name": "970536f86cd775043a33",
   "position": {
-    "x": 962,
+    "x": 773,
     "y": 84,
     "z": 7000,
-    "width": 298,
-    "height": 92,
+    "width": 235,
+    "height": 100,
     "tabOrder": 7000
   },
   "visual": {
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Aircraft-days down per year'"
+                  "Value": "'Aircraft-days down'"
                 }
               }
             }

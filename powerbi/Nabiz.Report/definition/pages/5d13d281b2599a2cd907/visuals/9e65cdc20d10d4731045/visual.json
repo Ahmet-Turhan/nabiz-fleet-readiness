@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "cb9f9d2a745f1f6f5c64",
+  "name": "9e65cdc20d10d4731045",
   "position": {
-    "x": 773,
+    "x": 522,
     "y": 84,
-    "z": 7000,
+    "z": 6000,
     "width": 235,
-    "height": 92,
-    "tabOrder": 7000
+    "height": 100,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Aircraft Down Days"
+                  "Property": "Selected Unscheduled Removals"
                 }
               },
-              "queryRef": "_Measures.Selected Aircraft Down Days",
-              "nativeQueryRef": "Selected Aircraft Down Days"
+              "queryRef": "_Measures.Selected Unscheduled Removals",
+              "nativeQueryRef": "Selected Unscheduled Removals"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Aircraft-days down per year'"
+                  "Value": "'Unscheduled removals'"
                 }
               }
             }

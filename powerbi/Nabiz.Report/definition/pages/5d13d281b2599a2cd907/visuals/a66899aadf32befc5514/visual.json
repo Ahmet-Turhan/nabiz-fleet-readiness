@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "a20225177493557de3ec",
+  "name": "a66899aadf32befc5514",
   "position": {
-    "x": 271,
+    "x": 1024,
     "y": 84,
-    "z": 5000,
+    "z": 8000,
     "width": 235,
-    "height": 92,
-    "tabOrder": 5000
+    "height": 100,
+    "tabOrder": 8000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Shortfall Days"
+                  "Property": "Selected Total Cost"
                 }
               },
-              "queryRef": "_Measures.Selected Shortfall Days",
-              "nativeQueryRef": "Selected Shortfall Days"
+              "queryRef": "_Measures.Selected Total Cost",
+              "nativeQueryRef": "Selected Total Cost"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Base-days below demand per year'"
+                  "Value": "'Total cost'"
                 }
               }
             }

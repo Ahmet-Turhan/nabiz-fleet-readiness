@@ -370,7 +370,7 @@ class Page:
                                         "visualContainerObjects": {"background": [{"properties": {"show": lit(False)}}],
                                                                    "border": [{"properties": {"show": lit(False)}}]}}})
 
-    def cards(self, items, y=CONTENT_Y, h=92):
+    def cards(self, items, y=CONTENT_Y, h=100):
         w = (PAGE_W - 40 - 16 * (len(items) - 1)) // len(items)
         for i, (m, ttl) in enumerate(items):
             self.visual("card", (20 + i * (w + 16), y, w, h), {"Values": [meas(m)]}, title=ttl,
@@ -393,12 +393,13 @@ def build_pages() -> list[Page]:
     Y = Page.CONTENT_Y
     risk = THEME["risk"]
 
-    p1 = Page("Fleet Readiness", "Are we ready, and where is the risk? " + sim)
-    p1.cards([("Selected Readiness", "Engine-related readiness, year mean"),
-              ("Selected Shortfall Days", "Base-days below demand per year"),
-              ("Selected Unscheduled Removals", "Unscheduled removals per year"),
-              ("Selected Aircraft Down Days", "Aircraft-days down per year"),
-              ("Selected Total Cost", "Total cost per year (relative)")])
+    p1 = Page("Fleet Readiness", "Are we ready, and where is the risk? Cards: per year, mean of replications; "
+              "readiness is engine-related, days below demand are base-days, cost is relative. " + sim)
+    p1.cards([("Selected Readiness", "Readiness"),
+              ("Selected Shortfall Days", "Days below demand"),
+              ("Selected Unscheduled Removals", "Unscheduled removals"),
+              ("Selected Aircraft Down Days", "Aircraft-days down"),
+              ("Selected Total Cost", "Total cost")])
     p1.visual("lineChart", (20, Y + 108, 820, 260),
               {"Category": [col("Week", "week")], "Y": [meas("Weekly Readiness")], "Series": [col("Base", "base_name")]},
               title="Readiness by week and base (demand 80 %)",
@@ -428,11 +429,12 @@ def build_pages() -> list[Page]:
             "with nothing picked the page shows normal conditions under the recommended policy.",
             pos=(860, Y + 504, 400, 118))
 
-    p2 = Page("Maintenance Load", "How much work, and what slows it down? " + sim)
-    p2.cards([("Selected Removals", "Engine removals per year"),
+    p2 = Page("Maintenance Load", "How much work, and what slows it down? Cards: per year, mean of replications; "
+              "kit wait is per overhaul. " + sim)
+    p2.cards([("Selected Removals", "Engine removals"),
               ("Selected Unscheduled Share", "Share unscheduled"),
-              ("Selected Kit Wait Days", "Mean kit wait per overhaul (days)"),
-              ("Selected Aircraft Down Days", "Aircraft-days down per year")])
+              ("Selected Kit Wait Days", "Kit wait (days)"),
+              ("Selected Aircraft Down Days", "Aircraft-days down")])
     p2.visual("columnChart", (20, Y + 108, 820, 260),
               {"Category": [col("Week", "week")],
                "Y": [meas("Scheduled Removals (mean)"), meas("Unscheduled Removals (mean)")]},
@@ -479,7 +481,9 @@ def build_pages() -> list[Page]:
                           meas("Avg Readiness"), meas("Avg Shortfall Days"), meas("Avg Unscheduled Removals"),
                           meas("Avg Kit Wait Days"), meas("Avg Total Cost"), meas("Replications")]},
               title="All scenarios and policies (includes scenarios saved from the Scenario lab)",
-              sort=(col("Scenario", "scenario"), "Ascending"))
+              sort=(col("Scenario", "scenario"), "Ascending"),
+              # toplam satırı yok: farklı senaryoların ortalaması anlamsız ve yanıltıcı
+              objects={"total": [{"properties": {"totals": lit(False)}}]})
     return [p1, p2, p3]
 
 

@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "516d0fb0d82d02fe6c47",
+  "name": "bdf5d5bb52008182c8e5",
   "position": {
-    "x": 1024,
+    "x": 648,
     "y": 84,
-    "z": 8000,
-    "width": 235,
-    "height": 92,
-    "tabOrder": 8000
+    "z": 6000,
+    "width": 298,
+    "height": 100,
+    "tabOrder": 6000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Total Cost"
+                  "Property": "Selected Kit Wait Days"
                 }
               },
-              "queryRef": "_Measures.Selected Total Cost",
-              "nativeQueryRef": "Selected Total Cost"
+              "queryRef": "_Measures.Selected Kit Wait Days",
+              "nativeQueryRef": "Selected Kit Wait Days"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Total cost per year (relative)'"
+                  "Value": "'Kit wait (days)'"
                 }
               }
             }

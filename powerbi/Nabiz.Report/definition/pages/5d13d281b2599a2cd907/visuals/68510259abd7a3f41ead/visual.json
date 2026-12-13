@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "572a83f5362cb16691f5",
+  "name": "68510259abd7a3f41ead",
   "position": {
-    "x": 334,
+    "x": 20,
     "y": 84,
-    "z": 5000,
-    "width": 298,
-    "height": 92,
-    "tabOrder": 5000
+    "z": 4000,
+    "width": 235,
+    "height": 100,
+    "tabOrder": 4000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Unscheduled Share"
+                  "Property": "Selected Readiness"
                 }
               },
-              "queryRef": "_Measures.Selected Unscheduled Share",
-              "nativeQueryRef": "Selected Unscheduled Share"
+              "queryRef": "_Measures.Selected Readiness",
+              "nativeQueryRef": "Selected Readiness"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Share unscheduled'"
+                  "Value": "'Readiness'"
                 }
               }
             }

@@ -67,3 +67,13 @@ def test_report_fields_exist_and_json_valid():
                     assert c["Property"] in cols[c["Expression"]["SourceRef"]["Entity"]], (f, field)
     pages = json.loads((RPT / "pages" / "pages.json").read_text(encoding="utf-8"))
     assert len(pages["pageOrder"]) == 3
+
+
+def test_tables_have_no_total_row_and_card_titles_short():
+    for f in RPT.rglob("visual.json"):
+        v = json.loads(f.read_text(encoding="utf-8"))["visual"]
+        if v["visualType"] == "tableEx":
+            assert v["objects"]["total"][0]["properties"]["totals"]["expr"]["Literal"]["Value"] == "false"
+        if v["visualType"] == "card" and "title" in v.get("visualContainerObjects", {}):
+            title = v["visualContainerObjects"]["title"][0]["properties"]["text"]["expr"]["Literal"]["Value"]
+            assert len(title.strip("'")) <= 22, title     # tek satıra sığmalı (kart ~230 px)

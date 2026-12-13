@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Are we ready, and where is the risk? Simulated fleet (NASA N-CMAPSS engines). Readiness counts engine-related causes only. Costs in relative units.",
+                    "value": "Are we ready, and where is the risk? Cards: per year, mean of replications; readiness is engine-related, days below demand are base-days, cost is relative. Simulated fleet (NASA N-CMAPSS engines). Readiness counts engine-related causes only. Costs in relative units.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#5A6472"

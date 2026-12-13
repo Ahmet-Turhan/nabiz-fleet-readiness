@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "04b5b374e6ba7cb92424",
+  "name": "f27da227f8c118234344",
   "position": {
-    "x": 648,
+    "x": 334,
     "y": 84,
-    "z": 6000,
+    "z": 5000,
     "width": 298,
-    "height": 92,
-    "tabOrder": 6000
+    "height": 100,
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Kit Wait Days"
+                  "Property": "Selected Unscheduled Share"
                 }
               },
-              "queryRef": "_Measures.Selected Kit Wait Days",
-              "nativeQueryRef": "Selected Kit Wait Days"
+              "queryRef": "_Measures.Selected Unscheduled Share",
+              "nativeQueryRef": "Selected Unscheduled Share"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Mean kit wait per overhaul (days)'"
+                  "Value": "'Share unscheduled'"
                 }
               }
             }
