@@ -1,0 +1,16 @@
+# Simülasyon ayarları (bkz. docs/architecture.md bölüm 3). assumption = kaynağı olmayan tasarım varsayımı.
+
+[run]
+horizon_days = 365              # D-040: simülasyon ufku ve zaman kontrolü üst sınırı
+plan_interval_days = 7          # haftalık yeniden planlama
+plan_horizon_days = 30          # planın baktığı ufuk
+ui_replications = 10
+report_replications = 30
+# Sabit seed listesi (ortak rastgele sayılar: iki politika aynı seed'lerle çalışır, D-020)
+seeds = [101, 102, 103, 104, 105, 106, 107, 108, 109, 110,
+         111, 112, 113, 114, 115, 116, 117, 118, 119, 120,
+         121, 122, 123, 124, 125, 126, 127, 128, 129, 130]
+
+[stochastic]
+# Günlük uçuş sayısı ~ Poisson(sorties_per_week / 7); kit teslim süresi x lognormal(ortalama 1), assumption
+lead_time_sigma = 0.25

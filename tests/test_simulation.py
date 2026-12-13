@@ -1,0 +1,92 @@
+"""Faz 3a testleri: simülasyon sanity check'leri (docs/architecture.md bölüm 10)."""
+import copy
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+
+from nabiz import config  # noqa: E402
+from nabiz.optimization.policy import EngineView, PlanningSnapshot, RuleBasedPolicy  # noqa: E402
+from nabiz.simulation import runner  # noqa: E402
+from nabiz.simulation.model import FleetSimulation  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not config.path("artifacts/oof_predictions.csv").exists(),
+                                reason="Phase 1 artifacts not built")
+
+
+def unlimited_logistics(cfg: dict) -> dict:
+    cfg = copy.deepcopy(cfg)
+    for k in cfg["modules"].values():
+        k["initial_stock"] = 1000
+    cfg["maintenance"]["depot_overhaul_days"] = 1
+    for b in cfg["bases"]:
+        b["engine_change_bays"] = b["technician_teams"] = 50
+    return cfg
+
+
+def test_same_seed_same_result():
+    data = runner.load_data()
+    a = runner.run_one(data, RuleBasedPolicy(), 101).summary
+    b = runner.run_one(data, RuleBasedPolicy(), 101).summary
+    assert a == b
+
+
+def test_common_random_numbers_do_not_depend_on_policy():
+    data, s = runner.load_data(), runner.settings()
+    x = FleetSimulation(data, RuleBasedPolicy(0), s, 7).sorties
+    y = FleetSimulation(data, RuleBasedPolicy(7), s, 7).sorties
+    assert (x == y).all()
+
+
+def test_perfect_foresight_and_unlimited_capacity_gives_no_failures():
+    """Gerçek RUL bilinir, kapasite sınırsız ve günlük planlama: sahada arıza olmamalı."""
+    data = runner.load_data(unlimited_logistics(config.load("fleet")), oracle=True)
+    s = runner.settings()
+    s.plan_interval_days, s.critical_days = 1, 21
+    for seed in (101, 102, 103):
+        r = runner.run_one(data, RuleBasedPolicy(0), seed, s)
+        assert r.summary["unscheduled_removals"] == 0
+        assert r.summary["removals"] > 0
+
+
+def test_higher_tempo_lowers_readiness():
+    cfg = config.load("fleet")
+    fast = copy.deepcopy(cfg)
+    for b in fast["bases"]:
+        b["sorties_per_week"] *= 1.5
+    seeds = [101, 102, 103, 104]
+    base = runner.run_replications(runner.load_data(cfg), [RuleBasedPolicy()], seeds).readiness_mean.mean()
+    high = runner.run_replications(runner.load_data(fast), [RuleBasedPolicy()], seeds).readiness_mean.mean()
+    assert high < base
+
+
+def test_engines_are_conserved():
+    """Her motor ya takılı, ya yedek, ya da overhaul'da: toplam her zaman 90."""
+    data = runner.load_data()
+    sim = FleetSimulation(data, RuleBasedPolicy(), runner.settings(), 101)
+    r = sim.run()
+    installed = {e for v in sim.installed.values() for e in v}
+    spares = {e for st in sim.spares.values() for e in st.items}
+    in_shop = {e for e in r.events.engine_id.dropna()} - installed - spares
+    assert len(installed) == 68 and not installed & spares
+    assert len(installed) + len(spares) + len(in_shop) == 90
+
+
+def test_rule_plan_respects_capacity():
+    views = [EngineView(f"e{i}", f"A{i}", "B", 10, 0.5, 2.0, "HPT", 1.0) for i in range(6)]
+    snap = PlanningSnapshot(0, 10, views, {"B": 2}, {"B": [1] + [0] * 9}, {"B": 6}, {}, {}, {}, 2, 7, 30)
+    plan = RuleBasedPolicy().plan(snap)
+    assert len(plan) == 6
+    load = [1] + [0] * 9
+    for d in plan.values():
+        for k in range(2):
+            load[d + k] += 1
+    assert max(load) <= 2
+
+
+def test_rule_plan_ignores_normal_engines():
+    views = [EngineView("e1", "A1", "B", 10, 50, 60, "fan", 100.0)]
+    snap = PlanningSnapshot(0, 30, views, {"B": 2}, {"B": [0] * 30}, {"B": 1}, {}, {}, {}, 2, 7, 30)
+    assert RuleBasedPolicy().plan(snap) == {}

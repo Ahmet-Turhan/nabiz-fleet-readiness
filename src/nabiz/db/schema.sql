@@ -70,13 +70,16 @@ CREATE TABLE dbo.prediction (
     rul_low               REAL        NOT NULL,                -- karar için temkinli alt sınır
     rul_mid               REAL        NOT NULL,
     rul_high              REAL        NOT NULL,
+    rul_low_05            REAL        NOT NULL,                -- daha temkinli alt sınır (5. yüzdelik, D-035)
+    rul_high_95           REAL        NOT NULL,
     p_fan REAL NOT NULL, p_hpc REAL NOT NULL, p_hpt REAL NOT NULL, p_lpt REAL NOT NULL,
     p_lpc_hpc REAL NOT NULL, p_hpt_lpt REAL NOT NULL, p_all_modules REAL NOT NULL,
     predicted_fault_mode  VARCHAR(24) NOT NULL,
     predicted_fault_prob  REAL        NOT NULL,
     CONSTRAINT pk_prediction PRIMARY KEY (engine_id, flight_no),
     CONSTRAINT fk_prediction_flight FOREIGN KEY (engine_id, flight_no) REFERENCES dbo.engine_flight(engine_id, flight_no),
-    CONSTRAINT ck_prediction_order CHECK (rul_low >= 0 AND rul_low <= rul_mid AND rul_mid <= rul_high)
+    CONSTRAINT ck_prediction_order CHECK (rul_low >= 0 AND rul_low <= rul_mid AND rul_mid <= rul_high
+                                         AND rul_low_05 >= 0 AND rul_low_05 <= rul_high_95)
 );
 
 -- SHAP: her uçuş için en etkili 5 özellik

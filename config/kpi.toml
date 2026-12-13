@@ -10,4 +10,5 @@ short_days = 7
 long_days = 30
 
 [prediction]
-rul_lower_quantile = 0.10   # Faz 1'de kesinleşecek
+rul_lower_quantile = 0.10   # karar katmanının kullandığı alt sınır: 0.10 -> rul_low, 0.05 -> rul_low_05 (D-035)
+alt_lower_quantile = 0.05   # karşılaştırma için ikinci, daha temkinli alt sınır

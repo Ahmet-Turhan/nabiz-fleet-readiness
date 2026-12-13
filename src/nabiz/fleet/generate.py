@@ -82,7 +82,7 @@ def build(fleet: dict | None = None) -> dict[str, pd.DataFrame]:
     eflight = flights[["engine_id", "cycle"] + out_cfg["trend_columns"]].rename(columns={"cycle": "flight_no"})
     pmap = {f"p_{k}": v for k, v in out_cfg["fault_mode_columns"].items()}
     pcols = list(pmap)
-    pred = oof[["engine_id", "cycle", "fold", "rul_low", "rul_mid", "rul_high"] + pcols].rename(
+    pred = oof[["engine_id", "cycle", "fold", "rul_low", "rul_mid", "rul_high", "rul_low_05", "rul_high_95"] + pcols].rename(
         columns={"cycle": "flight_no", "fold": "cv_fold", **pmap})
     probs = oof[pcols].to_numpy()
     pred["predicted_fault_mode"] = np.array([c[2:] for c in pcols])[probs.argmax(1)]

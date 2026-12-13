@@ -1,0 +1,240 @@
+"""Olay tabanlı filo simülasyonu (SimPy, günlük adım).
+
+Bir gün: (1) planlama günüyse politika plan yapar, (2) bugüne planlanan sökümler başlar,
+(3) hazır uçaklar uçar; ömrünün sonuna gelen motor sahada arızalanır, (4) günün KPI kaydı alınır.
+Gerçek değerler sadece olayları yürütür; politika yalnız tahminleri görür.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+import simpy
+
+from nabiz.optimization.policy import EngineView, PlanningSnapshot, Policy, change_days, risk_class
+from nabiz.simulation.data import FleetData
+
+
+@dataclass
+class SimSettings:
+    horizon_days: int
+    plan_interval_days: int
+    plan_horizon_days: int
+    lead_time_sigma: float
+    critical_days: float
+    warning_days: float
+
+
+@dataclass
+class SimResult:
+    daily: pd.DataFrame           # gün x üs: K1-K3, risk sayıları, yedek
+    events: pd.DataFrame          # sökümler ve overhaul'lar
+    kits: pd.DataFrame            # gün x kit stoğu (K10)
+    plans: pd.DataFrame           # haftalık plan anlık görüntüleri
+    summary: dict = field(default_factory=dict)
+
+
+class FleetSimulation:
+    def __init__(self, data: FleetData, policy: Policy, settings: SimSettings, seed: int):
+        self.d, self.policy, self.s, self.seed = data, policy, settings, seed
+        self.env = simpy.Environment()
+        self.base_of = {ac: b.base_id for b in data.bases.values() for ac in b.aircraft}
+        self.aircraft = sorted(self.base_of)
+        self.installed = {ac: list(v) for ac, v in data.installed.items()}
+        self.flown = {e: data.flown_day0.get(e, 0) for e in data.engines}
+        self.in_maint = {ac: 0 for ac in self.aircraft}
+        self.failed: set[str] = set()
+        self.active_until: dict[str, list[float]] = {b: [] for b in data.bases}
+        self.plan: dict[str, int] = {}
+        self.spares = {b: simpy.Store(self.env) for b in data.bases}
+        for b, lst in data.spares.items():
+            self.spares[b].items.extend(lst)
+        cap = {b: data.bases[b].capacity for b in data.bases}
+        self.bays = {b: simpy.Resource(self.env, capacity=max(cap[b], 1)) for b in data.bases}
+        self.kits = {k: simpy.Container(self.env, init=v["initial_stock"]) for k, v in data.kits.items()}
+        self.kit_orders = {k: 0 for k in data.kits}
+        # Ortak rastgele sayılar: rastgelelik politikadan bağımsız, önceden üretilir
+        rng = np.random.default_rng([seed, 1])
+        lam = np.array([data.bases[self.base_of[ac]].sorties_per_week / 7 for ac in self.aircraft])
+        self.sorties = rng.poisson(lam, size=(settings.horizon_days + 1, len(self.aircraft)))
+        sig = settings.lead_time_sigma
+        lt_rng = np.random.default_rng([seed, 2])
+        self.lead_factor = {k: lt_rng.lognormal(-sig ** 2 / 2, sig, size=2000) for k in sorted(data.kits)}
+        self.events: list[dict] = []
+        self.daily: list[dict] = []
+        self.kit_log: list[dict] = []
+        self.plan_log: list[dict] = []
+
+    # --- yardımcılar ---
+    def _rate(self, base: str) -> float:
+        return self.d.bases[base].sorties_per_week / 7
+
+    def _views(self) -> list[EngineView]:
+        out = []
+        for ac in self.aircraft:
+            if self.in_maint[ac]:
+                continue
+            b = self.base_of[ac]
+            for e in self.installed[ac]:
+                lo, mid, fault = self.d.engines[e].prediction_at(self.flown[e])
+                out.append(EngineView(e, ac, b, self.flown[e], lo, mid, fault, lo / self._rate(b)))
+        return out
+
+    def _busy(self, day: int, horizon: int) -> dict[str, list[int]]:
+        return {b: [sum(1 for u in ends if u > day + k) for k in range(horizon)]
+                for b, ends in self.active_until.items()}
+
+    def _snapshot(self, day: int) -> PlanningSnapshot:
+        h = self.s.plan_horizon_days
+        return PlanningSnapshot(
+            day, h, self._views(), {b: x.capacity for b, x in self.d.bases.items()}, self._busy(day, h),
+            {b: len(st.items) for b, st in self.spares.items()},
+            {k: int(c.level) for k, c in self.kits.items()},
+            {k: v["lead_time_days"] for k, v in self.d.kits.items()}, self.d.fault_kits,
+            change_days(self.d.maintenance["scheduled_engine_change_days"]),
+            self.s.critical_days, self.s.warning_days)
+
+    def _ready(self, ac: str) -> bool:
+        return self.in_maint[ac] == 0 and not any(e in self.failed for e in self.installed[ac])
+
+    # --- süreçler ---
+    def _engine_change(self, ac: str, engine: str, kind: str):
+        b = self.base_of[ac]
+        t_request = self.env.now
+        spare = yield self.spares[b].get()            # planlı sökümde yedek zaten hazır; arızada beklenebilir
+        with self.bays[b].request() as req:
+            yield req
+            dur = self.d.maintenance[f"{kind}_engine_change_days"]
+            self.active_until[b].append(self.env.now + dur)
+            yield self.env.timeout(dur)
+            self.active_until[b].remove(self.env.now)
+        slot = self.installed[ac].index(engine)
+        self.installed[ac][slot] = spare
+        self.failed.discard(engine)
+        self.in_maint[ac] -= 1
+        track = self.d.engines[engine]
+        self.events.append({"day": t_request, "end_day": self.env.now, "event": f"{kind}_removal", "base_id": b,
+                            "aircraft_id": ac, "engine_id": engine, "replacement_engine_id": spare,
+                            "flights_flown": self.flown[engine],
+                            "true_remaining_flights": track.total_flights - self.flown[engine],
+                            "cost": self.d.costs[f"{kind}_removal"]})
+        self.env.process(self._overhaul(engine, b))
+
+    def _overhaul(self, engine: str, base: str):
+        start, kit_cost = self.env.now, 0.0
+        for k in self.d.fault_kits[self.d.engines[engine].true_fault_mode]:   # söküm sonrası gerçek ihtiyaç
+            t0 = self.env.now
+            yield self.kits[k].get(1)
+            kit_cost += self.d.kits[k]["kit_cost"]
+            self.events.append({"day": t0, "end_day": self.env.now, "event": "kit_issue", "base_id": base,
+                                "engine_id": engine, "kit_id": k, "kit_wait_days": self.env.now - t0,
+                                "cost": self.d.kits[k]["kit_cost"]})
+            self.env.process(self._reorder(k))
+        yield self.env.timeout(self.d.maintenance["depot_overhaul_days"])
+        self.flown[engine] = 0                                               # overhaul sonrası yeni kabul edilir
+        self.events.append({"day": start, "end_day": self.env.now, "event": "overhaul_done", "base_id": base,
+                            "engine_id": engine, "cost": 0.0})
+        self.spares[base].put(engine)
+
+    def _reorder(self, kit: str):
+        n = self.kit_orders[kit]
+        self.kit_orders[kit] += 1
+        factor = self.lead_factor[kit][n % len(self.lead_factor[kit])]
+        yield self.env.timeout(self.d.kits[kit]["lead_time_days"] * factor)
+        yield self.kits[kit].put(1)
+
+    def _days(self):
+        for day in range(self.s.horizon_days + 1):
+            if day % self.s.plan_interval_days == 0:
+                self.plan = self.policy.plan(self._snapshot(day))
+                self.plan_log += [{"plan_day": day, "engine_id": e, "planned_day": d} for e, d in self.plan.items()]
+            self._start_planned(day)
+            self._fly(day)
+            self._record(day)
+            yield self.env.timeout(1)
+
+    def _start_change(self, ac: str, engine: str, kind: str) -> None:
+        # Uçak aynı anda bakıma alınır (süreç bir sonraki adımda başlasa da bugün uçmamalı)
+        self.in_maint[ac] += 1
+        self.env.process(self._engine_change(ac, engine, kind))
+
+    def _start_planned(self, day: int):
+        free = {b: len(st.items) for b, st in self.spares.items()}
+        for ac in self.aircraft:
+            if self.in_maint[ac]:
+                continue
+            for e in list(self.installed[ac]):
+                pd_ = self.plan.get(e)
+                b = self.base_of[ac]
+                if pd_ is not None and pd_ <= day and e not in self.failed and free[b] > 0:
+                    free[b] -= 1
+                    del self.plan[e]
+                    self._start_change(ac, e, "scheduled")
+                    break                                                   # aynı gün uçak başına bir değişim
+
+    def _fly(self, day: int):
+        for i, ac in enumerate(self.aircraft):
+            for _ in range(int(self.sorties[day, i])):
+                if not self._ready(ac):
+                    break
+                for e in self.installed[ac]:
+                    self.flown[e] += 1
+                    if self.flown[e] >= self.d.engines[e].total_flights:
+                        self.failed.add(e)
+                for e in [x for x in self.installed[ac] if x in self.failed]:
+                    self.plan.pop(e, None)
+                    self._start_change(ac, e, "unscheduled")
+
+    def _record(self, day: int):
+        views = {v.engine_id: v for v in self._views()}
+        for b, base in self.d.bases.items():
+            ready = sum(self._ready(ac) for ac in base.aircraft)
+            risk = [risk_class(v.days_left, self.s.critical_days, self.s.warning_days)
+                    for v in views.values() if v.base_id == b]
+            crit = [e for e, v in views.items() if v.base_id == b and
+                    risk_class(v.days_left, self.s.critical_days, self.s.warning_days) == "Critical"]
+            self.daily.append({
+                "day": day, "base_id": b, "assigned": len(base.aircraft), "ready": ready,
+                "readiness": ready / len(base.aircraft),
+                "below_demand": ready / len(base.aircraft) < base.required_ready_fraction,
+                "in_maintenance": sum(self.in_maint[ac] > 0 for ac in base.aircraft),
+                "critical": risk.count("Critical"), "warning": risk.count("Warning"),
+                "critical_backlog": sum(e not in self.plan for e in crit),
+                "spares": len(self.spares[b].items)})
+        for k, c in self.kits.items():
+            self.kit_log.append({"day": day, "kit_id": k, "stock": int(c.level)})
+
+    def run(self) -> SimResult:
+        self.env.process(self._days())
+        self.env.run(until=self.s.horizon_days + 1)
+        r = SimResult(pd.DataFrame(self.daily), pd.DataFrame(self.events), pd.DataFrame(self.kit_log),
+                      pd.DataFrame(self.plan_log, columns=["plan_day", "engine_id", "planned_day"]))
+        r.summary = summarize(r, self.d)
+        return r
+
+
+def summarize(r: SimResult, data: FleetData) -> dict:
+    """Bir tekrarın KPI özeti (kpi_definitions.md K2, K3, K7–K10)."""
+    ev, daily = r.events, r.daily
+    rem = ev[ev.event.str.endswith("_removal")] if len(ev) else ev
+    n_rem = len(rem)
+    unsched = int((rem.event == "unscheduled_removal").sum()) if n_rem else 0
+    sched = rem[rem.event == "scheduled_removal"] if n_rem else rem
+    kits = ev[ev.event == "kit_issue"] if len(ev) else ev
+    down_days = float((daily.assigned - daily.ready).sum())
+    fleet = daily.groupby("day")[["ready", "assigned"]].sum()
+    removal_cost = float(rem.cost.sum()) if n_rem else 0.0
+    kit_cost = float(kits.cost.sum()) if len(kits) else 0.0
+    return {
+        "readiness_mean": float((fleet.ready / fleet.assigned).mean()),                          # K2
+        **{f"readiness_{b}": float(g.readiness.mean()) for b, g in daily.groupby("base_id")},
+        "shortfall_days": int(daily.below_demand.sum()),                                       # K3 (üs-gün)
+        "removals": n_rem, "unscheduled_removals": unsched,
+        "unscheduled_rate": unsched / n_rem if n_rem else 0.0,                                  # K7
+        "wasted_life_mean": float(sched.true_remaining_flights.mean()) if len(sched) else 0.0,  # K8
+        "aircraft_down_days": down_days,
+        "total_cost": removal_cost + kit_cost + down_days * data.costs["aircraft_down_per_day"],  # K9
+        "kit_zero_stock_days": int((r.kits.stock == 0).sum()),                                  # K10
+        "kit_wait_mean": float(kits.kit_wait_days.mean()) if len(kits) else 0.0,
+    }

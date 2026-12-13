@@ -29,6 +29,8 @@ seed, n_folds = ml["split"]["seed"], ml["split"]["n_folds"]
 q_low = kpi["prediction"]["rul_lower_quantile"]
 quantiles = [q_low, 0.5, 1 - q_low]
 coverage = 1 - 2 * q_low
+q_alt = kpi["prediction"]["alt_lower_quantile"]
+quantiles_alt = [q_alt, 0.5, 1 - q_alt]
 
 flights = pd.read_csv(config.path(ml["features"]["output_csv"]))
 folds = splits.assign_folds(flights, n_folds, seed)
@@ -50,6 +52,9 @@ def run_split(train: pd.DataFrame, test: pd.DataFrame) -> pd.DataFrame:
     contrib = xgb.get_booster().predict(DMatrix(test[feats]), pred_contribs=True)[:, :-1]
     SHAP_PARTS.append(pd.DataFrame(contrib, columns=feats, index=test.index))
     out = out.join(rul.fit_predict_interval(train, test, feats, quantiles, coverage, seed))
+    # Daha temkinli ikinci aralık (D-035): sadece uçları saklanır
+    alt = rul.fit_predict_interval(train, test, feats, quantiles_alt, 1 - 2 * q_alt, seed)
+    out["rul_low_05"], out["rul_high_95"] = alt["rul_low"], alt["rul_high"]
     # Arıza modu: bozulma evresindeki uçuşlarla eğitilir (etiket sadece eğitimde)
     deg = train[train["hs"] == 0]
     clf, enc = fault.fit_classifier(deg[feats], deg["fault_mode"], seed)
@@ -67,6 +72,9 @@ def summarize(pred: pd.DataFrame, truth: pd.DataFrame) -> dict:
     late_zone = y <= 20
     res["xgb_last20"] = rul.point_metrics(y[late_zone], pred["pred_xgb"].to_numpy()[late_zone])
     res["interval_last20"] = rul.interval_metrics(y[late_zone], pred["rul_low"].to_numpy()[late_zone], pred["rul_high"].to_numpy()[late_zone])
+    res["interval_90"] = rul.interval_metrics(y, pred["rul_low_05"].to_numpy(), pred["rul_high_95"].to_numpy())
+    res["interval_90"]["target_coverage"] = 1 - 2 * q_alt
+    res["interval_90"]["low_bound_late_rate"] = float(np.mean(pred["rul_low_05"].to_numpy() > y))
     late = pred["rul_low"].to_numpy() > y
     res["interval"]["low_bound_late_rate"] = float(np.mean(late))
     deg = truth["hs"] == 0
@@ -106,8 +114,13 @@ metrics["meta"] = {"n_features": len(feats), "quantiles": quantiles, "seed": see
 
 art = config.path("artifacts")
 art.mkdir(exist_ok=True)
+# Diğer scriptlerin yazdığı sonuçlar korunur (LSTM, literatür kontrolleri)
+_prev = json.loads((art / "metrics.json").read_text()) if (art / "metrics.json").exists() else {}
+for _k in ("lstm", "literature_checks"):
+    if _k in _prev:
+        metrics[_k] = _prev[_k]
 (art / "metrics.json").write_text(json.dumps(metrics, indent=2))
-cols = ["engine_id", "cycle", "fold", "rul", "rul_low", "rul_mid", "rul_high"] + [c for c in oof.columns if c.startswith("p_")]
+cols = ["engine_id", "cycle", "fold", "rul", "rul_low", "rul_mid", "rul_high", "rul_low_05", "rul_high_95"] + [c for c in oof.columns if c.startswith("p_")]
 df.join(oof)[cols].to_csv(art / "oof_predictions.csv", index=False)
 folds.to_csv(art / "folds.csv")
 # SHAP: genel önem + her uçuş için en etkili 5 özellik
