@@ -65,10 +65,12 @@ def skip_cost(f_h: float, c: CostModel, fail_cost: float) -> float:
 
 
 class CpSatPolicy:
-    name = "optimized"
-
-    def __init__(self, costs: CostModel, rates: dict[str, float], time_limit_s: float = 2.0):
+    def __init__(self, costs: CostModel, rates: dict[str, float], time_limit_s: float = 2.0,
+                 preorder_kits: bool = True):
         self.c, self.rates, self.time_limit_s = costs, rates, time_limit_s
+        # Tahmine dayalı kit ön siparişi (teşhis -> lojistik, D-048)
+        self.preorder_kits = preorder_kits
+        self.name = "optimized" if preorder_kits else "optimized_no_preorder"
         self.last_status: dict[str, str] = {}
 
     def plan(self, s: PlanningSnapshot) -> Plan:
@@ -141,7 +143,7 @@ def bound_exceedance(lower_quantile: float, mid_range: list[float]) -> float:
     return float((z.rul <= z[BOUND_COLUMNS[lower_quantile]]).mean())
 
 
-def default_policy(fleet_cfg: dict, opt_cfg: dict, lower_quantile: float) -> CpSatPolicy:
+def default_policy(fleet_cfg: dict, opt_cfg: dict, lower_quantile: float, preorder_kits: bool = True) -> CpSatPolicy:
     m, c = fleet_cfg["maintenance"], fleet_cfg["costs"]
     costs = CostModel(
         scheduled=c["scheduled_removal"] + c["aircraft_down_per_day"] * m["scheduled_engine_change_days"],
@@ -150,4 +152,4 @@ def default_policy(fleet_cfg: dict, opt_cfg: dict, lower_quantile: float) -> CpS
         wasted_flight=opt_cfg["wasted_flight_cost"],
         lower_quantile=bound_exceedance(lower_quantile, opt_cfg["calibration_mid_range"]))
     rates = {b["id"]: b["sorties_per_week"] / 7 for b in fleet_cfg["bases"]}
-    return CpSatPolicy(costs, rates, opt_cfg["time_limit_s"])
+    return CpSatPolicy(costs, rates, opt_cfg["time_limit_s"], preorder_kits)

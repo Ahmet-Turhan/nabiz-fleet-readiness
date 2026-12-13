@@ -57,10 +57,10 @@ def risk_class(days_left: float, critical_days: float, warning_days: float) -> s
 class RuleBasedPolicy:
     """Her planlamada: bir sonraki planlamaya kadar Critical olacak motorlar (days_left <= critical_days + lookahead),
     kalan güne göre sırayla, üssün ilk boş değişim gününe konur. lookahead = planlama aralığı (D-041)."""
-    name = "rule_based"
-
-    def __init__(self, lookahead_days: float = 7):
+    def __init__(self, lookahead_days: float = 7, preorder_kits: bool = False):
         self.lookahead_days = lookahead_days
+        self.preorder_kits = preorder_kits
+        self.name = "rule_based" + ("_preorder" if preorder_kits else "")
 
     def plan(self, s: PlanningSnapshot) -> Plan:
         busy = {b: list(v) for b, v in s.busy.items()}

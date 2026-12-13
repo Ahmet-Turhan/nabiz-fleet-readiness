@@ -90,3 +90,15 @@ def test_rule_plan_ignores_normal_engines():
     views = [EngineView("e1", "A1", "B", 10, 50, 60, "fan", 100.0)]
     snap = PlanningSnapshot(0, 30, views, {"B": 2}, {"B": [0] * 30}, {"B": 1}, {}, {}, {}, 2, 7, 30)
     assert RuleBasedPolicy().plan(snap) == {}
+
+
+@pytest.mark.parametrize("preorder", [False, True])
+def test_kit_inventory_position_is_conserved(preorder):
+    """Stok + yoldaki kit = hedef stok + kullanılmamış ön sipariş kredisi (bire bir yerine koyma politikası)."""
+    data = runner.load_data()
+    sim = FleetSimulation(data, RuleBasedPolicy(preorder_kits=preorder), runner.settings(), 101)
+    sim.run()
+    for k, v in data.kits.items():
+        held = sim.kits[k].level + sim.kit_in_transit[k]
+        waiting = len(sim.kits[k].get_queue)          # kit bekleyen overhaul'lar
+        assert held - waiting == v["initial_stock"] + sim.preorder_credit[k], k

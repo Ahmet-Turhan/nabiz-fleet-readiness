@@ -55,6 +55,10 @@ class FleetSimulation:
         self.bays = {b: simpy.Resource(self.env, capacity=max(cap[b], 1)) for b in data.bases}
         self.kits = {k: simpy.Container(self.env, init=v["initial_stock"]) for k, v in data.kits.items()}
         self.kit_orders = {k: 0 for k in data.kits}
+        # Ön sipariş: stok pozisyonunu geçici +1 yapar; bir sonraki tüketimde yeniden sipariş verilmez (D-048)
+        self.preorder_credit = {k: 0 for k in data.kits}
+        self.preordered: set[str] = set()
+        self.kit_in_transit = {k: 0 for k in data.kits}
         # Ortak rastgele sayılar: rastgelelik politikadan bağımsız, önceden üretilir
         rng = np.random.default_rng([seed, 1])
         lam = np.array([data.bases[self.base_of[ac]].sorties_per_week / 7 for ac in self.aircraft])
@@ -137,26 +141,47 @@ class FleetSimulation:
             self.events.append({"day": t0, "end_day": self.env.now, "event": "kit_issue", "base_id": base,
                                 "engine_id": engine, "kit_id": k, "kit_wait_days": self.env.now - t0,
                                 "cost": self.d.kits[k]["kit_cost"]})
-            self.env.process(self._reorder(k))
+            if self.preorder_credit[k] > 0:
+                self.preorder_credit[k] -= 1
+            else:
+                self.env.process(self._reorder(k))
         self.overhaul_eta[engine] = (base, self.env.now + overhaul)
         yield self.env.timeout(overhaul)
         self.overhaul_eta.pop(engine, None)
+        self.preordered.discard(engine)
         self.flown[engine] = 0                                               # overhaul sonrası yeni kabul edilir
         self.events.append({"day": start, "end_day": self.env.now, "event": "overhaul_done", "base_id": base,
                             "engine_id": engine, "cost": 0.0})
         self.spares[base].put(engine)
 
+    def _preorder(self, day: int):
+        """Bu planlama aralığında sökülecek motorlar için tahmin edilen arıza modunun kitlerini önceden sipariş et."""
+        for e, d in self.plan.items():
+            if e in self.preordered or d >= day + self.s.plan_interval_days:
+                continue
+            self.preordered.add(e)
+            fault = self.d.engines[e].prediction_at(self.flown[e])[2]
+            for k in self.d.fault_kits[fault]:
+                self.preorder_credit[k] += 1
+                self.events.append({"day": day, "end_day": day, "event": "kit_preorder", "engine_id": e,
+                                    "kit_id": k, "cost": 0.0})
+                self.env.process(self._reorder(k))
+
     def _reorder(self, kit: str):
         n = self.kit_orders[kit]
         self.kit_orders[kit] += 1
+        self.kit_in_transit[kit] += 1
         factor = self.lead_factor[kit][n % len(self.lead_factor[kit])]
         yield self.env.timeout(self.d.kits[kit]["lead_time_days"] * factor)
+        self.kit_in_transit[kit] -= 1
         yield self.kits[kit].put(1)
 
     def _days(self):
         for day in range(self.s.horizon_days + 1):
             if day % self.s.plan_interval_days == 0:
                 self.plan = self.policy.plan(self._snapshot(day))
+                if getattr(self.policy, "preorder_kits", False):
+                    self._preorder(day)
                 self.plan_log += [{"plan_day": day, "engine_id": e, "planned_day": d} for e, d in self.plan.items()]
             self._start_planned(day)
             self._fly(day)
@@ -254,4 +279,7 @@ def summarize(r: SimResult, data: FleetData) -> dict:
         "total_cost": removal_cost + kit_cost + down_days * data.costs["aircraft_down_per_day"],  # K9
         "kit_zero_stock_days": int((r.kits.stock == 0).sum()),                                  # K10
         "kit_wait_mean": float(kits.kit_wait_days.mean()) if len(kits) else 0.0,
+        # Stok yatırımı: depodaki kitlerin ortalama değeri (göreli birim); maliyete eklenmez, ayrı gösterilir
+        "stock_investment_mean": float(r.kits.assign(v=r.kits.kit_id.map(
+            {k: v["kit_cost"] for k, v in data.kits.items()}) * r.kits.stock).groupby("day").v.sum().mean()),
     }
