@@ -1,10 +1,14 @@
 # Her push ve pull request'te: Python testleri, frontend lint + build, Docker imajlarının derlenmesi.
-# Veri (N-CMAPSS) ve veritabanı gerektiren testler CI'da atlanır (veri repoda yok); özet adımı sayıları yazar.
+# Demo veri paketi (en son Release) indirilirse model çıktısı ve simülasyon testleri de koşar.
+# Ham N-CMAPSS ve veritabanı gerektiren testler CI'da atlanır; özet adımı sayıları yazar.
 name: CI
 
 on:
   push:
   pull_request:
+
+permissions:
+  contents: read
 
 jobs:
   python:
@@ -19,6 +23,12 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y unixodbc
       - name: Install dependencies
         run: pip install -r requirements.txt
+      - name: Demo data bundle (latest release, if any)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download --pattern nabiz-demo-data.zip; then unzip -q nabiz-demo-data.zip
+          else echo "::warning::No release with nabiz-demo-data.zip yet; data-dependent tests will be skipped."; fi
       - name: Tests
         env:
           NABIZ_DB_SERVER: no-database-in-ci   # veritabanı testleri temiz şekilde atlansın
