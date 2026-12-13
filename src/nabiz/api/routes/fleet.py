@@ -59,13 +59,15 @@ def engines(day: int = Day, base: str | None = None, risk: str | None = None,
     return {"day": st.day, "count": len(rows), "engines": rows}
 
 
-@router.get("/engines/{engine_id}", tags=["engines"])
-def engine_detail(engine_id: str, day: int = Day) -> dict:
-    """Tek motor: güven aralıklı kalan ömür geçmişi, sensör trendleri, SHAP nedenleri, arıza olasılıkları."""
+@router.get("/engines/{engine}", tags=["engines"])
+def engine_detail(engine: str, day: int = Day) -> dict:
+    """Tek motor (seri numarası, ör. ESN-73412, veya engine_id): güven aralıklı kalan ömür geçmişi,
+    sensör trendleri, SHAP nedenleri, arıza olasılıkları."""
     st = S.day_state(day)
     status = S.engine_status(st)
+    engine_id = S.resolve_engine(engine)
     if engine_id not in status:
-        raise HTTPException(404, f"unknown engine: {engine_id}")
+        raise HTTPException(404, f"unknown engine: {engine}")
     row = S.engine_row(engine_id, status[engine_id], st)
     flown = max(st.sim.flown[engine_id], 1)
     pred = S.static().prediction.loc[engine_id].loc[:flown]
@@ -93,7 +95,7 @@ def plan(day: int = Day, policy: str = Query("optimized", pattern="^(optimized|r
     items = []
     for e, d in sorted(p.items(), key=lambda x: x[1]):
         r = S.engine_row(e, status[e], st)
-        items.append({"engine_id": e, "aircraft_id": r["aircraft_id"], "base_id": r["base_id"], "planned_day": d,
+        items.append({"engine_id": e, "serial": r["serial"], "aircraft_id": r["aircraft_id"], "base_id": r["base_id"], "planned_day": d,
                       "days_left": r["days_left"], "risk": r["risk"], "predicted_mode": r["diagnosis"]["predicted_mode"],
                       "kits": S.kits_for(r["diagnosis"]["predicted_mode"]) if r["diagnosis"]["predicted_mode"] else [],
                       "parts_risk_kits": r["parts_risk_kits"],
@@ -130,9 +132,9 @@ def parts(day: int = Day) -> dict:
                     "lead_time_days": int(v.lead_time_days), "kit_cost": float(v.kit_cost),
                     "history": hist[hist.kit_id == k].stock.astype(int).tolist()})
     status = S.engine_status(st)
-    overhaul = [{"engine_id": e, "base_id": i["base_id"], "expected_return_day": i.get("expected_return_day")}
+    overhaul = [{"engine_id": e, "serial": S.serials()[e], "base_id": i["base_id"], "expected_return_day": i.get("expected_return_day")}
                 for e, i in status.items() if i["status"] == "in_overhaul"]
     risky = [r for r in (S.engine_row(e, i, st) for e, i in status.items()) if r["parts_risk_kits"]]
     return {"day": st.day, "kits": out, "in_overhaul": sorted(overhaul, key=lambda x: x["expected_return_day"] or 1e9),
-            "parts_risk_engines": [{"engine_id": r["engine_id"], "base_id": r["base_id"], "days_left": r["days_left"],
+            "parts_risk_engines": [{"engine_id": r["engine_id"], "serial": r["serial"], "base_id": r["base_id"], "days_left": r["days_left"],
                                     "kits": r["parts_risk_kits"]} for r in risky]}

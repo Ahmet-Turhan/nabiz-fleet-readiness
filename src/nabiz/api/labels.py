@@ -16,6 +16,18 @@ _PAT = re.compile(r"^(rc|r)_([A-Za-z0-9]+)_(mean|std)(?:_(roll5|roll10|slope10))
 _WINDOW = {None: "this flight", "roll5": "last 5 flights", "roll10": "last 10 flights", "slope10": "trend over 10 flights"}
 
 
+def parts(feature: str) -> dict:
+    """Arayüzün kendi dilinde etiket kurması için: ör. r_T50_mean_roll5 ->
+    {"kind": "sensor", "code": "T50", "stat": "mean", "cruise": false, "window": "roll5"}."""
+    if feature in PLAIN:
+        return {"kind": "plain", "code": feature}
+    m = _PAT.match(feature)
+    if not m:
+        return {"kind": "unknown", "code": feature}
+    kind, sensor, stat, window = m.groups()
+    return {"kind": "sensor", "code": sensor, "stat": stat, "cruise": kind == "rc", "window": window}
+
+
 def describe(feature: str) -> str:
     """ör. r_T50_mean_roll5 -> 'LPT outlet temperature deviation, last 5 flights'."""
     if feature in PLAIN:

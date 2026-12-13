@@ -82,6 +82,20 @@ def rate(base_id: str) -> float:
     return float(b.sorties_per_week) / 7
 
 
+@lru_cache(maxsize=1)
+def serials() -> dict[str, str]:
+    """engine_id (iç anahtar) -> kurgusal seri numarası (görünen kimlik, D-061)."""
+    e = static().engine
+    return dict(zip(e.engine_id, e.serial_number))
+
+
+def resolve_engine(key: str) -> str | None:
+    """Seri numarası veya engine_id kabul eder; iç anahtarı döndürür."""
+    if key in serials():
+        return key
+    return {s: e for e, s in serials().items()}.get(key.upper())
+
+
 def prediction_row(engine_id: str, flown: int) -> pd.Series:
     return static().prediction.loc[(engine_id, max(flown, 1))]
 
@@ -110,10 +124,10 @@ def parts_risk(mode: str, days_left: float, st: DayState) -> list[str]:
 
 
 def top_reasons(engine_id: str, flown: int, n: int | None = None) -> list[dict]:
-    from nabiz.api.labels import describe
+    from nabiz.api.labels import describe, parts
     n = n or config.load("api")["explanations"]["top_reasons"]
     ex = static().explanation.loc[(engine_id, max(flown, 1))].sort_values("rank").head(n)
-    return [{"feature": r.feature, "label": describe(r.feature), "shap_flights": round(float(r.shap_value), 2),
+    return [{"feature": r.feature, "label": describe(r.feature), "label_parts": parts(r.feature), "shap_flights": round(float(r.shap_value), 2),
              "effect": "shortens remaining life" if r.shap_value < 0 else "extends remaining life"}
             for r in ex.itertuples()]
 
@@ -149,7 +163,7 @@ def engine_row(engine_id: str, info: dict, st: DayState) -> dict:
     installed = info["status"] in ("installed", "in_maintenance", "failed")
     mode = p.predicted_fault_mode
     return {
-        "engine_id": engine_id, **info, "flights_flown": flown,
+        "engine_id": engine_id, "serial": serials()[engine_id], **info, "flights_flown": flown,
         "rul_low": round(float(p.rul_low), 1), "rul_mid": round(float(p.rul_mid), 1),
         "rul_high": round(float(p.rul_high), 1), "days_left": round(days_left, 1),
         "days_mid": round(float(p.rul_mid) / rate(b), 1), "days_high": round(float(p.rul_high) / rate(b), 1),

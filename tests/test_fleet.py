@@ -104,3 +104,13 @@ def test_database_matches_generated_tables(fleet):
             assert c.exec_driver_sql(f"SELECT COUNT(*) FROM dbo.{name}").scalar() == len(df), name
         n = c.exec_driver_sql("SELECT COUNT(*) FROM dbo.v_engine_status_day0").scalar()
     assert n == len(fleet["engine_installation"])
+
+
+@needs_data
+def test_serial_numbers_reproducible_and_do_not_change_fleet(fleet):
+    """Seri numaraları ayrı bir rastgele akıştan gelir: aynı seed aynı numaralar, filonun geri kalanı aynı."""
+    import re
+    e = fleet["engine"]
+    assert e.serial_number.is_unique and e.serial_number.map(lambda s: bool(re.fullmatch(r"ESN-\d{5}", s))).all()
+    again = generate.build()["engine"]
+    pd.testing.assert_frame_equal(e, again)

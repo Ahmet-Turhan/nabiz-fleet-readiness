@@ -33,11 +33,13 @@ hangar, spare-engine and kit constraints, and lets a manager test "what if" scen
 | Fleet | Which aircraft, base and engine, in what state? | 3 bases, 34 aircraft, 68 installed + 22 spare engines, each replaying a real N-CMAPSS trajectory |
 | Simulation | What happens if tempo rises or kits arrive late? | SimPy discrete-event simulation, one year, 30 paired replications |
 | Optimisation | Which engine goes to the hangar, and when? | OR-Tools CP-SAT, weekly re-planning under bay, spare-engine and kit constraints, against a rule-based baseline |
-| Interfaces | Who uses it? | React operations UI (planner, mobile-friendly), FastAPI, Power BI management report |
+| Interfaces | Who uses it? | React operations UI (planner, mobile-friendly, English and Turkish), FastAPI, Power BI management report |
 
 **For the maintenance planner** (daily): risky engines with their reasons on one screen, a remaining-life interval
 per engine, the recommended removal plan by hangar bay, and kit stock. A time control (+1 day, +1 week, reset) moves
-the whole fleet through the simulated year.
+the whole fleet through the simulated year. Engines carry fictional serial numbers (ESN-#####); the N-CMAPSS unit
+behind each one is shown as its source on the engine screen. The UI switches between English and Turkish (TR | EN
+in the top bar), numbers included (94.3% / %94,3).
 
 | Engine detail | Maintenance plan |
 |---|---|
@@ -50,6 +52,13 @@ database.
 | Scenario lab | Mobile |
 |---|---|
 | ![Scenario lab](docs/figures/ui_scenario.png) | <img src="docs/figures/ui_mobile.png" alt="Fleet overview on a phone" width="280"> |
+
+<details>
+<summary>Turkish interface (same scenario)</summary>
+
+![Scenario lab in Turkish](docs/figures/ui_scenario_tr.png)
+
+</details>
 
 ## 2. Architecture
 
@@ -158,10 +167,11 @@ python scripts/load_simulation.py       # simulation results into SQL Server
 python scripts/build_powerbi.py         # Power BI views and report files
 ```
 
-**Tests:** 76 in total. CI (GitHub Actions) runs the Python tests, the frontend lint and build, and the Docker image
-builds on every push. CI has no database, so the 28 tests that need a loaded one (API and database checks) are
-skipped there; the others need the demo data bundle, which CI downloads from the latest release (48 tests then run).
-All 76 run locally with data and database.
+**Tests:** 78 Python tests and 5 frontend tests (`npm test`: translation completeness, matching placeholders and no
+hard-coded English in components). CI (GitHub Actions) runs the Python tests, the frontend tests, lint and build, and
+the Docker image builds on every push. CI has no database, so the 29 Python tests that need a loaded one (API and
+database checks) are skipped there; the others need the demo data bundle, which CI downloads from the latest release
+(49 tests then run). All 78 run locally with data and database.
 
 ## 6. Limitations
 - **Simulated data.** N-CMAPSS is simulated commercial-engine data; real fleets have sensor noise, missing data and

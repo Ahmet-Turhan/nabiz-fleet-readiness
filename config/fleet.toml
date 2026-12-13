@@ -5,6 +5,8 @@
 seed = 42
 engines_per_aircraft = 2
 cost_unit = "relative"           # dolar değil, göreli maliyet birimi
+serial_prefix = "ESN-"            # kurgusal motor seri numarası (ESN-12345), görünen kimlik (D-061)
+serial_digits = 5
 time_scaling = 1.0               # 1 N-CMAPSS uçuşu = 1 görev uçuşu (hızlandırılmış bozulma)
 
 [snapshot]

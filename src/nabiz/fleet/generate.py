@@ -23,6 +23,14 @@ def validate_capacity(fleet: dict, pool_per_class: dict[int, int]) -> None:
             raise ValueError(f"{b['id']}: {need} engines needed, pool has {have} (flight class {b['flight_class']})")
 
 
+def serial_numbers(n: int, general: dict) -> list[str]:
+    """Kurgusal, benzersiz motor seri numaraları. Ayrı rastgele akış: filonun geri kalanı değişmez."""
+    rng = np.random.default_rng([general["seed"], 7])
+    d = general["serial_digits"]
+    nums = rng.choice(np.arange(10 ** (d - 1), 10 ** d), size=n, replace=False)
+    return [f"{general['serial_prefix']}{x}" for x in nums]
+
+
 def kits_for_mode(mode: str) -> list[str]:
     """Arıza modu -> gereken modül kitleri (ör. 'HPT+LPT' -> ['HPT', 'LPT'])."""
     return mode.split("+")
@@ -73,6 +81,7 @@ def build(fleet: dict | None = None) -> dict[str, pd.DataFrame]:
                 inst.append({"engine_id": e.engine_id, "aircraft_id": f"{b['id']}-{k // per_ac + 1:02d}",
                              "position": k % per_ac + 1})
     engine = pd.DataFrame(rows).sort_values("engine_id", ignore_index=True)
+    engine.insert(1, "serial_number", serial_numbers(len(engine), fleet["general"]))
     installation = pd.DataFrame(inst).sort_values(["aircraft_id", "position"], ignore_index=True)
 
     truth = eng[["engine_id", "true_fault_mode", "total_flights"]].assign(

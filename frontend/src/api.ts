@@ -12,10 +12,15 @@ export interface Diagnosis {
   confidence: number
   status: DiagnosisStatus
 }
-export interface Reason { feature: string; label: string; shap_flights: number; effect: string }
+export interface LabelParts {
+  kind: 'sensor' | 'plain' | 'unknown'; code: string; stat?: 'mean' | 'std'; cruise?: boolean; window?: string | null
+}
+// label: API'nin İngilizce metni; arayüz label_parts'tan kendi dilinde kurar
+export interface Reason { feature: string; label: string; label_parts?: LabelParts; shap_flights: number; effect: string }
 
 export interface EngineRow {
-  engine_id: string
+  engine_id: string                // iç anahtar (veri seti kaynağı)
+  serial: string                   // kurgusal seri numarası, görünen kimlik (ESN-12345)
   status: 'installed' | 'in_maintenance' | 'failed' | 'spare' | 'in_overhaul'
   aircraft_id: string | null
   position: number | null
@@ -57,7 +62,7 @@ export interface EngineDetail extends EngineRow {
   required_kits: string[]
 }
 export interface PlanItem {
-  engine_id: string; aircraft_id: string | null; base_id: string; planned_day: number; days_left: number
+  engine_id: string; serial: string; aircraft_id: string | null; base_id: string; planned_day: number; days_left: number
   risk: Risk; predicted_mode: string | null; kits: string[]; parts_risk_kits: string[]; in_other_plan: boolean
 }
 export interface Plan {
@@ -79,8 +84,8 @@ export interface Kit {
 }
 export interface Parts {
   day: number; kits: Kit[]
-  in_overhaul: { engine_id: string; base_id: string; expected_return_day: number | null }[]
-  parts_risk_engines: { engine_id: string; base_id: string; days_left: number; kits: string[] }[]
+  in_overhaul: { engine_id: string; serial: string; base_id: string; expected_return_day: number | null }[]
+  parts_risk_engines: { engine_id: string; serial: string; base_id: string; days_left: number; kits: string[] }[]
 }
 export interface Param { key: string; label: string; default: number; min: number; max: number; step: number; unit: string }
 export interface ScenarioRun {

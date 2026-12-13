@@ -2,24 +2,26 @@
 import { useApi, type Kit, type Parts as PartsData } from '../api'
 import { Sparkline } from '../components/XYChart'
 import { DayLink, ErrorBox, Skeleton } from '../ui'
+import { translate, useLang } from '../i18n/lang'
 import { baseName, num, useDay } from '../lib'
 
 function kitStatus(k: Kit) {
-  if (k.on_hand === 0 && k.waiting_overhauls > 0) return <span className="chip chip--parts">Short, {k.waiting_overhauls} waiting</span>
-  if (k.on_hand === 0) return <span className="chip chip--crit">Empty</span>
-  if (k.on_hand <= Math.ceil(k.base_stock / 4)) return <span className="chip chip--warn">Tight</span>
-  return <span className="chip chip--ok">Covered</span>
+  if (k.on_hand === 0 && k.waiting_overhauls > 0) return <span className="chip chip--parts">{translate('pa.short', { n: k.waiting_overhauls })}</span>
+  if (k.on_hand === 0) return <span className="chip chip--crit">{translate('pa.empty')}</span>
+  if (k.on_hand <= Math.ceil(k.base_stock / 4)) return <span className="chip chip--warn">{translate('pa.tight')}</span>
+  return <span className="chip chip--ok">{translate('pa.covered')}</span>
 }
 
 export default function Parts() {
   const [day] = useDay()
+  const { t } = useLang()
   const { data: p, error, loading } = useApi<PartsData>(`/parts?day=${day}`)
 
   return (
     <section className={`screen${loading && p ? ' is-stale' : ''}`}>
       <div className="screen-head">
-        <h1>Parts &amp; inventory</h1>
-        <p>Module kits at the central depot. Each used kit is reordered; kits for a predicted fault are ordered before removal.</p>
+        <h1>{t('nav.parts')}</h1>
+        <p>{t('pa.lead')}</p>
       </div>
       {error && <ErrorBox error={error} />}
       {!p && !error && <Skeleton rows={6} />}
@@ -28,8 +30,8 @@ export default function Parts() {
           <div className="table-wrap">
             <table className="data">
               <thead><tr>
-                <th>Module kit</th><th className="r">On hand</th><th className="r">On order</th><th className="r">Base stock</th>
-                <th className="r">Lead time</th><th>Stock, day 0 to {p.day}</th><th>Status</th>
+                <th>{t('pa.col_kit')}</th><th className="r">{t('pa.col_on_hand')}</th><th className="r">{t('pa.col_on_order')}</th><th className="r">{t('pa.col_base_stock')}</th>
+                <th className="r">{t('pa.col_lead')}</th><th>{t('pa.col_history', { day: p.day })}</th><th>{t('common.status')}</th>
               </tr></thead>
               <tbody>
                 {p.kits.map((k) => (
@@ -38,8 +40,8 @@ export default function Parts() {
                     <td className="measured">{k.on_hand}</td>
                     <td className="measured">{k.in_transit}</td>
                     <td className="measured">{k.base_stock}</td>
-                    <td className="measured">{k.lead_time_days} d</td>
-                    <td><Sparkline values={k.history} max={k.base_stock + 2} label={`${k.kit_id} stock history`} /></td>
+                    <td className="measured">{t('unit.d', { n: k.lead_time_days })}</td>
+                    <td><Sparkline values={k.history} max={k.base_stock + 2} label={t('pa.history', { kit: k.kit_id })} /></td>
                     <td>{kitStatus(k)}</td>
                   </tr>
                 ))}
@@ -49,17 +51,17 @@ export default function Parts() {
 
           <div className="parts-grid">
             <div>
-              <h2 className="sub">Engines with parts risk</h2>
+              <h2 className="sub">{t('pa.risk_title')}</h2>
               {p.parts_risk_engines.length === 0 ? (
-                <div className="empty"><strong>No parts risk</strong>Every engine near removal has its predicted kits in stock or arriving in time.</div>
+                <div className="empty"><strong>{t('pa.risk_none_title')}</strong>{t('pa.risk_none_text')}</div>
               ) : (
                 <div className="table-wrap">
                   <table className="data">
-                    <thead><tr><th>Engine</th><th>Base</th><th className="r">Days left</th><th>Missing kits</th></tr></thead>
+                    <thead><tr><th>{t('common.engine')}</th><th>{t('common.base')}</th><th className="r">{t('pa.col_left')}</th><th>{t('pa.col_missing')}</th></tr></thead>
                     <tbody>
                       {p.parts_risk_engines.map((e) => (
-                        <tr key={e.engine_id} className="risk">
-                          <td><DayLink to={`/engines/${e.engine_id}`}>{e.engine_id}</DayLink></td>
+                        <tr key={e.serial} className="risk">
+                          <td><DayLink to={`/engines/${e.serial}`}>{e.serial}</DayLink></td>
                           <td>{baseName(e.base_id)}</td>
                           <td className="measured">{num(e.days_left)}</td>
                           <td>{e.kits.join(', ')}</td>
@@ -71,19 +73,19 @@ export default function Parts() {
               )}
             </div>
             <div>
-              <h2 className="sub">Engines in depot overhaul ({p.in_overhaul.length})</h2>
+              <h2 className="sub">{t('pa.overhaul_title', { n: p.in_overhaul.length })}</h2>
               {p.in_overhaul.length === 0 ? (
-                <div className="empty"><strong>Depot is empty</strong>Removed engines appear here until they return as spares.</div>
+                <div className="empty"><strong>{t('pa.depot_empty')}</strong>{t('pa.depot_empty_text')}</div>
               ) : (
                 <div className="table-wrap">
                   <table className="data">
-                    <thead><tr><th>Engine</th><th>Returns to</th><th className="r">Expected back</th></tr></thead>
+                    <thead><tr><th>{t('common.engine')}</th><th>{t('pa.col_returns')}</th><th className="r">{t('pa.col_back')}</th></tr></thead>
                     <tbody>
                       {p.in_overhaul.map((e) => (
-                        <tr key={e.engine_id}>
-                          <td><DayLink to={`/engines/${e.engine_id}`}>{e.engine_id}</DayLink></td>
+                        <tr key={e.serial}>
+                          <td><DayLink to={`/engines/${e.serial}`}>{e.serial}</DayLink></td>
                           <td>{baseName(e.base_id)}</td>
-                          <td className="measured">{e.expected_return_day != null ? `day ${Math.ceil(e.expected_return_day)}` : 'waiting for kits'}</td>
+                          <td className="measured">{e.expected_return_day != null ? t('unit.day_n', { n: Math.ceil(e.expected_return_day) }) : t('pa.waiting')}</td>
                         </tr>
                       ))}
                     </tbody>

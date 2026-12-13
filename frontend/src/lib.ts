@@ -1,7 +1,10 @@
-// Ortak yardımcılar: gün (URL'de ?day=N), etiketler, formatlar
+// Ortak yardımcılar: gün (URL'de ?day=N), dile göre etiketler ve formatlar
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { DiagnosisStatus, EngineRow } from './api'
+import type { DiagnosisStatus, EngineRow, Reason } from './api'
+import { maybe, translate } from './i18n/lang'
+
+export { num, pct, signed } from './i18n/lang'
 
 export const HORIZON = 365
 
@@ -21,35 +24,44 @@ export function useDay(): [number, (d: number) => void] {
   return [day, setDay]
 }
 
-/** Gün parametresini koruyarak link üretir. */
-export const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)} %`
-export const num = (v: number, digits = 1) => v.toFixed(digits)
-export const signed = (v: number, digits = 1) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toFixed(digits)}`
+export const baseName = (id: string) => maybe(`base.${id}`, id)
+export const baseFull = (id: string) => maybe(`base.${id}.full`, id)
+export const positionName = (p: number | null) => (p === 1 || p === 2 ? translate(`pos.${p}`) : '')
+export const statusLabel = (s: EngineRow['status']) => translate(`status.${s}`)
 
-const BASE_NAMES: Record<string, string> = { TRN: 'Training', AIR: 'Airlift', PAT: 'Patrol' }
-export const baseName = (id: string) => BASE_NAMES[id] ?? id
-export const positionName = (p: number | null) => (p === 1 ? 'left' : p === 2 ? 'right' : '')
-
-export const MODE_LABEL: Record<string, string> = {
-  fan: 'Fan', HPC: 'HPC', HPT: 'HPT', LPT: 'LPT', 'LPC+HPC': 'LPC + HPC', 'HPT+LPT': 'HPT + LPT',
-  'fan+LPC+HPC+HPT+LPT': 'All modules',
-}
-export const modeLabel = (m: string | null) => (m ? MODE_LABEL[m] ?? m : '')
+const ALL_MODES = 'fan+LPC+HPC+HPT+LPT'
+const MODE_LABEL: Record<string, string> = { fan: 'Fan', 'LPC+HPC': 'LPC + HPC', 'HPT+LPT': 'HPT + LPT' }
+export const modeLabel = (m: string | null) => (!m ? '' : m === ALL_MODES ? translate('mode.all') : MODE_LABEL[m] ?? m)
 
 export function diagnosisText(status: DiagnosisStatus, mode: string | null) {
-  if (status === 'no_clear_signature') return 'No clear fault signature'
-  if (status === 'low_confidence') return `${modeLabel(mode)} likely, low confidence`
-  return `${modeLabel(mode)} predicted`
+  if (status === 'no_clear_signature') return translate('diag.none')
+  return translate(status === 'low_confidence' ? 'diag.low' : 'diag.predicted', { mode: modeLabel(mode) })
 }
 
-export const STATUS_LABEL: Record<EngineRow['status'], string> = {
-  installed: 'Installed', in_maintenance: 'In maintenance', failed: 'Failed, awaiting change',
-  spare: 'Spare', in_overhaul: 'In depot overhaul',
+/** SHAP özelliğinin sadece sensör/özellik adı (ör. "LPT outlet temperature"). */
+export function featureName(r: Reason) {
+  const p = r.label_parts
+  if (p?.kind === 'sensor') return maybe(`sensor.${p.code}`, p.code)
+  if (p?.kind === 'plain') return maybe(`plain.${p.code}`, r.label)
+  return r.label
 }
 
-export const SENSOR_LABEL: Record<string, string> = {
-  r_T50_mean: 'T50 deviation (LPT outlet temperature)', r_T48_mean: 'T48 deviation (HPT outlet temperature)',
-  r_T30_mean: 'T30 deviation (HPC outlet temperature)', r_Nc_mean: 'Nc deviation (core speed)',
-  r_Ps30_mean: 'Ps30 deviation (HPC outlet static pressure)', r_Wf_mean: 'Wf deviation (fuel flow)',
-  alt_max: 'Max altitude', mach_mean: 'Mean Mach',
+/** Tam etiket: "LPT outlet temperature deviation, last 5 flights". thisFlight=false ise "bu uçuş" eki atılır. */
+export function featureLabel(r: Reason, thisFlight = true) {
+  const p = r.label_parts
+  if (p?.kind !== 'sensor') return featureName(r)
+  const window = p.window ?? 'none'
+  const label = translate('feat.label', {
+    sensor: featureName(r), stat: translate(p.stat === 'mean' ? 'feat.mean' : 'feat.std'),
+    cruise: p.cruise ? translate('feat.cruise') : '', window: maybe(`feat.w.${window}`, window),
+  })
+  const tail = `, ${translate('feat.w.none')}`
+  return !thisFlight && label.endsWith(tail) ? label.slice(0, -tail.length) : label
+}
+
+/** Sensör trendi seçici: "r_T50_mean" -> "T50 deviation (LPT outlet temperature)". */
+export function trendLabel(key: string) {
+  const m = /^r_([A-Za-z0-9]+)_(mean|std)$/.exec(key)
+  if (!m) return maybe(`plain.${key}`, key)
+  return translate('feat.option', { code: m[1], stat: translate(m[2] === 'mean' ? 'feat.mean' : 'feat.std'), sensor: maybe(`sensor.${m[1]}`, m[1]) })
 }

@@ -5,11 +5,14 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/app.css'
 import App from './App'
+import LangProvider from './i18n/LangProvider'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
-      <App />
-    </BrowserRouter>
+    <LangProvider>
+      <BrowserRouter>
+        <App />
+      </BrowserRouter>
+    </LangProvider>
   </StrictMode>,
 )

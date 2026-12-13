@@ -128,3 +128,19 @@ def test_planned_day_consistent_across_screens():
     plan = {r["engine_id"]: r["planned_day"] for r in C.get("/plan?day=7").json()["removals"]}
     for e in C.get("/engines?day=7").json()["engines"]:
         assert e["planned_removal_day"] == plan.get(e["engine_id"])
+
+
+def test_serial_numbers_are_the_visible_identity():
+    """D-061: her motorun benzersiz kurgusal seri numarası var; detay seri numarasıyla açılır, kaynak orada kalır."""
+    import re
+    rows = C.get("/engines?day=0&include_uninstalled=true").json()["engines"]
+    serials = [r["serial"] for r in rows]
+    assert len(serials) == len(set(serials)) and all(re.fullmatch(r"ESN-\d{5}", s) for s in serials)
+    d = C.get(f"/engines/{rows[0]['serial']}?day=0").json()
+    assert d["engine_id"] == rows[0]["engine_id"] and d["source"]["subset"] and d["source"]["unit"]
+    assert C.get(f"/engines/{rows[0]['engine_id']}?day=0").status_code == 200     # iç anahtar da çalışır
+    assert C.get("/engines/ESN-00000?day=0").status_code == 404
+    plan = C.get("/plan?day=7").json()["removals"]
+    assert all(re.fullmatch(r"ESN-\d{5}", r["serial"]) for r in plan)
+    reasons = [x for r in rows for x in r["top_reasons"]]
+    assert reasons and all(x["label_parts"]["kind"] in ("sensor", "plain") for x in reasons)

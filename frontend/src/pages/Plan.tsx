@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { useApi, type Plan, type PlanCompare, type PlanItem } from '../api'
 import { DayLink, ErrorBox, RiskChip, Skeleton } from '../ui'
+import { translate, useLang } from '../i18n/lang'
+import type { Key } from '../i18n/messages'
 import { baseName, modeLabel, num, pct, signed, useDay } from '../lib'
 
 interface Block { start: number; len: number; item?: PlanItem }
@@ -38,22 +40,23 @@ function lanes(plan: Plan, base: string): Block[][] {
 
 function Gantt({ plan }: { plan: Plan }) {
   const H = plan.horizon_days
+  const { t } = useLang()
   return (
-    <div className="gantt" role="table" aria-label="Engine-change bays over the next 30 days">
+    <div className="gantt" role="table" aria-label={t('pl.gantt')}>
       <div className="g-row g-head" role="row">
-        <span role="columnheader" className="g-label"><span className="visually-hidden">Bay</span></span>
+        <span role="columnheader" className="g-label"><span className="visually-hidden">{t('pl.bay')}</span></span>
         {Array.from({ length: H }, (_, i) => (
           <span role="columnheader" key={i} className="g-day" style={{ gridColumn: i + 2 }}>{plan.day + 1 + i}</span>
         ))}
       </div>
       {Object.keys(plan.capacity_load).flatMap((base) => lanes(plan, base).map((blocks, b) => (
         <div className="g-row" role="row" key={`${base}-${b}`}>
-          <span role="rowheader" className="g-label">{baseName(base)}, bay {b + 1}</span>
+          <span role="rowheader" className="g-label">{t('pl.bay_n', { base: baseName(base), n: b + 1 })}</span>
           {blocks.map((k, i) => (
             <span key={i} role="cell" style={{ gridColumn: `${k.start + 2} / span ${Math.max(1, k.len)}` }}
               className={`job${k.item ? (k.item.risk === 'Critical' ? ' job--crit' : '') : ' job--busy'}`}
-              title={k.item ? `${k.item.engine_id}, day ${k.item.planned_day}` : 'Change in progress'}>
-              {k.item ? k.item.engine_id : k.len > 2 ? 'in progress' : ''}
+              title={k.item ? t('pl.block', { engine: k.item.serial, day: k.item.planned_day }) : t('pl.in_progress_title')}>
+              {k.item ? k.item.serial : k.len > 2 ? t('pl.in_progress') : ''}
             </span>
           ))}
         </div>
@@ -62,22 +65,23 @@ function Gantt({ plan }: { plan: Plan }) {
   )
 }
 
-const KPIS: { key: string; label: string; fmt: (v: number) => string; diff: (v: number) => string; higherBetter: boolean }[] = [
-  { key: 'readiness_mean', label: 'Engine-related readiness', fmt: (v) => pct(v, 1), diff: (v) => `${signed(v * 100, 2)} pts`, higherBetter: true },
-  { key: 'unscheduled_removals', label: 'Unscheduled removals per year', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
-  { key: 'wasted_life_mean', label: 'Life left unused at removal (flights, sim only)', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
-  { key: 'kit_wait_mean', label: 'Mean kit wait (days)', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
-  { key: 'total_cost', label: 'Total cost (relative units)', fmt: (v) => num(v, 0), diff: (v) => signed(v, 1), higherBetter: false },
+const KPIS: { key: string; label: Key; fmt: (v: number) => string; diff: (v: number) => string; higherBetter: boolean }[] = [
+  { key: 'readiness_mean', label: 'kpi.readiness', fmt: (v) => pct(v, 1), diff: (v) => translate('unit.pts', { n: signed(v * 100, 2) }), higherBetter: true },
+  { key: 'unscheduled_removals', label: 'kpi.unscheduled_year', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
+  { key: 'wasted_life_mean', label: 'kpi.wasted', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
+  { key: 'kit_wait_mean', label: 'kpi.kit_wait', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
+  { key: 'total_cost', label: 'kpi.cost', fmt: (v) => num(v, 0), diff: (v) => signed(v, 1), higherBetter: false },
 ]
 
 function Compare({ c }: { c: PlanCompare }) {
+  const { t } = useLang()
   const opt = c.result.policies.optimized, rule = c.result.policies.rule_based
   const d = c.result.optimized_minus_rule_based ?? {}
   return (
     <div className="table-wrap">
       <table className="data">
-        <caption className="table-caption">Recommended (optimized) against rule-based over one year, normal conditions, {c.result.replications} paired replications</caption>
-        <thead><tr><th>Indicator</th><th className="r">Optimized</th><th className="r">Rule-based</th><th className="r">Difference, 95 % CI</th><th>Verdict</th></tr></thead>
+        <caption className="table-caption">{t('pl.caption', { n: c.result.replications })}</caption>
+        <thead><tr><th>{t('common.indicator')}</th><th className="r">{t('common.optimized')}</th><th className="r">{t('common.rule')}</th><th className="r">{t('pl.col_diff')}</th><th>{t('pl.col_verdict')}</th></tr></thead>
         <tbody>
           {KPIS.map((k) => {
             const x = d[k.key]
@@ -85,12 +89,12 @@ function Compare({ c }: { c: PlanCompare }) {
             const better = sig && (k.higherBetter ? x.mean > 0 : x.mean < 0)
             return (
               <tr key={k.key}>
-                <td>{k.label}</td>
+                <td>{t(k.label)}</td>
                 <td className="measured">{k.fmt(opt[k.key].mean)}</td>
                 <td className="measured">{k.fmt(rule[k.key].mean)}</td>
                 <td className="measured">{x ? `${k.diff(x.mean)} ± ${k.diff(x.ci95 ?? 0).slice(1)}` : ''}</td>
-                <td>{!sig ? <span className="chip">No clear difference</span> : better
-                  ? <span className="chip chip--ok">Optimized better</span> : <span className="chip chip--warn">Rule-based better</span>}</td>
+                <td>{!sig ? <span className="chip">{t('pl.no_diff')}</span> : better
+                  ? <span className="chip chip--ok">{t('pl.opt_better')}</span> : <span className="chip chip--warn">{t('pl.rule_better')}</span>}</td>
               </tr>
             )
           })}
@@ -102,6 +106,7 @@ function Compare({ c }: { c: PlanCompare }) {
 
 export default function PlanPage() {
   const [day] = useDay()
+  const { t } = useLang()
   const [policy, setPolicy] = useState<'optimized' | 'rule_based'>('optimized')
   const plan = useApi<Plan>(`/plan?day=${day}&policy=${policy}`)
   const cmp = useApi<PlanCompare>('/plan/compare')
@@ -110,18 +115,18 @@ export default function PlanPage() {
   return (
     <section className="screen">
       <div className="screen-head">
-        <h1>Maintenance plan</h1>
-        <p>Next 30 days by engine-change bay, for today's fleet state. The plan is recomputed every 7 days.</p>
+        <h1>{t('nav.plan')}</h1>
+        <p>{t('pl.lead')}</p>
       </div>
 
       <div className="toolbar">
-        <div className="segmented" role="group" aria-label="Planning policy">
-          <button type="button" className="btn" aria-pressed={policy === 'optimized'} onClick={() => setPolicy('optimized')}>Optimized (recommended)</button>
-          <button type="button" className="btn" aria-pressed={policy === 'rule_based'} onClick={() => setPolicy('rule_based')}>Rule-based</button>
+        <div className="segmented" role="group" aria-label={t('pl.policy')}>
+          <button type="button" className="btn" aria-pressed={policy === 'optimized'} onClick={() => setPolicy('optimized')}>{t('pl.optimized')}</button>
+          <button type="button" className="btn" aria-pressed={policy === 'rule_based'} onClick={() => setPolicy('rule_based')}>{t('common.rule')}</button>
         </div>
         {p && (
           <p className="toolbar-note">
-            Bay load, next 7 days:{' '}
+            {t('pl.bay_load')}{' '}
             {Object.entries(p.capacity_load).map(([b, l], i) => (
               <span key={b}>{i > 0 && ', '}{baseName(b)} <span className="measured">{pct(l.load_7d)}</span></span>
             ))}
@@ -135,24 +140,24 @@ export default function PlanPage() {
 
       {p && (
         <>
-          <h2 className="sub">Planned removals ({p.removals.length})</h2>
+          <h2 className="sub">{t('pl.removals', { n: p.removals.length })}</h2>
           {p.removals.length === 0 ? (
-            <div className="empty"><strong>No removal in the next 30 days</strong>No engine is close enough to its conservative bound to justify a removal yet.</div>
+            <div className="empty"><strong>{t('pl.none_title')}</strong>{t('pl.none_text')}</div>
           ) : (
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>Engine</th><th>Aircraft</th><th className="r">Planned day</th><th className="r">Days left (bound)</th><th>Risk</th><th>Predicted fault, kits</th><th>Other policy</th></tr></thead>
+                <thead><tr><th>{t('common.engine')}</th><th>{t('pl.col_aircraft')}</th><th className="r">{t('pl.col_day')}</th><th className="r">{t('pl.col_left')}</th><th>{t('common.risk')}</th><th>{t('pl.col_fault')}</th><th>{t('pl.col_other')}</th></tr></thead>
                 <tbody>
                   {p.removals.map((r) => (
-                    <tr key={r.engine_id} className={r.parts_risk_kits.length ? 'risk' : ''}>
-                      <td><DayLink to={`/engines/${r.engine_id}`}>{r.engine_id}</DayLink></td>
+                    <tr key={r.serial} className={r.parts_risk_kits.length ? 'risk' : ''}>
+                      <td><DayLink to={`/engines/${r.serial}`}>{r.serial}</DayLink></td>
                       <td>{r.aircraft_id}, {baseName(r.base_id)}</td>
                       <td className="measured">{r.planned_day}</td>
                       <td className="measured">{num(r.days_left)}</td>
                       <td><RiskChip risk={r.risk} /></td>
-                      <td>{r.predicted_mode ? `${modeLabel(r.predicted_mode)}: ${r.kits.join(', ')}` : 'no clear signature'}
-                        {r.parts_risk_kits.length > 0 && <> <span className="chip chip--parts">Parts risk</span></>}</td>
-                      <td>{r.in_other_plan ? 'also planned' : 'not planned'}</td>
+                      <td>{r.predicted_mode ? `${modeLabel(r.predicted_mode)}: ${r.kits.join(', ')}` : t('pl.no_signature')}
+                        {r.parts_risk_kits.length > 0 && <> <span className="chip chip--parts">{t('chip.parts')}</span></>}</td>
+                      <td>{t(r.in_other_plan ? 'pl.also' : 'pl.not')}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -162,14 +167,11 @@ export default function PlanPage() {
         </>
       )}
 
-      <h2 className="sub">Does optimization pay off?</h2>
+      <h2 className="sub">{t('pl.payoff')}</h2>
       {cmp.error && <ErrorBox error={cmp.error} />}
       {!cmp.data && !cmp.error && <Skeleton rows={3} />}
       {cmp.data && <Compare c={cmp.data} />}
-      <p className="footnote">
-        Honest result: under normal conditions the two plans are statistically indistinguishable. The measured gain comes from
-        ordering kits for the predicted fault mode before removal, which pays off when lead times grow (see Scenario lab).
-      </p>
+      <p className="footnote">{t('pl.honest')}</p>
     </section>
   )
 }

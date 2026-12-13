@@ -30,14 +30,16 @@ CREATE TABLE dbo.aircraft (
 CREATE INDEX ix_aircraft_base ON dbo.aircraft(base_id);
 
 CREATE TABLE dbo.engine (
-    engine_id           VARCHAR(24) NOT NULL PRIMARY KEY,      -- <alt küme>_u<ünite>
+    engine_id           VARCHAR(24) NOT NULL PRIMARY KEY,      -- <alt küme>_u<ünite> (iç anahtar)
+    serial_number       VARCHAR(16) NOT NULL,                  -- kurgusal ESN, arayüzde görünen kimlik (D-061)
     source_subset       VARCHAR(16) NOT NULL,
     source_unit         INT         NOT NULL,
     flight_class        TINYINT     NOT NULL,
     base_id             VARCHAR(8)  NOT NULL REFERENCES dbo.base(base_id),
     location            VARCHAR(10) NOT NULL CHECK (location IN ('installed', 'depot')),
     flights_flown_day0  INT         NOT NULL CHECK (flights_flown_day0 >= 0),
-    CONSTRAINT uq_engine_source UNIQUE (source_subset, source_unit)
+    CONSTRAINT uq_engine_source UNIQUE (source_subset, source_unit),
+    CONSTRAINT uq_engine_serial UNIQUE (serial_number)
 );
 CREATE INDEX ix_engine_base_location ON dbo.engine(base_id, location);
 
