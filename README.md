@@ -176,6 +176,9 @@ All 76 run locally with data and database.
 - **Costs are relative units**, and results are comparisons between policies, not forecasts.
 - Single-user decision-support tool: no authentication, not designed for concurrent users.
 
+Planned next (v1.1): plan approval and work orders, exports and alerts, a bilingual Power BI report, later login
+and roles. See [`docs/backlog.md`](docs/backlog.md).
+
 ## 7. Repository layout
 ```
 src/nabiz/      ml/ fleet/ simulation/ optimization/ db/ api/
