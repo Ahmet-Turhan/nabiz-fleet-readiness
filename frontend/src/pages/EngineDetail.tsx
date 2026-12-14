@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useApi, type EngineDetail as Detail, type EngineList } from '../api'
 import XYChart from '../components/XYChart'
-import { DayLink, ErrorBox, RiskChip, Skeleton, Term } from '../ui'
+import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
 import { rich, useLang } from '../i18n/lang'
 import { baseFull, baseName, diagnosisText, featureLabel, modeLabel, num, positionName, signed, statusLabel, trendLabel, useDay } from '../lib'
 
@@ -98,21 +98,27 @@ function Engine({ id }: { id: string }) {
           </dl>
         </div>
         <div>
-          <p className="panel-title">{t('ed.rul_chart')}</p>
+          <p className="panel-title">{t('ed.rul_chart')}<InfoTip k="gl.read_rul" /></p>
           <XYChart label={t('ed.rul_chart_label')} height={210}
-            bands={[{ data: d.rul_history.map((r) => ({ x: r.flight, lo: r.rul_low, hi: r.rul_high })) }]}
-            lines={[{ data: d.rul_history.map((r) => ({ x: r.flight, y: r.rul_mid })) },
-              { data: d.rul_history.map((r) => ({ x: r.flight, y: r.rul_low })), className: 'line line--low' }]}
-            xFormat={(v) => `${v}`} yFormat={(v) => `${v}`} />
+            bands={[{ data: d.rul_history.map((r) => ({ x: r.flight, lo: r.rul_low, hi: r.rul_high })), name: t('ax.interval') }]}
+            lines={[{ data: d.rul_history.map((r) => ({ x: r.flight, y: r.rul_mid })), name: t('ax.median') },
+              { data: d.rul_history.map((r) => ({ x: r.flight, y: r.rul_low })), className: 'line line--low', name: t('ax.bound') }]}
+            xLabel={t('ax.flight')} yLabel={t('ax.rul')} tipX={(v) => t('ax.flight_n', { n: v })}
+            xFormat={(v) => `${v}`} yFormat={(v) => num(v, 0)} />
+          <div className="legend">
+            <span><i className="lg lg--band" />{t('ax.interval')}</span>
+            <span><i className="lg lg--line" />{t('ax.median')}</span>
+            <span><i className="lg lg--low-line" />{t('ax.bound')}</span>
+          </div>
           <p className="footnote">{t('ed.rul_note')}</p>
         </div>
         <div>
-          <p className="panel-title">{t('ed.why')}</p>
+          <p className="panel-title">{t('ed.why')}<InfoTip k="gl.read_shap" /></p>
           <Bars signedValues rows={d.reasons.map((r) => ({ key: r.feature, label: featureLabel(r), value: r.shap_flights }))} />
           <p className="footnote">{t('ed.why_note')}</p>
         </div>
         <div>
-          <p className="panel-title">{t('ed.diag')}</p>
+          <p className="panel-title">{t('ed.diag')}<InfoTip k="gl.diag" /></p>
           <p className="diag-status">{diagnosisText(d.diagnosis.status, d.diagnosis.predicted_mode)}</p>
           <Bars rows={[...top, { key: 'other', label: t('ed.other_modes'), value: rest }]} />
           <p className="footnote">
@@ -126,7 +132,7 @@ function Engine({ id }: { id: string }) {
         </div>
         <div className="span2">
           <div className="panel-row">
-            <p className="panel-title">{t('ed.trend')}</p>
+            <p className="panel-title">{t('ed.trend')}<InfoTip k="gl.read_sensor" /></p>
             <label className="inline-field">
               <span className="visually-hidden">{t('ed.sensor')}</span>
               <select value={active} onChange={(e) => setSensor(e.target.value)}>
@@ -134,7 +140,8 @@ function Engine({ id }: { id: string }) {
               </select>
             </label>
           </div>
-          <XYChart label={t('ed.trend_label', { sensor: active ? trendLabel(active) : '' })} height={200} lines={[{ data: trend }]}
+          <XYChart label={t('ed.trend_label', { sensor: active ? trendLabel(active) : '' })} height={200} lines={[{ data: trend, name: active ? trendLabel(active) : '' }]}
+            xLabel={t('ax.flight')} yLabel={t('ax.deviation')} tipX={(v) => t('ax.flight_n', { n: v })}
             hRules={[{ y: 0, label: t('ed.baseline'), className: 'rule' }]} yFormat={(v) => num(v, 2)} />
           <p className="footnote">{t('ed.trend_note')}</p>
         </div>

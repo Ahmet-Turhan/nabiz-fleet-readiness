@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { ApiError, postScenario, useApi, type Param, type ScenarioRun, type Stat, type StockRow } from '../api'
 import XYChart from '../components/XYChart'
-import { ErrorBox, Skeleton, Term, type GlossKey } from '../ui'
+import { ErrorBox, InfoTip, Skeleton, Term, type GlossKey } from '../ui'
 import { rich, translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { errorText, num, paramLabel, pct, signed } from '../lib'
@@ -19,10 +19,10 @@ function fmtParam(p: Param, v: number) {
 }
 
 
-function DistRow({ label, s, lo, goal }: { label: string; s: Stat; lo: number; goal: number }) {
+function DistRow({ label, s, lo, goal, rule }: { label: string; s: Stat; lo: number; goal: number; rule?: boolean }) {
   const at = (v: number) => ((v - lo) / (1 - lo)) * 100
   return (
-    <div className="dist-row">
+    <div className={`dist-row${rule ? ' dist-row--rule' : ''}`}>
       <span>{label}</span>
       <div className="dist-track" style={{ '--goal': at(goal) } as React.CSSProperties}>
         <span className="dist-range" style={{ '--a': at(s.p5), '--b': Math.max(at(s.p95), at(s.p5) + 0.5) } as React.CSSProperties} />
@@ -52,7 +52,7 @@ function Result({ r }: { r: ScenarioRun }) {
   const change = r.recommended_minus_baseline.readiness_mean * 100
   return (
     <div className="result">
-      <p className="panel-title">{t('sc.dist', { n: r.result.replications })}</p>
+      <p className="panel-title">{t('sc.dist', { n: r.result.replications })}<InfoTip k="gl.read_dist" /></p>
       <div className="dist">
         <div className="dist-axis"><span /><div>
           <span style={{ '--x': 0 } as React.CSSProperties}>{pct(lo)}</span>
@@ -61,7 +61,7 @@ function Result({ r }: { r: ScenarioRun }) {
         </div><span /></div>
         <DistRow label={t('sc.normal_opt')} s={bo.readiness_mean} lo={lo} goal={0.8} />
         <DistRow label={t('sc.scen_opt')} s={so.readiness_mean} lo={lo} goal={0.8} />
-        <DistRow label={t('sc.scen_rule')} s={sr.readiness_mean} lo={lo} goal={0.8} />
+        <DistRow label={t('sc.scen_rule')} s={sr.readiness_mean} lo={lo} goal={0.8} rule />
       </div>
       <p className="verdict">
         {rich('sc.verdict', {
@@ -104,7 +104,7 @@ function StockInvestment() {
   return (
     <section className="lab-section">
       <div className="screen-head">
-        <h2>{t('si.title')}</h2>
+        <h2>{t('si.title')}<InfoTip k="gl.read_si" /></h2>
         <p>{t('si.lead')}</p>
       </div>
       <div className="segmented" role="group" aria-label={t('si.group')}>
@@ -117,8 +117,9 @@ function StockInvestment() {
         <div className="panels lab-chart">
           <div>
             <XYChart height={260} label={t('si.chart')}
-              lines={[{ data: rule.map((r) => ({ x: r.stock_investment, y: r.readiness_mean })), className: 'line line--muted' },
-                { data: opt.map((r) => ({ x: r.stock_investment, y: r.readiness_mean })) }]}
+              lines={[{ data: rule.map((r) => ({ x: r.stock_investment, y: r.readiness_mean })), className: 'line line--muted', name: t('si.lg_rule') },
+                { data: opt.map((r) => ({ x: r.stock_investment, y: r.readiness_mean })), name: t('si.lg_opt') }]}
+              xLabel={t('ax.investment')} yLabel={t('ax.mc')}
               points={[...rule.map((r) => ({ x: r.stock_investment, y: r.readiness_mean, className: 'pt pt--muted' })),
                 ...opt.map((r) => ({ x: r.stock_investment, y: r.readiness_mean, label: pct(r.service_level) }))]}
               yFormat={(v) => pct(v, 1)} xFormat={(v) => num(v, 0)} yTicks={5} />

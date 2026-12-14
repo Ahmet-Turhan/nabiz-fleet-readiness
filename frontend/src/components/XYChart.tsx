@@ -1,4 +1,6 @@
 // Tek esnek çizgi/bant grafiği (visx). Renkler CSS sınıflarıyla, tokenlardan gelir.
+// Grafik standardı (Faz 6): eksen birimleri yazılı, üzerine gelince en yakın noktanın kesin değerleri görünür.
+import { useState } from 'react'
 import { AxisBottom, AxisLeft } from '@visx/axis'
 import { Group } from '@visx/group'
 import { useParentSize } from '@visx/responsive'
@@ -9,8 +11,8 @@ export interface Pt { x: number; y: number }
 interface Props {
   height?: number
   label: string                                   // ekran okuyucu için açıklama
-  lines?: { data: Pt[]; className?: string }[]
-  bands?: { data: { x: number; lo: number; hi: number }[]; className?: string }[]
+  lines?: { data: Pt[]; className?: string; name?: string }[]
+  bands?: { data: { x: number; lo: number; hi: number }[]; className?: string; name?: string }[]
   points?: (Pt & { label?: string; className?: string })[]
   hRules?: { y: number; label?: string; className?: string }[]
   vRules?: { x: number; label?: string; className?: string }[]
@@ -20,13 +22,18 @@ interface Props {
   yFormat?: (v: number) => string
   xTicks?: number
   yTicks?: number
+  xLabel?: string                                 // eksen başlığı (birimiyle)
+  yLabel?: string
+  tipX?: (v: number) => string                    // ipucu başlığı; yoksa xFormat
 }
 
 const M = { top: 12, right: 40, bottom: 28, left: 60 }
+const near = <T extends { x: number }>(data: T[], x: number) => data.find((d) => d.x === x)
 const tick = { fill: 'var(--color-muted)', fontSize: 11, fontFamily: 'var(--font-outlier)' }
 
 export default function XYChart(p: Props) {
   const { parentRef, width } = useParentSize({ debounceTime: 50 })
+  const [hx, setHx] = useState<number | null>(null)
   const height = p.height ?? 200
   const lines = p.lines ?? []
   const bands = p.bands ?? []
@@ -43,9 +50,27 @@ export default function XYChart(p: Props) {
   const h = height - M.top - M.bottom
   const x = scaleLinear({ domain: xDom, range: [0, w] })
   const y = scaleLinear({ domain: yDom, range: [h, 0], nice: true })
+  const fy = p.yFormat ?? String
+  const named = [...lines.filter((l) => l.name), ...bands.filter((b) => b.name)]
+  const xsSorted = [...new Set(xs)].sort((a, b) => a - b)
+
+  // imlecin x konumuna en yakın veri noktası (adlı seri yoksa ipucu yok)
+  const onMove = (e: React.PointerEvent<SVGRectElement>) => {
+    if (!named.length) return
+    const v = x.invert(e.clientX - e.currentTarget.getBoundingClientRect().left)
+    let best = xsSorted[0]
+    for (const c of xsSorted) if (Math.abs(c - v) < Math.abs(best - v)) best = c
+    setHx(best)
+  }
+  const tipRows = hx == null ? [] : [
+    ...lines.filter((l) => l.name).map((l) => { const d = near(l.data, hx); return d ? { name: l.name!, value: fy(d.y), y: d.y, cls: l.className ?? 'line' } : null }),
+    ...bands.filter((b) => b.name).map((b) => { const d = near(b.data, hx); return d ? { name: b.name!, value: `${fy(d.lo)} – ${fy(d.hi)}`, y: null, cls: '' } : null }),
+  ].filter((r) => r != null)
+  const tipLeft = hx == null ? 0 : M.left + x(hx)
 
   return (
     <div ref={parentRef} className="xychart">
+      {p.yLabel && <p className="axis-title axis-title--y">{p.yLabel}</p>}
       {width > 0 && xs.length > 0 && (
         <svg width={width} height={height} role="img" aria-label={p.label}>
           <Group left={M.left} top={M.top}>
@@ -82,9 +107,25 @@ export default function XYChart(p: Props) {
               tickFormat={(v) => (p.xFormat ?? String)(Number(v))}
               stroke="var(--color-rule-2)" tickStroke="var(--color-rule-2)"
               tickLabelProps={() => ({ ...tick, textAnchor: 'middle' })} />
+            {hx != null && tipRows.length > 0 && (
+              <g className="hover" aria-hidden="true">
+                <line x1={x(hx)} x2={x(hx)} y1={0} y2={h} />
+                {tipRows.map((r, i) => r.y != null && <circle key={i} className={r.cls} cx={x(hx)} cy={y(r.y)} r={3.5} />)}
+              </g>
+            )}
+            {named.length > 0 && (
+              <rect className="hover-capture" x={0} y={0} width={w} height={h} onPointerMove={onMove} onPointerLeave={() => setHx(null)} />
+            )}
           </Group>
         </svg>
       )}
+      {hx != null && tipRows.length > 0 && (
+        <div className={`chart-tip${tipLeft > width / 2 ? ' chart-tip--left' : ''}`} style={{ left: tipLeft, top: M.top }} aria-hidden="true">
+          <b>{(p.tipX ?? p.xFormat ?? String)(hx)}</b>
+          {tipRows.map((r, i) => <span key={i}>{r.name} <em>{r.value}</em></span>)}
+        </div>
+      )}
+      {p.xLabel && <p className="axis-title axis-title--x">{p.xLabel}</p>}
     </div>
   )
 }

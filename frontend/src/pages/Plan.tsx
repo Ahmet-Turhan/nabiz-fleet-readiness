@@ -1,7 +1,7 @@
 // Ekran 3: 30 günlük söküm planı (hangar x gün), iki politikanın aynı durumdaki planı ve yıllık karşılaştırma
 import { useState } from 'react'
 import { useApi, type Plan, type PlanCompare, type PlanItem } from '../api'
-import { DayLink, ErrorBox, RiskChip, Skeleton, Term, type GlossKey } from '../ui'
+import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term, type GlossKey } from '../ui'
 import { translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { baseName, modeLabel, num, pct, signed, useDay } from '../lib'
@@ -136,7 +136,7 @@ export default function PlanPage() {
 
       {plan.error && <ErrorBox error={plan.error} />}
       {!p && !plan.error && <Skeleton rows={6} />}
-      {p && <div className={plan.loading ? 'is-stale' : ''}><Gantt plan={p} /></div>}
+      {p && <div className={plan.loading ? 'is-stale' : ''}><p className="panel-title">{t('pl.gantt')}<InfoTip k="gl.read_gantt" /></p><Gantt plan={p} /></div>}
 
       {p && (
         <>

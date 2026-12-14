@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useApi, type EngineList, type EngineRow, type FleetSummary } from '../api'
 import XYChart from '../components/XYChart'
-import { DayLink, ErrorBox, RiskChip, Skeleton, Term } from '../ui'
+import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
 import { rich, useLang } from '../i18n/lang'
 import { baseName, diagnosisText, featureLabel, featureName, pct, positionName, statusLabel, useDay } from '../lib'
 
@@ -91,12 +91,13 @@ export default function Overview() {
 
       {s && s.readiness_trend.length > 1 && (
         <div className="trend-strip">
-          <p className="panel-title">{t('ov.trend', { day: s.day })}</p>
+          <p className="panel-title">{t('ov.trend', { day: s.day })}<InfoTip k="gl.read_trend" /></p>
           <XYChart height={140} label={t('ov.trend', { day: s.day })}
-            lines={[{ data: s.readiness_trend.map((t) => ({ x: t.day, y: t.readiness })) }]}
+            lines={[{ data: s.readiness_trend.map((t) => ({ x: t.day, y: t.readiness })), name: t('ax.fleet_mc') }]}
+            xLabel={t('ax.day')} tipX={(v) => t('unit.day_n', { n: v })}
             hRules={[{ y: 0.8, label: t('common.demand', { pct: pct(0.8) }), className: 'rule rule--goal' }]}
             yDomain={[Math.min(0.6, ...s.readiness_trend.map((t) => t.readiness)), 1]}
-            yFormat={(v) => pct(v)} xFormat={(v) => t('ov.tick', { n: v })} />
+            yFormat={(v) => pct(v, 1)} xFormat={(v) => t('ov.tick', { n: v })} />
         </div>
       )}
 
@@ -105,6 +106,7 @@ export default function Overview() {
           {list.data
             ? rich('ov.need', { critical: <span className="measured">{critical}</span>, warning: <span className="measured">{warning}</span> }, critical)
             : t('ov.at_risk')}
+          <InfoTip k="gl.read_runway" />
         </h2>
         <div className="filters">
           <label className="inline-field">
