@@ -1,11 +1,14 @@
 """Filo, motor, plan ve parça endpoint'leri (gün N durumu)."""
 from __future__ import annotations
 
+from functools import lru_cache
+
 from fastapi import APIRouter, Query
 
 from nabiz import config
 from nabiz.api import state as S
 from nabiz.api.alerts import build_alerts
+from nabiz.ml.alert_accuracy import compute as alert_accuracy_compute
 from nabiz.errors import NabizError
 from nabiz.optimization.policy import change_days
 
@@ -130,6 +133,14 @@ def alerts(day: int = Day) -> dict:
     prev = _rows(S.day_state(st.day - 1)) if st.day > 0 else None
     load = {b: v["load_7d"] for b, v in plan(st.day, "optimized")["capacity_load"].items()}
     return {"day": st.day, **build_alerts(fleet_summary(st.day), _rows(st), prev, load, cfg["bay_load_7d"], cfg["max_shown"])}
+
+
+@router.get("/model/alert-accuracy", tags=["fleet"])
+@lru_cache(maxsize=1)
+def alert_accuracy() -> dict:
+    """Risk sınıflarının isabeti, out-of-fold tahminlerde ölçülür (B3, D-068). Zaman günüyle değişmez."""
+    return {**alert_accuracy_compute(),
+            "note": "Measured on out-of-fold predictions: every engine was predicted by a model that never saw it."}
 
 
 @router.get("/parts", tags=["parts"])

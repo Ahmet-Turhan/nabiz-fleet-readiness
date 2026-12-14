@@ -87,6 +87,26 @@ flights flown, and flight class – physically consistent with turbine-side degr
 
 ![SHAP global](figures/shap_global.png)
 
+## 5b. Risk-class accuracy (alerts)
+
+How well do the risk classes that drive alerts and plans perform? Measured on the out-of-fold predictions
+(6,825 flights, 90 engines), with flights turned into days by each engine's base tempo. Predicted class from the
+conservative bound, true class from the true remaining life, same thresholds (Critical ≤ 7 days, Warning ≤ 30 days).
+Definitions were fixed before the results were computed (D-068); code: `src/nabiz/ml/alert_accuracy.py`.
+
+| Measure | Value |
+|---|---|
+| Engines within 7 days of removal already flagged Critical (recall) | **96.1 %** |
+| Engines within 30 days already flagged Warning or Critical (recall) | **97.8 %** |
+| Engines within 7 days still shown as Normal (late miss) | **0.9 %** |
+| Critical flags on engines truly within 30 days | **85.6 %** |
+| Critical flags on engines truly within 7 days (precision) | 33.4 % |
+| Warning-or-Critical flags truly within 30 days (precision) | 54.2 % |
+
+The conservative bound flags early by design: early Critical flags arrive a median 21 days before the engine is due,
+while it is already in the Warning window. A late flag costs a failure in service; an early one costs a few flights
+of unused life, which the simulation measures as wasted life (K8).
+
 ## 6. Literature checks (not part of the product)
 
 | Check | Our result | Published reference | Comparable? |

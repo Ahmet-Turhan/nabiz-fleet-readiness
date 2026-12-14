@@ -360,3 +360,10 @@ a:hover { color: var(--color-accent); }
 .alert-go:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .alerts-none { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
 @media (max-width: 40rem) { .alert { flex-direction: column; align-items: flex-start; gap: var(--space-2xs); } }
+
+/* Uyarı isabeti kartı (Faz 6, B3) */
+.accuracy { margin-top: var(--space-xl); }
+.acc-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.acc-value { margin: 0; font-size: var(--text-2xl); color: var(--color-ink); }
+.acc-label { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
+@media (max-width: 40rem) { .acc-cells { grid-template-columns: minmax(0, 1fr); } }

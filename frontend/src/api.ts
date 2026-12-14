@@ -53,6 +53,11 @@ export interface FleetSummary {
   notice: string
 }
 export interface Alert { code: string; severity: number; count: number; subjects: string[]; link: string }
+export interface AlertAccuracy {
+  engines: number; flights: number; late_miss_rate: number; critical_flags_within_warning: number
+  early_flag_true_days_median: number
+  levels: Record<'critical' | 'warning_or_worse', { limit_days: number; flagged: number; truly_within: number; recall: number; precision: number }>
+}
 export interface Alerts { day: number; total: number; alerts: Alert[] }
 export interface EngineList { day: number; count: number; engines: EngineRow[] }
 export interface EngineDetail extends EngineRow {

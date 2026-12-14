@@ -1,10 +1,10 @@
 // Ekran 1: filo özeti + hazırlık pisti (her motorun temkinli kalan ömür aralığı tek gün ekseninde)
 import { useState } from 'react'
-import { useApi, type Alert, type Alerts, type EngineList, type EngineRow, type FleetSummary } from '../api'
+import { useApi, type Alert, type AlertAccuracy, type Alerts, type EngineList, type EngineRow, type FleetSummary } from '../api'
 import XYChart from '../components/XYChart'
 import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
 import { maybe, rich, useLang } from '../i18n/lang'
-import { baseName, diagnosisText, featureLabel, featureName, pct, positionName, statusLabel, useDay } from '../lib'
+import { baseName, diagnosisText, featureLabel, featureName, num, pct, positionName, statusLabel, useDay } from '../lib'
 
 const AXIS = 60
 const clamp = (v: number) => Math.max(0, Math.min(AXIS, v))
@@ -92,6 +92,33 @@ function AlertBox({ day }: { day: number }) {
         </ul>
       )}
       {data.total > data.alerts.length && <p className="footnote">{t('alert.hidden', { n: data.total - data.alerts.length })}</p>}
+    </section>
+  )
+}
+
+/** Risk sınıflarının isabeti (fold dışı tahminler): yakalama, kaçırma, gerçek çıkan Kritik işaretler. */
+function Accuracy() {
+  const { t } = useLang()
+  const { data: a } = useApi<AlertAccuracy>('/model/alert-accuracy')
+  if (!a) return null
+  const cells: [string, number, string][] = [
+    [t('acc.caught'), a.levels.critical.recall, t('acc.caught_text')],
+    [t('acc.missed'), a.late_miss_rate, t('acc.missed_text')],
+    [t('acc.close'), a.critical_flags_within_warning, t('acc.close_text')],
+  ]
+  return (
+    <section className="accuracy" aria-label={t('acc.title')}>
+      <h2 className="panel-title">{t('acc.title')}<InfoTip k="gl.read_acc" /></h2>
+      <div className="panels acc-cells">
+        {cells.map(([label, v, text]) => (
+          <div key={label}>
+            <p className="acc-value measured">{pct(v, v < 0.1 ? 1 : 0)}</p>
+            <p className="acc-label">{label}</p>
+            <p className="footnote">{text}</p>
+          </div>
+        ))}
+      </div>
+      <p className="footnote">{t('acc.note', { flights: num(a.flights, 0), engines: a.engines, days: num(a.early_flag_true_days_median, 0) })}</p>
     </section>
   )
 }
@@ -191,6 +218,8 @@ export default function Overview() {
         <span><i className="lg lg--crit" /><Term k="gl.risk">{t('ov.lg_crit')}</Term></span>
         <span><i className="lg lg--warn" />{t('ov.lg_warn')}</span>
       </div>
+
+      <Accuracy />
     </section>
   )
 }

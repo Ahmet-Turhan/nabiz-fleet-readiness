@@ -174,3 +174,11 @@ def test_alerts_are_capped_sorted_and_link_to_screens():
         assert sev == sorted(sev)
         for a in r["alerts"]:
             assert a["link"] in ("/", "/plan", "/parts") or a["link"].startswith("/engines/ESN-")
+
+
+def test_alert_accuracy_endpoint():
+    r = C.get("/model/alert-accuracy").json()
+    assert r["engines"] == 90 and r["flights"] > 1000
+    for lv in r["levels"].values():
+        assert 0 <= lv["recall"] <= 1 and 0 <= lv["precision"] <= 1
+    assert 0 <= r["late_miss_rate"] <= 1
