@@ -38,7 +38,7 @@ export function diagnosisText(status: DiagnosisStatus, mode: string | null) {
   return translate(status === 'low_confidence' ? 'diag.low' : 'diag.predicted', { mode: modeLabel(mode) })
 }
 
-/** SHAP özelliğinin sadece sensör/özellik adı (ör. "LPT outlet temperature"). */
+/** SHAP özelliğinin sadece sensör/özellik adı (ör. "exhaust gas temperature (EGT)"). */
 export function featureName(r: Reason) {
   const p = r.label_parts
   if (p?.kind === 'sensor') return maybe(`sensor.${p.code}`, p.code)
@@ -46,7 +46,7 @@ export function featureName(r: Reason) {
   return r.label
 }
 
-/** Tam etiket: "LPT outlet temperature deviation, last 5 flights". thisFlight=false ise "bu uçuş" eki atılır. */
+/** Tam etiket: "exhaust gas temperature (EGT) deviation, last 5 flights". thisFlight=false ise "bu uçuş" eki atılır. */
 export function featureLabel(r: Reason, thisFlight = true) {
   const p = r.label_parts
   if (p?.kind !== 'sensor') return featureName(r)
@@ -59,7 +59,7 @@ export function featureLabel(r: Reason, thisFlight = true) {
   return !thisFlight && label.endsWith(tail) ? label.slice(0, -tail.length) : label
 }
 
-/** Sensör trendi seçici: "r_T50_mean" -> "T50 deviation (LPT outlet temperature)". */
+/** Sensör trendi seçici: "r_T50_mean" -> "T50 deviation (exhaust gas temperature (EGT))". */
 export function trendLabel(key: string) {
   const m = /^r_([A-Za-z0-9]+)_(mean|std)$/.exec(key)
   if (!m) return maybe(`plain.${key}`, key)

@@ -5,7 +5,7 @@ import re
 
 SENSORS = {
     "T24": "LPC outlet temperature", "T30": "HPC outlet temperature", "T48": "HPT outlet temperature",
-    "T50": "LPT outlet temperature", "P15": "bypass duct pressure", "P2": "fan inlet pressure",
+    "T50": "exhaust gas temperature (EGT)", "P15": "bypass duct pressure", "P2": "fan inlet pressure",
     "P21": "fan outlet pressure", "P24": "LPC outlet pressure", "Ps30": "HPC outlet static pressure",
     "P40": "burner outlet pressure", "P50": "LPT outlet pressure", "Nf": "fan speed", "Nc": "core speed",
     "Wf": "fuel flow",
@@ -29,7 +29,7 @@ def parts(feature: str) -> dict:
 
 
 def describe(feature: str) -> str:
-    """ör. r_T50_mean_roll5 -> 'LPT outlet temperature deviation, last 5 flights'."""
+    """ör. r_T50_mean_roll5 -> 'exhaust gas temperature (EGT) deviation, last 5 flights'."""
     if feature in PLAIN:
         return PLAIN[feature]
     m = _PAT.match(feature)

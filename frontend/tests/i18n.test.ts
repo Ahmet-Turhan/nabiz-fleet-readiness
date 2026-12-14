@@ -77,3 +77,14 @@ test('no hard-coded user-facing English in components', () => {
   }
   assert.deepEqual(found, [])
 })
+
+// Terim tutarlılığı (Faz 6): oran her iki dilde "Mission Capable / göreve hazır" adını taşır, eski "readiness" adı kalmaz.
+test('MC rate terminology is consistent in both languages', () => {
+  assert.match(EN['kpi.readiness'], /^Mission Capable rate \(engine-related\)$/)
+  assert.match(TR['kpi.readiness'], /^Göreve hazır oranı \(motor kaynaklı\)$/)
+  const allowed = new Set(['app.title', 'ov.runway'])
+  const stale = Object.entries(EN).filter(([k, v]) => !allowed.has(k) && /\breadiness\b/i.test(v))
+  assert.deepEqual(stale.map(([k]) => k), [], 'old "readiness" wording in en')
+  const staleTr = Object.entries(TR).filter(([k, v]) => !allowed.has(k) && /hazırlık\b/i.test(v))
+  assert.deepEqual(staleTr.map(([k]) => k), [], 'old "hazırlık" wording in tr')
+})

@@ -49,7 +49,7 @@ in the top bar), numbers included (94.3% / %94,3).
 | ![Engine detail](docs/figures/ui_engine.png) | ![Maintenance plan](docs/figures/ui_plan.png) |
 
 **For the fleet manager** (weekly): a scenario lab that runs the same conditions under both policies on the same
-random seeds, and a three-page Power BI report (readiness, maintenance load, scenario comparison) built from the same
+random seeds, and a three-page Power BI report (Mission Capable rate, maintenance load, scenario comparison) built from the same
 database.
 
 | Scenario lab | Mobile |
@@ -107,7 +107,7 @@ flights (82 % overall).
 
 **Decision layer (30 paired replications, mean ± 95 % CI):**
 
-| Scenario | Readiness, rule-based → recommended | Cost change, recommended |
+| Scenario | MC rate (engine-related), rule-based → recommended | Cost change, recommended |
 |---|---|---|
 | Normal conditions | 98.3 % → 98.4 % | −0.9 % ± 1.2 |
 | Kit lead time × 2 | 93.6 % → 95.4 % | −3.6 % ± 2.0 |
@@ -115,8 +115,8 @@ flights (82 % overall).
 | Capacity crunch (1 bay, slow changes, tempo + 30 %) | 88.7 % → 89.0 % | +0.9 % ± 1.2 |
 
 **Where the value comes from:** the recommended plan **orders kits for the predicted fault mode** before removal, which
-roughly halves kit waiting time. Under logistics stress this lifts readiness by up to 3.9 points and cuts cost by 10 %:
-the diagnosis model turned into operational value. Under normal conditions both plans keep readiness above 98 %.
+roughly halves kit waiting time. Under logistics stress this lifts the Mission Capable (MC) rate by up to 3.9 points and cuts cost by 10 %:
+the diagnosis model turned into operational value. Under normal conditions both plans keep the MC rate above 98 %.
 
 ## 4. Quick start (Docker)
 Requires Docker Desktop (about 4 GB of images) and the demo data bundle (3.9 MB: processed flight features and model
@@ -180,8 +180,8 @@ downloads from the latest release (57 tests then run). All 87 run locally with d
   maintenance history not present here. Fleet and logistics data are assumptions.
 - **Accelerated degradation.** N-CMAPSS engines reach end of life within 48 to 100 flights. NABIZ maps one dataset
   flight to one sortie without scaling, so engine lives (about 6 to 18 months) are much shorter than in reality.
-- **Engine-related readiness only.** An aircraft is not ready only for engine causes (engine changes, waiting for spare
-  engines or kits). Airframe maintenance, crews and other failures are not modelled, so readiness is higher than in
+- **Engine-related MC rate only.** An aircraft is not mission capable only for engine causes (engine changes, waiting for spare
+  engines or kits). Airframe maintenance, crews and other failures are not modelled, so the MC rate is higher than in
   real fleets.
 - **Small sample.** 90 engines; per-fault-mode results rest on 10 to 25 engines each. The interval is calibrated on
   average, not per engine, and a few engines get late conservative bounds.
