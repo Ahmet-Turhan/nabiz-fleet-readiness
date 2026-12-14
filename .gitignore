@@ -37,3 +37,6 @@ Thumbs.db
 
 # Dağıtım paketi
 dist/
+
+# Demo videosu için yerel medya (Power BI görüntüleri vb.), repoya girmez
+media/
