@@ -343,3 +343,5 @@ a:hover { color: var(--color-accent); }
 .lg--low-line { width: 14px; height: 2px; background: var(--color-ink); }
 .dist-row--rule .dist-mean { background: var(--color-paper-2); border: 1.5px solid var(--color-muted); }
 .dist-row--rule .dist-range { background: transparent; border-style: dashed; border-color: var(--color-muted); }
+/* Ekran başı cümle özeti (Faz 6) */
+.screen-sum { margin: 0 0 var(--space-lg); max-width: 70ch; font-size: var(--text-lg); line-height: 1.45; color: var(--color-ink); }

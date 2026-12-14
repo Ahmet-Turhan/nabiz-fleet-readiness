@@ -5,7 +5,8 @@ import { useApi, type EngineDetail as Detail, type EngineList } from '../api'
 import XYChart from '../components/XYChart'
 import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
 import { rich, useLang } from '../i18n/lang'
-import { baseFull, baseName, diagnosisText, featureLabel, modeLabel, num, positionName, signed, statusLabel, trendLabel, useDay } from '../lib'
+import { engineSummary, drivers } from '../summary'
+import { baseFull, baseName, diagnosisText, featureLabel, featureName, modeLabel, num, positionName, signed, statusLabel, trendLabel, useDay } from '../lib'
 
 function Picker() {
   const [day] = useDay()
@@ -82,6 +83,10 @@ function Engine({ id }: { id: string }) {
         <h1>{t('ed.title', { id: d.serial })}</h1>
         <p>{t('ed.lead', { where, fc: d.source.flight_class })}</p>
       </div>
+      <p className="screen-sum">
+        {engineSummary({ lo: num(d.days_left, 0), mid: num(d.days_mid, 0),
+          drivers: drivers(d.reasons.filter((r) => r.label_parts?.kind === 'sensor').map((r) => ({ name: featureName(r), shap: r.shap_flights }))) }, t)}
+      </p>
 
       <div className="panels detail">
         <div>

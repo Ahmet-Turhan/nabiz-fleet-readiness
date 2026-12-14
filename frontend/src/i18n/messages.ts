@@ -236,6 +236,12 @@ export const en = {
   'ax.interval': '80% interval',
   'ax.deviation': 'Deviation from healthy baseline',
   'ax.investment': 'Stock investment (relative units)',
+  // Ekran başı cümleler (Faz 6, A4/A5)
+  'sum.and': 'and',
+  'sum.ed_life': 'At the earliest, removal is due in {lo} days; most likely in {mid}.',
+  'sum.ed_drivers': 'Strongest signals shortening its life: {list}.',
+  'sum.ed_drivers_one': 'Strongest signal shortening its life: {list}.',
+  'sum.ed_no_drivers': 'No sensor signal is shortening its predicted life.',
 
   'pa.lead': 'Module kits at the central depot. Each used kit is reordered; kits for a predicted fault are ordered before removal.',
   'pa.col_kit': 'Module kit',
@@ -575,6 +581,10 @@ export const tr: Record<BaseKey, string> = {
   'ax.interval': '%80 aralık',
   'ax.deviation': 'Sağlıklı tabandan sapma',
   'ax.investment': 'Stok yatırımı (göreli birim)',
+  'sum.and': 've',
+  'sum.ed_life': 'Söküm en erken {lo} gün içinde gerekiyor; büyük ihtimalle {mid} gün içinde.',
+  'sum.ed_drivers': 'Ömrü en çok kısaltan sinyaller: {list}.',
+  'sum.ed_no_drivers': 'Tahmini ömrü kısaltan bir sensör sinyali yok.',
 
   'pa.lead': 'Merkez depodaki modül kitleri. Kullanılan her kit yeniden sipariş edilir; tahmin edilen arızanın kitleri sökümden önce sipariş edilir.',
   'pa.col_kit': 'Modül kiti',
