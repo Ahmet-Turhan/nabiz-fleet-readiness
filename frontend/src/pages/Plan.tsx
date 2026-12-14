@@ -5,6 +5,7 @@ import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term, type GlossKey } f
 import { translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { baseName, modeLabel, num, pct, signed, useDay } from '../lib'
+import { planSummary } from '../summary'
 
 interface Block { start: number; len: number; item?: PlanItem }
 
@@ -118,6 +119,15 @@ export default function PlanPage() {
         <h1>{t('nav.plan')}</h1>
         <p>{t('pl.lead')}</p>
       </div>
+      {p && (() => {
+        // en yüklü üs (7 gün) ve 7 gün içindeki sökümler
+        const [bb, bl] = Object.entries(p.capacity_load).sort((a, b) => b[1].load_7d - a[1].load_7d)[0] ?? []
+        return <p className="screen-sum">{planSummary({
+          total: p.removals.length, week: p.removals.filter((r) => r.planned_day <= p.day + 7).length,
+          partsRisk: p.removals.filter((r) => r.parts_risk_kits.length > 0).length,
+          busiest: bb && bl ? { base: baseName(bb), load: pct(bl.load_7d) } : undefined,
+        }, t)}</p>
+      })()}
 
       <div className="toolbar">
         <div className="segmented" role="group" aria-label={t('pl.policy')}>

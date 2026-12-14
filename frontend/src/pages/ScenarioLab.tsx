@@ -52,6 +52,14 @@ function Result({ r }: { r: ScenarioRun }) {
   const change = r.recommended_minus_baseline.readiness_mean * 100
   return (
     <div className="result">
+      <p className="verdict screen-sum">
+        {rich('sc.verdict', {
+          dir: t(change < 0 ? 'sc.falls' : 'sc.rises'),
+          n: <span className="measured">{num(Math.abs(change), 1)}</span>,
+          pct: <span className="measured">{pct(so.readiness_mean.mean, 1)}</span>,
+        })}{' '}
+        {dr && rich(sig ? 'sc.sig' : 'sc.nosig', { d: <span className="measured">{signed(dr.mean * 100, 1)} ± {num((dr.ci95 ?? 0) * 100, 1)}</span> })}
+      </p>
       <p className="panel-title">{t('sc.dist', { n: r.result.replications })}<InfoTip k="gl.read_dist" /></p>
       <div className="dist">
         <div className="dist-axis"><span /><div>
@@ -63,14 +71,6 @@ function Result({ r }: { r: ScenarioRun }) {
         <DistRow label={t('sc.scen_opt')} s={so.readiness_mean} lo={lo} goal={0.8} />
         <DistRow label={t('sc.scen_rule')} s={sr.readiness_mean} lo={lo} goal={0.8} rule />
       </div>
-      <p className="verdict">
-        {rich('sc.verdict', {
-          dir: t(change < 0 ? 'sc.falls' : 'sc.rises'),
-          n: <span className="measured">{num(Math.abs(change), 1)}</span>,
-          pct: <span className="measured">{pct(so.readiness_mean.mean, 1)}</span>,
-        })}{' '}
-        {dr && rich(sig ? 'sc.sig' : 'sc.nosig', { d: <span className="measured">{signed(dr.mean * 100, 1)} ± {num((dr.ci95 ?? 0) * 100, 1)}</span> })}
-      </p>
       <div className="table-wrap">
         <table className="data">
           <thead><tr><th>{t('common.indicator')}</th><th className="r">{t('sc.col_normal')}</th><th className="r">{t('sc.col_scenario')}</th><th className="r">{t('sc.col_change')}</th><th className="r"><Term k="gl.ci95">{t('sc.col_diff')}</Term></th></tr></thead>

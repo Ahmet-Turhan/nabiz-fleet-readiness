@@ -4,6 +4,7 @@ import { Sparkline } from '../components/XYChart'
 import { DayLink, ErrorBox, InfoTip, Skeleton, Term } from '../ui'
 import { translate, useLang } from '../i18n/lang'
 import { baseName, num, useDay } from '../lib'
+import { partsSummary } from '../summary'
 
 function kitStatus(k: Kit) {
   if (k.on_hand === 0 && k.waiting_overhauls > 0) return <span className="chip chip--parts">{translate('pa.short', { n: k.waiting_overhauls })}</span>
@@ -27,6 +28,10 @@ export default function Parts() {
       {!p && !error && <Skeleton rows={6} />}
       {p && (
         <>
+          <p className="screen-sum">{partsSummary({
+            emptyKits: p.kits.filter((k) => k.on_hand === 0).length, kitTypes: p.kits.length,
+            partsRisk: p.parts_risk_engines.length, inDepot: p.in_overhaul.length,
+          }, t)}</p>
           <div className="table-wrap">
             <table className="data">
               <thead><tr>

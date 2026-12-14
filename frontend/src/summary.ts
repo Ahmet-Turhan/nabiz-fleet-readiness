@@ -28,3 +28,21 @@ export function engineSummary(e: { lo: string; mid: string; drivers: string[] },
     : t('sum.ed_no_drivers')
   return `${life} ${why}`
 }
+
+/** Plan ekranı: 30 günde kaç söküm, kaçı 7 gün içinde, kaçında parça riski, en yüklü üs. */
+export function planSummary(p: { total: number; week: number; partsRisk: number; busiest?: { base: string; load: string } }, t: T) {
+  if (p.total === 0) return t('sum.pl_none')
+  const parts = [t('sum.pl_count', { n: p.total, week: p.week })]
+  parts.push(p.partsRisk ? t('sum.pl_parts', { n: p.partsRisk }) : t('sum.pl_parts_ok'))
+  if (p.busiest) parts.push(t('sum.pl_bays', { base: p.busiest.base, pct: p.busiest.load }))
+  return parts.join(' ')
+}
+
+/** Parça ekranı: stoksuz kit türü, parça riskli motor, depodaki motor. */
+export function partsSummary(p: { emptyKits: number; kitTypes: number; partsRisk: number; inDepot: number }, t: T) {
+  return [
+    p.emptyKits ? t('sum.pa_stock', { n: p.emptyKits, total: p.kitTypes }) : t('sum.pa_stock_ok'),
+    p.partsRisk ? t('sum.pa_risk', { n: p.partsRisk }) : t('sum.pa_risk_ok'),
+    t('sum.pa_depot', { n: p.inDepot }),
+  ].join(' ')
+}
