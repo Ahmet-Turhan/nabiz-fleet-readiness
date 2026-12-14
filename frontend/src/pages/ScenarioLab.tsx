@@ -2,12 +2,14 @@
 import { useState } from 'react'
 import { ApiError, postScenario, useApi, type Param, type ScenarioRun, type Stat, type StockRow } from '../api'
 import XYChart from '../components/XYChart'
-import { ErrorBox, Skeleton } from '../ui'
+import { ErrorBox, Skeleton, Term, type GlossKey } from '../ui'
 import { rich, translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { errorText, num, paramLabel, pct, signed } from '../lib'
 
 const MAIN = ['tempo_factor', 'lead_time_factor', 'kit_service_level']
+// parametre etiketinde sözlük açıklaması olanlar (anahtarın son parçasına göre)
+const PARAM_TERM: Record<string, GlossKey> = { lead_time_factor: 'gl.lead_time', kit_service_level: 'gl.service_level', required_ready_fraction: 'gl.demand', engine_change_bays: 'gl.bay' }
 
 function fmtParam(p: Param, v: number) {
   if (p.key === 'kit_service_level' || p.key.endsWith('required_ready_fraction')) return pct(v)
@@ -31,11 +33,11 @@ function DistRow({ label, s, lo, goal }: { label: string; s: Stat; lo: number; g
   )
 }
 
-const ROWS: { key: string; label: Key; fmt: (v: number) => string; d: (v: number) => string; up: boolean }[] = [
-  { key: 'readiness_mean', label: 'sc.k_readiness', fmt: (v) => pct(v, 1), d: (v) => translate('unit.pts', { n: signed(v * 100, 1) }), up: true },
-  { key: 'shortfall_days', label: 'sc.k_shortfall', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
-  { key: 'unscheduled_removals', label: 'sc.k_unscheduled', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
-  { key: 'kit_wait_mean', label: 'kpi.kit_wait', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
+const ROWS: { key: string; label: Key; gl?: GlossKey; fmt: (v: number) => string; d: (v: number) => string; up: boolean }[] = [
+  { key: 'readiness_mean', label: 'sc.k_readiness', gl: 'gl.mc', fmt: (v) => pct(v, 1), d: (v) => translate('unit.pts', { n: signed(v * 100, 1) }), up: true },
+  { key: 'shortfall_days', label: 'sc.k_shortfall', gl: 'gl.demand', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
+  { key: 'unscheduled_removals', label: 'sc.k_unscheduled', gl: 'gl.unscheduled', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
+  { key: 'kit_wait_mean', label: 'kpi.kit_wait', gl: 'gl.kit_wait', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
   { key: 'total_cost', label: 'sc.k_cost', fmt: (v) => num(v, 0), d: (v) => signed(v, 1), up: false },
 ]
 
@@ -71,13 +73,13 @@ function Result({ r }: { r: ScenarioRun }) {
       </p>
       <div className="table-wrap">
         <table className="data">
-          <thead><tr><th>{t('common.indicator')}</th><th className="r">{t('sc.col_normal')}</th><th className="r">{t('sc.col_scenario')}</th><th className="r">{t('sc.col_change')}</th><th className="r">{t('sc.col_diff')}</th></tr></thead>
+          <thead><tr><th>{t('common.indicator')}</th><th className="r">{t('sc.col_normal')}</th><th className="r">{t('sc.col_scenario')}</th><th className="r">{t('sc.col_change')}</th><th className="r"><Term k="gl.ci95">{t('sc.col_diff')}</Term></th></tr></thead>
           <tbody>
             {ROWS.map((k) => {
               const x = diff[k.key]
               return (
                 <tr key={k.key}>
-                  <td>{t(k.label)}</td>
+                  <td>{k.gl ? <Term k={k.gl}>{t(k.label)}</Term> : t(k.label)}</td>
                   <td className="measured">{k.fmt(bo[k.key].mean)}</td>
                   <td className="measured">{k.fmt(so[k.key].mean)}</td>
                   <td className="measured">{k.d(r.recommended_minus_baseline[k.key])}</td>
@@ -127,7 +129,7 @@ function StockInvestment() {
           </div>
           <div className="span2 table-wrap flat">
             <table className="data">
-              <thead><tr><th>{t('si.col_level')}</th><th className="r">{t('si.col_investment')}</th><th className="r">{t('si.col_ready_opt')}</th>
+              <thead><tr><th><Term k="gl.service_level">{t('si.col_level')}</Term></th><th className="r"><Term k="gl.stock_investment">{t('si.col_investment')}</Term></th><th className="r">{t('si.col_ready_opt')}</th>
                 <th className="r">{t('si.col_ready_rule')}</th><th className="r">{t('si.col_wait_opt')}</th><th className="r">{t('si.col_wait_rule')}</th></tr></thead>
               <tbody>
                 {opt.map((o, i) => (
@@ -178,7 +180,7 @@ export default function ScenarioLab() {
 
   const field = (p: Param, range: boolean) => (
     <div className="field" key={p.key}>
-      <label htmlFor={p.key}>{paramLabel(p.key, p.label)}</label>
+      <label htmlFor={p.key}>{PARAM_TERM[p.key.split('.').pop() ?? ''] ? <Term k={PARAM_TERM[p.key.split('.').pop() ?? '']}>{paramLabel(p.key, p.label)}</Term> : paramLabel(p.key, p.label)}</label>
       {range
         ? <input id={p.key} type="range" min={p.min} max={p.max} step={p.step} value={val(p)} onChange={(e) => set(p.key, Number(e.target.value))} />
         : <input id={p.key} type="number" min={p.min} max={p.max} step={p.step} value={val(p)} onChange={(e) => set(p.key, Number(e.target.value))} />}

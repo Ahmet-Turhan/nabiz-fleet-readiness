@@ -1,7 +1,7 @@
 // Ekran 4: merkez depodaki modül kitleri, yoldaki siparişler, overhaul'daki motorlar, parça riski
 import { useApi, type Kit, type Parts as PartsData } from '../api'
 import { Sparkline } from '../components/XYChart'
-import { DayLink, ErrorBox, Skeleton } from '../ui'
+import { DayLink, ErrorBox, Skeleton, Term } from '../ui'
 import { translate, useLang } from '../i18n/lang'
 import { baseName, num, useDay } from '../lib'
 
@@ -30,8 +30,8 @@ export default function Parts() {
           <div className="table-wrap">
             <table className="data">
               <thead><tr>
-                <th>{t('pa.col_kit')}</th><th className="r">{t('pa.col_on_hand')}</th><th className="r">{t('pa.col_on_order')}</th><th className="r">{t('pa.col_base_stock')}</th>
-                <th className="r">{t('pa.col_lead')}</th><th>{t('pa.col_history', { day: p.day })}</th><th>{t('common.status')}</th>
+                <th>{t('pa.col_kit')}</th><th className="r">{t('pa.col_on_hand')}</th><th className="r">{t('pa.col_on_order')}</th><th className="r"><Term k="gl.base_stock">{t('pa.col_base_stock')}</Term></th>
+                <th className="r"><Term k="gl.lead_time">{t('pa.col_lead')}</Term></th><th>{t('pa.col_history', { day: p.day })}</th><th>{t('common.status')}</th>
               </tr></thead>
               <tbody>
                 {p.kits.map((k) => (

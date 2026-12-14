@@ -1,7 +1,7 @@
 // Ekran 3: 30 günlük söküm planı (hangar x gün), iki politikanın aynı durumdaki planı ve yıllık karşılaştırma
 import { useState } from 'react'
 import { useApi, type Plan, type PlanCompare, type PlanItem } from '../api'
-import { DayLink, ErrorBox, RiskChip, Skeleton } from '../ui'
+import { DayLink, ErrorBox, RiskChip, Skeleton, Term, type GlossKey } from '../ui'
 import { translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { baseName, modeLabel, num, pct, signed, useDay } from '../lib'
@@ -65,11 +65,11 @@ function Gantt({ plan }: { plan: Plan }) {
   )
 }
 
-const KPIS: { key: string; label: Key; fmt: (v: number) => string; diff: (v: number) => string; higherBetter: boolean }[] = [
-  { key: 'readiness_mean', label: 'kpi.readiness', fmt: (v) => pct(v, 1), diff: (v) => translate('unit.pts', { n: signed(v * 100, 2) }), higherBetter: true },
-  { key: 'unscheduled_removals', label: 'kpi.unscheduled_year', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
-  { key: 'wasted_life_mean', label: 'kpi.wasted', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
-  { key: 'kit_wait_mean', label: 'kpi.kit_wait', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
+const KPIS: { key: string; label: Key; gl?: GlossKey; fmt: (v: number) => string; diff: (v: number) => string; higherBetter: boolean }[] = [
+  { key: 'readiness_mean', label: 'kpi.readiness', gl: 'gl.mc', fmt: (v) => pct(v, 1), diff: (v) => translate('unit.pts', { n: signed(v * 100, 2) }), higherBetter: true },
+  { key: 'unscheduled_removals', label: 'kpi.unscheduled_year', gl: 'gl.unscheduled', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
+  { key: 'wasted_life_mean', label: 'kpi.wasted', gl: 'gl.wasted', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
+  { key: 'kit_wait_mean', label: 'kpi.kit_wait', gl: 'gl.kit_wait', fmt: (v) => num(v, 1), diff: (v) => signed(v, 1), higherBetter: false },
   { key: 'total_cost', label: 'kpi.cost', fmt: (v) => num(v, 0), diff: (v) => signed(v, 1), higherBetter: false },
 ]
 
@@ -81,7 +81,7 @@ function Compare({ c }: { c: PlanCompare }) {
     <div className="table-wrap">
       <table className="data">
         <caption className="table-caption">{t('pl.caption', { n: c.result.replications })}</caption>
-        <thead><tr><th>{t('common.indicator')}</th><th className="r">{t('common.optimized')}</th><th className="r">{t('common.rule')}</th><th className="r">{t('pl.col_diff')}</th><th>{t('pl.col_verdict')}</th></tr></thead>
+        <thead><tr><th>{t('common.indicator')}</th><th className="r"><Term k="gl.optimized">{t('common.optimized')}</Term></th><th className="r"><Term k="gl.rule">{t('common.rule')}</Term></th><th className="r"><Term k="gl.ci95">{t('pl.col_diff')}</Term></th><th>{t('pl.col_verdict')}</th></tr></thead>
         <tbody>
           {KPIS.map((k) => {
             const x = d[k.key]
@@ -89,7 +89,7 @@ function Compare({ c }: { c: PlanCompare }) {
             const better = sig && (k.higherBetter ? x.mean > 0 : x.mean < 0)
             return (
               <tr key={k.key}>
-                <td>{t(k.label)}</td>
+                <td>{k.gl ? <Term k={k.gl}>{t(k.label)}</Term> : t(k.label)}</td>
                 <td className="measured">{k.fmt(opt[k.key].mean)}</td>
                 <td className="measured">{k.fmt(rule[k.key].mean)}</td>
                 <td className="measured">{x ? `${k.diff(x.mean)} ± ${k.diff(x.ci95 ?? 0).slice(1)}` : ''}</td>
@@ -126,7 +126,7 @@ export default function PlanPage() {
         </div>
         {p && (
           <p className="toolbar-note">
-            {t('pl.bay_load')}{' '}
+            <Term k="gl.bay">{t('pl.bay_load')}</Term>{' '}
             {Object.entries(p.capacity_load).map(([b, l], i) => (
               <span key={b}>{i > 0 && ', '}{baseName(b)} <span className="measured">{pct(l.load_7d)}</span></span>
             ))}
@@ -146,7 +146,7 @@ export default function PlanPage() {
           ) : (
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>{t('common.engine')}</th><th>{t('pl.col_aircraft')}</th><th className="r">{t('pl.col_day')}</th><th className="r">{t('pl.col_left')}</th><th>{t('common.risk')}</th><th>{t('pl.col_fault')}</th><th>{t('pl.col_other')}</th></tr></thead>
+                <thead><tr><th>{t('common.engine')}</th><th>{t('pl.col_aircraft')}</th><th className="r">{t('pl.col_day')}</th><th className="r"><Term k="gl.bound">{t('pl.col_left')}</Term></th><th>{t('common.risk')}</th><th>{t('pl.col_fault')}</th><th>{t('pl.col_other')}</th></tr></thead>
                 <tbody>
                   {p.removals.map((r) => (
                     <tr key={r.serial} className={r.parts_risk_kits.length ? 'risk' : ''}>

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useApi, type EngineDetail as Detail, type EngineList } from '../api'
 import XYChart from '../components/XYChart'
-import { DayLink, ErrorBox, RiskChip, Skeleton } from '../ui'
+import { DayLink, ErrorBox, RiskChip, Skeleton, Term } from '../ui'
 import { rich, useLang } from '../i18n/lang'
 import { baseFull, baseName, diagnosisText, featureLabel, modeLabel, num, positionName, signed, statusLabel, trendLabel, useDay } from '../lib'
 
@@ -89,11 +89,11 @@ function Engine({ id }: { id: string }) {
           <p className="big-reading">{t('ed.big', { lo: num(d.days_left, 0), hi: num(d.days_high, 0) })} <em>{t('unit.days')}</em></p>
           <p className="measured cool">{t('ed.flights', { lo: num(d.rul_low, 0), hi: num(d.rul_high, 0), mid: num(d.rul_mid, 0) })}</p>
           <dl className="kv">
-            <dt>{t('ed.risk_class')}</dt><dd>{d.risk ? <RiskChip risk={d.risk} /> : t('ed.not_installed')}</dd>
+            <dt><Term k="gl.risk">{t('ed.risk_class')}</Term></dt><dd>{d.risk ? <RiskChip risk={d.risk} /> : t('ed.not_installed')}</dd>
             <dt>{t('common.status')}</dt><dd>{statusLabel(d.status)}</dd>
             <dt>{t('ed.planned')}</dt><dd className="measured">{plan == null ? t('ed.not_planned') : plan <= 0 ? t('ed.today') : t('ed.in_days', { n: plan, day: d.planned_removal_day ?? '' })}</dd>
             <dt>{t('ed.flown')}</dt><dd className="measured">{d.flights_flown}</dd>
-            <dt>{t('ed.interval')}</dt><dd>{t('ed.interval_text')}</dd>
+            <dt><Term k="gl.interval">{t('ed.interval')}</Term></dt><dd>{t('ed.interval_text')}</dd>
             <dt>{t('ed.source')}</dt><dd>{t('ed.source_text', { subset: d.source.subset, unit: d.source.unit })}</dd>
           </dl>
         </div>

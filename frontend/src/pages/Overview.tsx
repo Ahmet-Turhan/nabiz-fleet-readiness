@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { useApi, type EngineList, type EngineRow, type FleetSummary } from '../api'
 import XYChart from '../components/XYChart'
-import { DayLink, ErrorBox, RiskChip, Skeleton } from '../ui'
+import { DayLink, ErrorBox, RiskChip, Skeleton, Term } from '../ui'
 import { rich, useLang } from '../i18n/lang'
 import { baseName, diagnosisText, featureLabel, featureName, pct, positionName, statusLabel, useDay } from '../lib'
 
@@ -19,7 +19,7 @@ function BaseReading({ title, ready, assigned, readiness, required, below }: {
     <div>
       <p className="panel-title">{title}</p>
       <p className={`reading${below ? ' reading--below' : ''}`}>{lang === 'tr' ? <><small>%</small>{v}</> : <>{v}<small> %</small></>}</p>
-      <div className="base-meta"><span>{t(below ? 'ov.below' : 'ov.ready')}</span><span className="measured">{ready} / {assigned}</span></div>
+      <div className="base-meta"><span>{below ? <Term k="gl.demand">{t('ov.below')}</Term> : <Term k="gl.mc">{t('ov.ready')}</Term>}</span><span className="measured">{ready} / {assigned}</span></div>
       <div className={`target${below ? ' target--below' : ''}`} style={{ '--v': readiness * 100, '--t': required * 100 } as React.CSSProperties}>
         <i /><b />
       </div>
@@ -142,10 +142,10 @@ export default function Overview() {
       )}
 
       <div className="legend">
-        <span><i className="lg lg--band" />{t('ov.lg_band')}</span>
-        <span><i className="lg lg--low" />{t('ov.lg_low')}</span>
+        <span><i className="lg lg--band" /><Term k="gl.interval">{t('ov.lg_band')}</Term></span>
+        <span><i className="lg lg--low" /><Term k="gl.bound">{t('ov.lg_low')}</Term></span>
         <span><i className="lg lg--plan" />{t('ov.lg_plan')}</span>
-        <span><i className="lg lg--crit" />{t('ov.lg_crit')}</span>
+        <span><i className="lg lg--crit" /><Term k="gl.risk">{t('ov.lg_crit')}</Term></span>
         <span><i className="lg lg--warn" />{t('ov.lg_warn')}</span>
       </div>
     </section>
