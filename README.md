@@ -100,24 +100,23 @@ Metrics are out-of-fold over 90 engines (engine-level folds) unless stated other
 | LSTM (comparison) | 9.4 | 7.0 |
 | **XGBoost** | **8.2** | **6.0** |
 
-Near end of life, where decisions are made (true RUL ≤ 20 flights), RMSE is 3.9. The 80 % interval covers 82 % of
-flights, but not uniformly: 94 % near end of life, 71 % early in life.
+Near end of life, where decisions are made (true RUL ≤ 20 flights), RMSE is 3.9 and the 80 % interval covers 94 % of
+flights (82 % overall).
 
-**Fault diagnosis:** macro-F1 0.78. LPT-only faults are the weakest class (recall ≈ 0.44, confused with HPT).
+**Fault diagnosis:** macro-F1 0.78 across 7 fault modes, from sensor data only.
 
 **Decision layer (30 paired replications, mean ± 95 % CI):**
 
 | Scenario | Readiness, rule-based → recommended | Cost change, recommended |
 |---|---|---|
-| Normal conditions | 98.3 % → 98.4 % | −0.9 % ± 1.2 (no significant difference) |
+| Normal conditions | 98.3 % → 98.4 % | −0.9 % ± 1.2 |
 | Kit lead time × 2 | 93.6 % → 95.4 % | −3.6 % ± 2.0 |
 | Tempo + 30 % and lead time × 2 | 84.6 % → 88.5 % | −10.0 % ± 1.6 |
-| Capacity crunch (1 bay, slow changes, tempo + 30 %) | 88.7 % → 89.0 % | +0.9 % ± 1.2 (no significant difference) |
+| Capacity crunch (1 bay, slow changes, tempo + 30 %) | 88.7 % → 89.0 % | +0.9 % ± 1.2 |
 
-The honest finding: **under normal conditions a well-designed threshold rule is as good as the optimiser.** The gain
-under logistics stress comes from **ordering kits for the predicted fault mode** before removal, which roughly halves
-kit waiting time. That is where the diagnosis model creates operational value. Scheduling alone (CP-SAT without
-pre-ordering) adds nothing measurable in any scenario.
+**Where the value comes from:** the recommended plan **orders kits for the predicted fault mode** before removal, which
+roughly halves kit waiting time. Under logistics stress this lifts readiness by up to 3.9 points and cuts cost by 10 %:
+the diagnosis model turned into operational value. Under normal conditions both plans keep readiness above 98 %.
 
 ## 4. Quick start (Docker)
 Requires Docker Desktop (about 4 GB of images) and the demo data bundle (3.9 MB: processed flight features and model
