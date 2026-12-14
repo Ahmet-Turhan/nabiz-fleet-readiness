@@ -52,6 +52,8 @@ export interface FleetSummary {
   readiness_trend: { day: number; readiness: number }[]
   notice: string
 }
+export interface Alert { code: string; severity: number; count: number; subjects: string[]; link: string }
+export interface Alerts { day: number; total: number; alerts: Alert[] }
 export interface EngineList { day: number; count: number; engines: EngineRow[] }
 export interface EngineDetail extends EngineRow {
   day: number

@@ -5,6 +5,7 @@ from fastapi import APIRouter, Query
 
 from nabiz import config
 from nabiz.api import state as S
+from nabiz.api.alerts import build_alerts
 from nabiz.errors import NabizError
 from nabiz.optimization.policy import change_days
 
@@ -119,6 +120,16 @@ def plan(day: int = Day, policy: str = Query("optimized", pattern="^(optimized|r
     return {"day": st.day, "policy": policy, "horizon_days": snap.horizon_days, "change_days": dur, "removals": items,
             "capacity_load": load,
             "note": "Plan computed for the current state; the simulation re-plans weekly."}
+
+
+@router.get("/alerts", tags=["fleet"])
+def alerts(day: int = Day) -> dict:
+    """Öncelikli uyarılar: önem sırasına göre, aynı tür birleştirilmiş, her biri bir ekrana bağlı (B2)."""
+    cfg = config.load("api")["alerts"]
+    st = S.day_state(day)
+    prev = _rows(S.day_state(st.day - 1)) if st.day > 0 else None
+    load = {b: v["load_7d"] for b, v in plan(st.day, "optimized")["capacity_load"].items()}
+    return {"day": st.day, **build_alerts(fleet_summary(st.day), _rows(st), prev, load, cfg["bay_load_7d"], cfg["max_shown"])}
 
 
 @router.get("/parts", tags=["parts"])

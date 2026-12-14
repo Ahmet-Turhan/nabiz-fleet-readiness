@@ -88,3 +88,12 @@ test('MC rate terminology is consistent in both languages', () => {
   const staleTr = Object.entries(TR).filter(([k, v]) => !allowed.has(k) && /hazırlık\b/i.test(v))
   assert.deepEqual(staleTr.map(([k]) => k), [], 'old "hazırlık" wording in tr')
 })
+
+// Öncelikli uyarılar (B2): API'nin ürettiği her uyarı kodunun iki dilde metni var
+test('every alert code has a text in both languages', () => {
+  const py = readFileSync(join(SRC, '../../src/nabiz/api/alerts.py'), 'utf8')
+  const block = /^SEVERITY = \{([\s\S]*?)\}/m.exec(py)?.[1] ?? ''
+  const codes = [...block.matchAll(/"([\w.]+)": \d/g)].map((m) => m[1])
+  assert.ok(codes.length >= 7, 'could not read alerts.py')
+  for (const c of codes) assert.ok(`alert.${c}` in EN && `alert.${c}` in TR, `alert.${c} missing`)
+})

@@ -162,3 +162,15 @@ def test_errors_are_coded_for_translation():
         assert isinstance(body["detail"], str) and body["detail"]
         if params is not None:
             assert body["params"] == params
+
+
+def test_alerts_are_capped_sorted_and_link_to_screens():
+    import tomllib
+    cap = tomllib.loads(Path(__file__).resolve().parents[1].joinpath("config/api.toml").read_text())["alerts"]["max_shown"]
+    for day in (0, 77, 200):
+        r = C.get(f"/alerts?day={day}").json()
+        assert len(r["alerts"]) <= cap and r["total"] >= len(r["alerts"])
+        sev = [a["severity"] for a in r["alerts"]]
+        assert sev == sorted(sev)
+        for a in r["alerts"]:
+            assert a["link"] in ("/", "/plan", "/parts") or a["link"].startswith("/engines/ESN-")

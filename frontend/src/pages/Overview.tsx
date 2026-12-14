@@ -1,9 +1,9 @@
 // Ekran 1: filo özeti + hazırlık pisti (her motorun temkinli kalan ömür aralığı tek gün ekseninde)
 import { useState } from 'react'
-import { useApi, type EngineList, type EngineRow, type FleetSummary } from '../api'
+import { useApi, type Alert, type Alerts, type EngineList, type EngineRow, type FleetSummary } from '../api'
 import XYChart from '../components/XYChart'
 import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
-import { rich, useLang } from '../i18n/lang'
+import { maybe, rich, useLang } from '../i18n/lang'
 import { baseName, diagnosisText, featureLabel, featureName, pct, positionName, statusLabel, useDay } from '../lib'
 
 const AXIS = 60
@@ -62,6 +62,40 @@ function RunwayRow({ e, day }: { e: EngineRow; day: number }) {
   )
 }
 
+// Uyarı metnindeki liste: en fazla 3 özne, fazlası "ve N tane daha"; üs kodları ada çevrilir
+function subjectList(a: Alert, t: ReturnType<typeof useLang>['t']) {
+  const names = a.subjects.map((x) => (x.startsWith('ESN-') ? x : baseName(x)))
+  const head = names.slice(0, 3).join(', ')
+  return names.length > 3 ? t('alert.more', { list: head, n: names.length - 3 }) : head
+}
+
+/** Öncelikli uyarılar: önem sırasıyla, her biri bir ekrana bağlı. Ana ekranın kendisine giden bağlantı gösterilmez. */
+function AlertBox({ day }: { day: number }) {
+  const { t } = useLang()
+  const { data } = useApi<Alerts>(`/alerts?day=${day}`)
+  if (!data) return null
+  const go = (link: string) => link.startsWith('/engines/') ? 'alert.go.engine' : link === '/plan' ? 'alert.go.plan' : link === '/parts' ? 'alert.go.parts' : null
+  return (
+    <section className="alerts" aria-label={t('alert.title')}>
+      <h2 className="panel-title">{t('alert.title')}</h2>
+      {data.alerts.length === 0 ? <p className="alerts-none">{t('alert.none')}</p> : (
+        <ul>
+          {data.alerts.map((a) => {
+            const action = go(a.link)
+            return (
+              <li key={a.code} className={`alert alert--s${a.severity}`}>
+                <span>{maybe(`alert.${a.code}`, a.code, { n: a.count, list: subjectList(a, t) })}</span>
+                {action && <DayLink className="alert-go" to={a.link}>{t(action)}</DayLink>}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {data.total > data.alerts.length && <p className="footnote">{t('alert.hidden', { n: data.total - data.alerts.length })}</p>}
+    </section>
+  )
+}
+
 export default function Overview() {
   const [day] = useDay()
   const { t } = useLang()
@@ -80,6 +114,8 @@ export default function Overview() {
         <h1>{t('nav.overview')}</h1>
         <p>{t('ov.lead')}</p>
       </div>
+
+      <AlertBox day={day} />
 
       {summary.error && <ErrorBox error={summary.error} />}
       {!s && !summary.error && <Skeleton rows={2} />}
