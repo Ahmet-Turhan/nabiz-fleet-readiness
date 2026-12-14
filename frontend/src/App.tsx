@@ -1,6 +1,9 @@
-// Uygulama iskeleti: üst çubuk (5 ekran + simülasyon günü + dil seçimi) ve yönlendirme
+// Uygulama iskeleti: üst çubuk (5 ekran + salt okunur simülasyon günü + dil seçimi) ve yönlendirme.
+// Zamanı ilerleten düğmeler yalnızca demo modunda görünür (D-065).
+import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LANGS, useLang } from './i18n/lang'
+import { DEMO_STORE, initialDemo } from './demo'
 import { HORIZON, useDay } from './lib'
 import EngineDetail from './pages/EngineDetail'
 import Overview from './pages/Overview'
@@ -16,15 +19,29 @@ const NAV = [
   { to: '/scenarios', key: 'nav.scenarios' },
 ] as const
 
-function TimeControl() {
+function useDemo(): [boolean, (v: boolean) => void] {
+  const [demo, setDemo] = useState(() => {
+    let stored: string | null = null
+    try { stored = localStorage.getItem(DEMO_STORE) } catch { /* gizli sekme */ }
+    return initialDemo(window.location.search, stored)
+  })
+  useEffect(() => {
+    try { localStorage.setItem(DEMO_STORE, demo ? '1' : '0') } catch { /* gizli sekme: hatırlanmaz */ }
+  }, [demo])
+  return [demo, setDemo]
+}
+
+function TimeControl({ demo }: { demo: boolean }) {
   const [day, setDay] = useDay()
   const { t } = useLang()
   return (
     <div className="timectl" role="group" aria-label={t('time.group')}>
       <span className="simday" aria-live="polite"><span>{t('time.simday')}</span> <b>{day}</b></span>
+      {demo && <>
       <button className="btn" type="button" onClick={() => setDay(day + 1)} disabled={day >= HORIZON}>{t('time.day')}</button>
       <button className="btn" type="button" onClick={() => setDay(day + 7)} disabled={day >= HORIZON}>{t('time.week')}</button>
       <button className="btn" type="button" onClick={() => setDay(0)} disabled={day === 0}>{t('time.reset')}</button>
+      </>}
     </div>
   )
 }
@@ -43,6 +60,7 @@ function LangSwitch() {
 export default function App() {
   const { search } = useLocation()
   const { t } = useLang()
+  const [demo, setDemo] = useDemo()
   return (
     <>
       <header className="topbar">
@@ -54,7 +72,7 @@ export default function App() {
               <NavLink key={n.to} to={{ pathname: n.to, search }} end={n.to === '/'}>{t(n.key)}</NavLink>
             ))}
           </nav>
-          <TimeControl />
+          <TimeControl demo={demo} />
           <LangSwitch />
         </div>
       </header>
@@ -70,7 +88,13 @@ export default function App() {
         </Routes>
       </main>
       <footer className="foot">
-        <div className="wrap">{t('app.footer')}</div>
+        <div className="wrap foot-row">
+          <span>{t('app.footer')}</span>
+          <label className="inline-check demo-toggle" title={t('time.demo_hint')}>
+            <input type="checkbox" checked={demo} onChange={(e) => setDemo(e.target.checked)} />
+            {t('time.demo')}
+          </label>
+        </div>
       </footer>
     </>
   )

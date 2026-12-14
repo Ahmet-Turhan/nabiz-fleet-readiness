@@ -1,7 +1,8 @@
 # Demo video script (3 minutes)
 
 **Format:** Turkish voice-over with English subtitles. The "Narration" column below is the subtitle text; the
-Turkish voice-over is in [`demo_script_tr.md`](demo_script_tr.md) and says the same thing.
+Turkish voice-over is in [`demo_script_tr.md`](demo_script_tr.md) and says the same thing. Record with demo mode on
+(`?demo=1`), so the time control is visible.
 
 Follows the six v1 user scenarios in order. Narration is short on purpose: let the screen
 carry the content. Numbers below are what the screens show for the Docker setup on **simulation day 77**; check them

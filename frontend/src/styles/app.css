@@ -323,7 +323,7 @@ a:hover { color: var(--color-accent); }
 .gloss--icon .gloss-trigger { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; margin-left: var(--space-2xs); border: var(--rule-hair) solid var(--color-rule-2); border-radius: 50%; font-size: var(--text-xs); line-height: 1; color: var(--color-muted); vertical-align: 1px; transition: color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out); }
 .gloss--icon .gloss-trigger:hover, .gloss--icon .gloss-trigger[aria-expanded="true"] { color: var(--color-ink); border-color: var(--color-ink-2); }
 .gloss-trigger:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; transition: none; }
-.gloss-box { position: fixed; z-index: var(--z-tooltip); width: max-content; max-width: min(320px, calc(100vw - 16px)); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 400; line-height: 1.45; letter-spacing: 0; text-align: left; white-space: normal; text-transform: none; }
+.gloss-box { position: fixed; z-index: var(--z-tooltip); width: max-content; max-width: min(320px, calc(100% - 16px)); padding: var(--space-xs) var(--space-sm); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); color: var(--color-ink-2); font-size: var(--text-sm); font-weight: 400; line-height: 1.45; letter-spacing: 0; text-align: left; white-space: normal; text-transform: none; }
 @media (pointer: coarse) { .gloss--icon .gloss-trigger { width: 24px; height: 24px; } }
 
 /* Grafik standardı (Faz 6): eksen başlıkları, imleç çizgisi ve kesin değer ipucu */
@@ -345,3 +345,6 @@ a:hover { color: var(--color-accent); }
 .dist-row--rule .dist-range { background: transparent; border-style: dashed; border-color: var(--color-muted); }
 /* Ekran başı cümle özeti (Faz 6) */
 .screen-sum { margin: 0 0 var(--space-lg); max-width: 70ch; font-size: var(--text-lg); line-height: 1.45; color: var(--color-ink); }
+/* Demo modu anahtarı alt bilgide (Faz 6, A7) */
+.foot-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); }
+.demo-toggle { white-space: nowrap; }

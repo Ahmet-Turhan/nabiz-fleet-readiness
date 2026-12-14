@@ -97,7 +97,7 @@ export default function Overview() {
             xLabel={t('ax.day')} tipX={(v) => t('unit.day_n', { n: v })}
             hRules={[{ y: 0.8, label: t('common.demand', { pct: pct(0.8) }), className: 'rule rule--goal' }]}
             yDomain={[Math.min(0.6, ...s.readiness_trend.map((t) => t.readiness)), 1]}
-            yFormat={(v) => pct(v, 1)} xFormat={(v) => t('ov.tick', { n: v })} />
+            yFormat={(v) => pct(v)} xFormat={(v) => t('ov.tick', { n: v })} />
         </div>
       )}
 

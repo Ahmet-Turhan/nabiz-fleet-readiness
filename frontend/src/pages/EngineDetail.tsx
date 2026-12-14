@@ -84,7 +84,7 @@ function Engine({ id }: { id: string }) {
         <p>{t('ed.lead', { where, fc: d.source.flight_class })}</p>
       </div>
       <p className="screen-sum">
-        {engineSummary({ lo: num(d.days_left, 0), mid: num(d.days_mid, 0),
+        {engineSummary({ lo: num(d.days_left, 0), mid: num(d.days_mid, 0), status: d.status === 'installed' ? undefined : statusLabel(d.status),
           drivers: drivers(d.reasons.filter((r) => r.label_parts?.kind === 'sensor').map((r) => ({ name: featureName(r), shap: r.shap_flights }))) }, t)}
       </p>
 

@@ -39,8 +39,8 @@ subtitles.
 | Interfaces | Who uses it? | React operations UI (planner, mobile-friendly, English and Turkish), FastAPI, Power BI management report |
 
 **For the maintenance planner** (daily): risky engines with their reasons on one screen, a remaining-life interval
-per engine, the recommended removal plan by hangar bay, and kit stock. A time control (+1 day, +1 week, reset) moves
-the whole fleet through the simulated year. Engines carry fictional serial numbers (ESN-#####); the N-CMAPSS unit
+per engine, the recommended removal plan by hangar bay, and kit stock. The top bar shows the simulation day; in demo mode
+(footer switch, or `?demo=1`) a time control (+1 day, +1 week, reset) moves the whole fleet through the simulated year. Engines carry fictional serial numbers (ESN-#####); the N-CMAPSS unit
 behind each one is shown as its source on the engine screen. The UI switches between English and Turkish (TR | EN
 in the top bar), numbers included (94.3% / %94,3).
 

@@ -21,8 +21,9 @@ export function drivers(reasons: { name: string; shap: number }[], max = 2) {
 }
 
 /** Motor ekranı: "Söküm en erken X gün içinde gerekiyor; büyük ihtimalle Y. Ömrü en çok kısaltan sinyaller: a ve b." */
-export function engineSummary(e: { lo: string; mid: string; drivers: string[] }, t: T) {
-  const life = t('sum.ed_life', { lo: e.lo, mid: e.mid })
+// Takılı olmayan motorda (bakımda, arızalı, depoda) ömür cümlesi yerine durum söylenir: söküm zaten başlamıştır.
+export function engineSummary(e: { lo: string; mid: string; drivers: string[]; status?: string }, t: T) {
+  const life = e.status ? `${e.status}.` : t('sum.ed_life', { lo: e.lo, mid: e.mid })
   const why = e.drivers.length
     ? t('sum.ed_drivers', { list: joinList(e.drivers, t), n: e.drivers.length })
     : t('sum.ed_no_drivers')

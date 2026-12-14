@@ -47,3 +47,8 @@ test('parts summary covers stock, parts risk and depot', () => {
   assert.equal(partsSummary({ emptyKits: 2, kitTypes: 5, partsRisk: 3, inDepot: 4 }, TR),
     '5 kit türünden 2 tanesi stokta yok. Sökümü yaklaşan 3 motorda parça riski var. 4 motor depoda revizyonda.')
 })
+
+test('engine summary states the status instead of a removal date when the engine is not installed', () => {
+  assert.equal(engineSummary({ lo: '3', mid: '18', drivers: ['EGT'], status: 'In maintenance' }, EN),
+    'In maintenance. Strongest signal shortening its life: EGT.')
+})

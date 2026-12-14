@@ -56,8 +56,9 @@ function Hint({ k, trigger, className }: { k: GlossKey; trigger: ReactNode; clas
   const measure = () => {
     const r = root.current?.getBoundingClientRect()
     if (!r) return
-    const w = Math.min(320, window.innerWidth - 16)
-    setPos({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) })
+    const vw = document.documentElement.clientWidth
+    const w = Math.min(320, vw - 16)
+    setPos({ top: r.bottom + 6, left: Math.max(8, Math.min(r.left, vw - w - 8)) })
   }
 
   useEffect(() => {
