@@ -78,7 +78,7 @@ export interface Plan {
   capacity_load: Record<string, { capacity: number; daily_used: number[]; load_7d: number; load_30d: number }>
   note: string
 }
-export interface Stat { mean: number; p5: number; p95: number }
+export interface Stat { mean: number; p5: number; p10?: number; p95: number }
 export interface ScenarioResult {
   replications: number
   policies: Record<string, Record<string, Stat>>
@@ -99,6 +99,8 @@ export interface ScenarioRun {
   scenario_id: number; name: string; overrides: Record<string, number>
   result: ScenarioResult; baseline: ScenarioResult; recommended_minus_baseline: Record<string, number>
 }
+export interface SavedScenario { scenario_id: number; name: string; overrides: Record<string, number>; created_at: string; runs: number }
+export interface ScenarioCompare { scenarios: { scenario_id: number; name: string; overrides: Record<string, number>; result: ScenarioResult }[] }
 export interface StockRow {
   service_level: number; policy: string; stock_investment: number; stock: Record<string, number>
   readiness_mean: number; unscheduled_removals: number; kit_wait_mean: number; total_cost: number
@@ -147,6 +149,7 @@ interface Loaded<T> { key: string; data?: T; error?: ApiError }
 export function useApi<T>(path: string) {
   const [state, setState] = useState<Loaded<T>>({ key: '' })
   useEffect(() => {
+    if (!path) return            // boş yol: istek yok (koşullu veri)
     let live = true
     request<T>(path)
       .then((data) => live && setState({ key: path, data }))

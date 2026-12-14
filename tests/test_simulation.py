@@ -136,3 +136,30 @@ def test_unlimited_spares_means_no_supply_downtime():
     data = runner.load_data(unlimited_logistics(config.load("fleet")))
     r = runner.run_one(data, RuleBasedPolicy(), 101)
     assert r.summary["nmcs_days"] == 0 and r.summary["nmcm_days"] > 0
+
+
+def test_spare_engine_count_is_adjustable_and_bounded():
+    from nabiz.simulation import scenario
+    from nabiz.simulation.scenario import ScenarioError
+    base = runner.load_data()
+    cfg = scenario.apply({"bases.AIR.spare_engines": 2})
+    data = runner.load_data(cfg)
+    assert len(data.spares["AIR"]) == 2 and data.spares["AIR"] == base.spares["AIR"][:2]
+    assert len(data.spares["TRN"]) == len(base.spares["TRN"])              # diğer üsler değişmez
+    with pytest.raises(ScenarioError) as e:
+        scenario.apply({"bases.AIR.spare_engines": len(base.spares["AIR"]) + 1})
+    assert e.value.code == "scenario.spares_range"
+    with pytest.raises(ScenarioError):
+        scenario.apply({"bases.AIR.spare_engines": 2.5})
+    # Uçak eklenince yedek üst sınırı düşer
+    with pytest.raises(ScenarioError):
+        scenario.apply({"bases.TRN.aircraft": 11, "bases.TRN.spare_engines": len(base.spares["TRN"])})
+
+
+def test_fewer_spares_means_more_supply_downtime():
+    from nabiz.simulation import scenario
+    full = runner.run_one(runner.load_data(), RuleBasedPolicy(), 101).summary
+    few = runner.run_one(runner.load_data(scenario.apply({f"bases.{b}.spare_engines": 1 for b in ("TRN", "AIR", "PAT")})),
+                  RuleBasedPolicy(), 101).summary
+    assert few["nmcs_days"] > full["nmcs_days"]
+    assert few["readiness_mean"] < full["readiness_mean"]

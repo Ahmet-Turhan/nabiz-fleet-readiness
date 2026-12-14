@@ -367,3 +367,18 @@ a:hover { color: var(--color-accent); }
 .acc-value { margin: 0; font-size: var(--text-2xl); color: var(--color-ink); }
 .acc-label { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
 @media (max-width: 40rem) { .acc-cells { grid-template-columns: minmax(0, 1fr); } }
+
+/* Senaryo kıyası ve hedef stok noktası (Faz 6, B4) */
+.cmp-pick { border: 0; margin: 0 0 var(--space-md); padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-xs); }
+.cmp-pick legend { font-size: var(--text-sm); color: var(--color-ink-2); margin-bottom: var(--space-2xs); }
+.cmp-pick .hint { flex-basis: 100%; margin: 0; min-height: 1.2em; }
+.chip-check { display: inline-flex; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) var(--space-sm); border: 1px solid var(--color-rule-2); border-radius: var(--radius-pill); font-size: var(--text-sm); color: var(--color-ink-2); cursor: pointer; }
+.chip-check:has(input:checked) { border-color: var(--color-accent); color: var(--color-ink); }
+.chip-check:has(input:disabled) { opacity: 0.5; cursor: not-allowed; }
+.chip-check input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.cmp-table .cmp-changes td { text-align: right; font-size: var(--text-sm); color: var(--color-muted); vertical-align: top; }
+.xychart .pt--target circle { r: 7px; fill: none; stroke: var(--color-accent); stroke-width: 2; }
+.xychart .pt--target text { fill: var(--color-ink); }
+.data tr[aria-current="true"] td { background: var(--color-paper-2); }
+.row-tag { margin-left: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
+.xychart .rule--target { stroke: var(--color-accent); stroke-dasharray: 3 4; }

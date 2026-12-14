@@ -2,6 +2,8 @@
 
 Değişiklik anahtarları:
   - Noktalı yol: "bases.TRN.sorties_per_week", "modules.HPT.lead_time_days", "maintenance.depot_overhaul_days", "costs.unscheduled_removal"
+  - "bases.<ID>.spare_engines": üsteki yedek motor sayısı (varsayılan: takılı olmayan bütün havuz motorları;
+    havuzdan fazlası olamaz, çünkü her motor N-CMAPSS'teki gerçek bir motora karşılık gelir)
   - Kısayollar: "tempo_factor" (tüm üslerin uçuş temposu), "lead_time_factor" (tüm kitlerin teslim süresi),
     "kit_service_level" (tüm kit stoklarını baz-stok formülüyle yeniden hesaplar)
 Sadece config/fleet.toml [scenario].adjustable listesindeki parametreler değiştirilebilir (D-020).
@@ -17,6 +19,8 @@ from nabiz.errors import NabizError
 from nabiz.fleet.generate import validate_capacity
 
 SHORTCUTS = {"tempo_factor", "lead_time_factor", "kit_service_level"}
+# Config'te bulunmayan, senaryoda verilebilen üs alanları
+OPTIONAL_BASE_KEYS = {"spare_engines"}
 
 
 class ScenarioError(NabizError):
@@ -75,10 +79,15 @@ def _set(cfg: dict, path: str, value: float) -> None:
                 raise ScenarioError("scenario.unknown_param", param=path)
             node = node[p]
         key = parts[-1]
-    if key not in node:
+    if key not in node and not (parts[0] == "bases" and key in OPTIONAL_BASE_KEYS):
         raise ScenarioError("scenario.unknown_param", param=path)
     if value < 0:
         raise ScenarioError("scenario.negative", param=path)
+    if key in OPTIONAL_BASE_KEYS:
+        if not float(value).is_integer():
+            raise ScenarioError("scenario.not_integer", param=path)
+        node[key] = int(value)
+        return
     node[key] = type(node[key])(value) if isinstance(node[key], int) and float(value).is_integer() else value
 
 
@@ -116,7 +125,18 @@ def apply(overrides: dict[str, float], base_cfg: dict | None = None) -> dict:
         validate_capacity(cfg, pool)
     except NabizError as e:           # aynı kod ve parametrelerle senaryo hatası
         raise ScenarioError(e.code, **e.params) from e
+    per_ac = cfg["general"]["engines_per_aircraft"]
+    for b in cfg["bases"]:
+        if "spare_engines" in b:
+            have = spares_available(b, pool, per_ac)
+            if b["spare_engines"] > have:
+                raise ScenarioError("scenario.spares_range", base=b["id"], have=have)
     return cfg
+
+
+def spares_available(base: dict, pool: dict[int, int], per_ac: int) -> int:
+    """Takılı motorlardan sonra üsün uçuş sınıfı havuzunda kalan motor sayısı (yedek üst sınırı)."""
+    return pool.get(base["flight_class"], 0) - base["aircraft"] * per_ac
 
 
 def _pool_per_class() -> dict[int, int]:

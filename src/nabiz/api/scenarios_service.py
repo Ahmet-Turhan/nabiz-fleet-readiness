@@ -24,8 +24,9 @@ def summarize(runs: pd.DataFrame) -> dict:
     out: dict = {"replications": int(runs.seed.nunique()), "policies": {}}
     kpis = KPIS + [k for k in LIVE_KPIS if k in runs.columns]
     for pol, g in runs.groupby("policy"):
+        # p10: "10 yılın 9'unda" cümlesi için (her tekrar bir simülasyon yılı)
         out["policies"][pol] = {k: {"mean": float(g[k].mean()), "p5": float(g[k].quantile(0.05)),
-                                    "p95": float(g[k].quantile(0.95))} for k in kpis}
+                                    "p10": float(g[k].quantile(0.10)), "p95": float(g[k].quantile(0.95))} for k in kpis}
     if {"optimized", "rule_based"} <= set(runs.policy):
         diff = {}
         for k in kpis:

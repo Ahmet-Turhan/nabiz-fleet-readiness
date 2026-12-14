@@ -1,16 +1,16 @@
 // Ekran 5: "ne olursa" senaryosu (iki politika, aynı seed'ler) + hizmet seviyesine göre stok yatırımı ve hazırlık
 import { useState } from 'react'
-import { ApiError, postScenario, useApi, type Param, type ScenarioRun, type Stat, type StockRow } from '../api'
+import { ApiError, postScenario, useApi, type Param, type SavedScenario, type ScenarioCompare, type ScenarioRun, type Stat, type StockRow } from '../api'
 import XYChart from '../components/XYChart'
 import { ErrorBox, InfoTip, Skeleton, Term, type GlossKey } from '../ui'
-import { rich, translate, useLang } from '../i18n/lang'
+import { maybe, rich, translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { errorText, num, paramLabel, pct, signed } from '../lib'
 import { bottleneck } from '../summary'
 
 const MAIN = ['tempo_factor', 'lead_time_factor', 'kit_service_level']
 // parametre etiketinde sözlük açıklaması olanlar (anahtarın son parçasına göre)
-const PARAM_TERM: Record<string, GlossKey> = { lead_time_factor: 'gl.lead_time', kit_service_level: 'gl.service_level', required_ready_fraction: 'gl.demand', engine_change_bays: 'gl.bay' }
+const PARAM_TERM: Record<string, GlossKey> = { lead_time_factor: 'gl.lead_time', kit_service_level: 'gl.service_level', required_ready_fraction: 'gl.demand', engine_change_bays: 'gl.bay', spare_engines: 'gl.spare' }
 
 function fmtParam(p: Param, v: number) {
   if (p.key === 'kit_service_level' || p.key.endsWith('required_ready_fraction')) return pct(v)
@@ -62,6 +62,7 @@ function Result({ r }: { r: ScenarioRun }) {
           pct: <span className="measured">{pct(so.readiness_mean.mean, 1)}</span>,
         })}{' '}
         {dr && rich(sig ? 'sc.sig' : 'sc.nosig', { d: <span className="measured">{signed(dr.mean * 100, 1)} ± {num((dr.ci95 ?? 0) * 100, 1)}</span> })}
+        {so.readiness_mean.p10 != null && <>{' '}{rich('sc.p10', { pct: <span className="measured">{pct(so.readiness_mean.p10, 1)}</span> })}</>}
       </p>
       {so.nmcm_days && so.nmcs_days && (
         <p className="bottleneck">{bottleneck({ nmcm: so.nmcm_days.mean, nmcs: so.nmcs_days.mean }, (v) => pct(v), t)}</p>
@@ -101,7 +102,81 @@ function Result({ r }: { r: ScenarioRun }) {
   )
 }
 
-function StockInvestment() {
+/** Kayıtlı senaryo adı: rapor senaryoları çevrilir, kullanıcı senaryoları "ad-ekXXXX" son eki olmadan gösterilir. */
+function scenarioName(name: string) {
+  return maybe(`scn.${name}`, name.replace(/-[0-9a-f]{6}$/, ''))
+}
+
+const CMP_ROWS: { key: string; label: Key; gl?: GlossKey; v: (s: Record<string, Stat>) => number | undefined; fmt: (v: number) => string }[] = [
+  { key: 'mc', label: 'sc.k_readiness', gl: 'gl.mc', v: (s) => s.readiness_mean.mean, fmt: (v) => pct(v, 1) },
+  { key: 'p10', label: 'cmp.k_p10', v: (s) => s.readiness_mean.p10, fmt: (v) => pct(v, 1) },
+  { key: 'short', label: 'sc.k_shortfall', gl: 'gl.demand', v: (s) => s.shortfall_days.mean, fmt: (v) => num(v, 1) },
+  { key: 'uns', label: 'sc.k_unscheduled', gl: 'gl.unscheduled', v: (s) => s.unscheduled_removals.mean, fmt: (v) => num(v, 1) },
+  { key: 'kit', label: 'kpi.kit_wait', gl: 'gl.kit_wait', v: (s) => s.kit_wait_mean.mean, fmt: (v) => num(v, 1) },
+  { key: 'cost', label: 'sc.k_cost', v: (s) => s.total_cost.mean, fmt: (v) => num(v, 0) },
+]
+
+/** 2-4 kayıtlı senaryoyu yan yana gösterir (önerilen politika). refresh: yeni koşudan sonra listeyi yeniler. */
+function Compare({ refresh, params }: { refresh: number; params: Param[] }) {
+  const { t } = useLang()
+  const list = useApi<{ scenarios: SavedScenario[] }>(`/scenarios${refresh ? `?after=${refresh}` : ''}`)
+  const saved = list.data?.scenarios ?? []
+  const [picked, setPicked] = useState<number[] | null>(null)
+  const ids = picked ?? saved.slice(0, 3).map((s) => s.scenario_id)
+  const ok = ids.length >= 2 && ids.length <= 4
+  const cmp = useApi<ScenarioCompare>(ok ? `/scenarios/compare?${ids.map((i) => `ids=${i}`).join('&')}` : '')
+  const toggle = (id: number) => setPicked(ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id])
+  const byKey = Object.fromEntries(params.map((p) => [p.key, p]))
+  const changes = (o: Record<string, number>) => Object.entries(o).map(([k, v]) => `${paramLabel(k)} ${byKey[k] ? fmtParam(byKey[k], v) : num(v, 2)}`).join('; ') || t('cmp.normal')
+  const cols = ok ? cmp.data?.scenarios.filter((s) => ids.includes(s.scenario_id)) : undefined
+  return (
+    <section className="lab-section">
+      <div className="screen-head">
+        <h2>{t('cmp.title')}</h2>
+        <p>{t('cmp.lead')}</p>
+      </div>
+      {list.error && <ErrorBox error={list.error} />}
+      {saved.length > 0 && (
+        <fieldset className="cmp-pick">
+          <legend>{t('cmp.pick')}</legend>
+          {saved.map((s) => (
+            <label key={s.scenario_id} className="chip-check">
+              <input type="checkbox" checked={ids.includes(s.scenario_id)} disabled={!ids.includes(s.scenario_id) && ids.length >= 4}
+                onChange={() => toggle(s.scenario_id)} />
+              {scenarioName(s.name)} <span className="measured">#{s.scenario_id}</span>
+            </label>
+          ))}
+          <p className="hint">{ids.length < 2 ? t('cmp.need') : ids.length >= 4 ? t('cmp.max') : ''}</p>
+        </fieldset>
+      )}
+      {ok && cmp.error && <ErrorBox error={cmp.error} />}
+      {ok && !cols && !cmp.error && <Skeleton rows={4} />}
+      {cols && (
+        <div className="table-wrap">
+          <table className="data cmp-table">
+            <thead><tr><th>{t('common.indicator')}</th>{cols.map((c) => <th key={c.scenario_id} className="r">{scenarioName(c.name)}</th>)}</tr></thead>
+            <tbody>
+              {CMP_ROWS.map((row) => (
+                <tr key={row.key}>
+                  <td>{row.gl ? <Term k={row.gl}>{t(row.label)}</Term> : t(row.label)}</td>
+                  {cols.map((c) => { const v = row.v(c.result.policies.optimized); return <td key={c.scenario_id} className="measured">{v == null ? '' : row.fmt(v)}</td> })}
+                </tr>
+              ))}
+              <tr>
+                <td><Term k="gl.ci95">{t('cmp.k_gain')}</Term></td>
+                {cols.map((c) => { const d = c.result.optimized_minus_rule_based?.readiness_mean; return <td key={c.scenario_id} className="measured">{d ? `${translate('unit.pts', { n: signed(d.mean * 100, 1) })} ± ${num((d.ci95 ?? 0) * 100, 1)}` : ''}</td> })}
+              </tr>
+              <tr><td>{t('cmp.k_reps')}</td>{cols.map((c) => <td key={c.scenario_id} className="measured">{c.result.replications}</td>)}</tr>
+              <tr className="cmp-changes"><td>{t('cmp.changes')}</td>{cols.map((c) => <td key={c.scenario_id}>{changes(c.overrides)}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function StockInvestment({ target }: { target?: number }) {
   const { t } = useLang()
   const [factor, setFactor] = useState(1)
   const { data, error } = useApi<{ rows: StockRow[]; note: string }>(`/analysis/stock-investment?lead_time_factor=${factor}`)
@@ -127,7 +202,9 @@ function StockInvestment() {
                 { data: opt.map((r) => ({ x: r.stock_investment, y: r.readiness_mean })), name: t('si.lg_opt') }]}
               xLabel={t('ax.investment')} yLabel={t('ax.mc')}
               points={[...rule.map((r) => ({ x: r.stock_investment, y: r.readiness_mean, className: 'pt pt--muted' })),
-                ...opt.map((r) => ({ x: r.stock_investment, y: r.readiness_mean, label: pct(r.service_level) }))]}
+                ...opt.map((r) => ({ x: r.stock_investment, y: r.readiness_mean, label: pct(r.service_level),
+                  className: r.service_level === target ? 'pt pt--target' : undefined }))]}
+              vRules={opt.filter((r) => r.service_level === target).map((r) => ({ x: r.stock_investment, label: t('si.current', { pct: pct(r.service_level) }), className: 'rule rule--target' }))}
               yFormat={(v) => pct(v, 1)} xFormat={(v) => num(v, 0)} yTicks={5} />
             <div className="legend">
               <span><i className="lg lg--line" />{t('si.lg_opt')}</span>
@@ -140,8 +217,8 @@ function StockInvestment() {
                 <th className="r">{t('si.col_ready_rule')}</th><th className="r">{t('si.col_wait_opt')}</th><th className="r">{t('si.col_wait_rule')}</th></tr></thead>
               <tbody>
                 {opt.map((o, i) => (
-                  <tr key={o.service_level}>
-                    <td>{pct(o.service_level)}</td>
+                  <tr key={o.service_level} aria-current={o.service_level === target ? 'true' : undefined}>
+                    <td>{pct(o.service_level)}{o.service_level === target && <span className="row-tag">{t('si.current_row')}</span>}</td>
                     <td className="measured">{num(o.stock_investment, 1)}</td>
                     <td className="measured">{pct(o.readiness_mean, 1)}</td>
                     <td className="measured">{rule[i] ? pct(rule[i].readiness_mean, 1) : ''}</td>
@@ -229,7 +306,8 @@ export default function ScenarioLab() {
           </div>
         </div>
       )}
-      <StockInvestment />
+      <Compare refresh={run.result?.scenario_id ?? 0} params={ps} />
+      <StockInvestment target={ps.find((p) => p.key === 'kit_service_level')?.default} />
     </section>
   )
 }

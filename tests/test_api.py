@@ -182,3 +182,24 @@ def test_alert_accuracy_endpoint():
     for lv in r["levels"].values():
         assert 0 <= lv["recall"] <= 1 and 0 <= lv["precision"] <= 1
     assert 0 <= r["late_miss_rate"] <= 1
+
+
+def test_compare_saved_scenarios_and_limits():
+    r = C.get("/scenarios/compare?ids=1&ids=2")
+    assert r.status_code == 200
+    sc = r.json()["scenarios"]
+    assert [s["scenario_id"] for s in sc] == [1, 2]
+    mc = sc[0]["result"]["policies"]["optimized"]["readiness_mean"]
+    assert mc["p5"] <= mc["p10"] <= mc["mean"] + 1e-9 <= mc["p95"] + 1e-9
+    assert C.get("/scenarios/compare?ids=1").json()["code"] == "scenario.compare_count"
+    assert C.get("/scenarios/compare?ids=1&ids=2&ids=3&ids=4&ids=5").status_code == 400
+    assert C.get("/scenarios/compare?ids=1&ids=99999").status_code == 404
+
+
+def test_spare_engine_parameter_offered_per_base():
+    ps = {p["key"]: p for p in C.get("/scenarios/parameters").json()["parameters"]}
+    for b, n in (("TRN", 6), ("AIR", 8), ("PAT", 8)):
+        p = ps[f"bases.{b}.spare_engines"]
+        assert p["default"] == p["max"] == n and p["min"] == 0
+    r = C.post("/scenarios", json={"overrides": {"bases.AIR.spare_engines": 9}})
+    assert r.status_code == 400 and r.json()["code"] == "scenario.spares_range"

@@ -74,7 +74,9 @@ def from_fleet_config(fleet_cfg: dict, lower_quantile: float = 0.10, oracle: boo
     inst = t["engine_installation"].sort_values(["aircraft_id", "position"])
     installed = inst.groupby("aircraft_id").engine_id.apply(list).to_dict()
     depot = t["engine"][t["engine"].location == "depot"]
-    spares = {b: depot[depot.base_id == b].engine_id.tolist() for b in bases}
+    # Yedekler: depodaki motorlar; senaryo spare_engines verdiyse ilk N tanesi (kalanlar kullanılmaz)
+    cap = {b["id"]: b.get("spare_engines") for b in fleet_cfg["bases"]}
+    spares = {b: depot[depot.base_id == b].engine_id.tolist()[:cap[b]] for b in bases}
     kits = {k: dict(v) for k, v in fleet_cfg["modules"].items()}
     fault_kits = t["fault_mode_kit"].groupby("fault_mode").kit_id.apply(list).to_dict()
     return FleetData(bases, engines, installed, eng.flights_flown_day0.to_dict(), spares, kits, fault_kits,

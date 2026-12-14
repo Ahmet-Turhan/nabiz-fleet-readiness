@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 
 import pandas as pd
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
@@ -73,6 +73,9 @@ def parameters() -> dict:
              "default": b["engine_change_bays"], "min": 1, "max": 6, "step": 1, "unit": ""},
             {"key": f"bases.{b['id']}.technician_teams", "label": f"{b['name']}: technician teams",
              "default": b["technician_teams"], "min": 1, "max": 6, "step": 1, "unit": ""},
+            {"key": f"bases.{b['id']}.spare_engines", "label": f"{b['name']}: spare engines",
+             "default": scenario.spares_available(b, pool, per_ac), "min": 0,
+             "max": scenario.spares_available(b, pool, per_ac), "step": 1, "unit": ""},
             {"key": f"bases.{b['id']}.required_ready_fraction", "label": f"{b['name']}: required readiness",
              "default": b["required_ready_fraction"], "min": 0.5, "max": 1.0, "step": 0.05, "unit": ""},
         ]
@@ -124,6 +127,26 @@ def list_scenarios() -> dict:
                          "GROUP BY s.scenario_id, s.name, s.params_json, s.created_at ORDER BY s.scenario_id", c)
     return {"scenarios": [{"scenario_id": int(r.scenario_id), "name": r.name, "overrides": json.loads(r.params_json),
                            "created_at": str(r.created_at), "runs": int(r.runs)} for r in df.itertuples()]}
+
+
+@router.get("/scenarios/compare")
+def compare_scenarios(ids: list[int] = Query(..., description="2 to 4 saved scenario ids")) -> dict:
+    """Kayıtlı 2-4 senaryonun yan yana özeti (her iki politika; aynı KPI tanımları)."""
+    lim = config.load("api")["scenarios"]
+    ids = list(dict.fromkeys(ids))
+    if not lim["compare_min"] <= len(ids) <= lim["compare_max"]:
+        raise NabizError("scenario.compare_count", status=400, min=lim["compare_min"], max=lim["compare_max"])
+    df = _from_db("WHERE s.scenario_id IN (" + ", ".join(f":i{n}" for n in range(len(ids))) + ")",
+                  {f"i{n}": i for n, i in enumerate(ids)})
+    missing = [i for i in ids if i not in set(df.scenario_id)]
+    if missing:
+        raise NabizError("scenario.not_found", status=404)
+    out = []
+    for i in ids:
+        g = df[df.scenario_id == i]
+        out.append({"scenario_id": i, "name": g.name.iloc[0], "overrides": json.loads(g.params_json.iloc[0]),
+                    "result": summarize(g[g.policy.isin(["rule_based", "optimized"])])})
+    return {"scenarios": out}
 
 
 @router.get("/scenarios/{scenario_id}")

@@ -77,7 +77,7 @@ subsets = ["DS01-005", "DS03-012", "DS04", "DS05", "DS06", "DS07", "DS08a-009", 
 # hours_per_sortie, engines_per_aircraft, snapshot, time_scaling, engine_pool)
 adjustable = [
   "bases.aircraft", "bases.sorties_per_week", "bases.required_ready_fraction",
-  "bases.engine_change_bays", "bases.technician_teams",
+  "bases.engine_change_bays", "bases.technician_teams", "bases.spare_engines",
   "maintenance.*", "costs.*",
   "modules.*.initial_stock", "modules.*.lead_time_days", "modules.*.kit_cost",
 ]
