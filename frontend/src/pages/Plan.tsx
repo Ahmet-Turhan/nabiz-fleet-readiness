@@ -181,7 +181,7 @@ export default function PlanPage() {
       {cmp.error && <ErrorBox error={cmp.error} />}
       {!cmp.data && !cmp.error && <Skeleton rows={3} />}
       {cmp.data && <Compare c={cmp.data} />}
-      <p className="footnote">{t('pl.honest')}</p>
+      <p className="footnote">{t('pl.value')}</p>
     </section>
   )
 }
