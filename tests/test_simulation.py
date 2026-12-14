@@ -115,3 +115,24 @@ def test_parallel_replications_equal_serial():
     with ProcessPoolExecutor(2) as ex:
         par = runner.run_replications(data, [RuleBasedPolicy()], [101, 102, 103], executor=ex)
     pd.testing.assert_frame_equal(serial, par)
+
+
+def test_not_mission_capable_split_adds_up():
+    """K11/K12: her gün ve üs için hazır + NMCM + NMCS = atanmış; NMCS gerçekten görülür (lojistik baskısında)."""
+    cfg = copy.deepcopy(config.load("fleet"))
+    for k in cfg["modules"].values():
+        k["lead_time_days"] *= 3                 # yedek motor havuzunu boşaltacak kadar uzun teslim
+    r = runner.run_one(runner.load_data(cfg), RuleBasedPolicy(), 101)
+    d = r.daily
+    assert (d.ready + d.nmcm + d.nmcs == d.assigned).all()
+    assert (d.nmcm >= 0).all() and (d.nmcs >= 0).all()
+    assert d.nmcs.sum() > 0 and d.nmcm.sum() > 0
+    s = r.summary
+    assert s["nmcm_days"] + s["nmcs_days"] == pytest.approx(s["aircraft_down_days"])
+
+
+def test_unlimited_spares_means_no_supply_downtime():
+    """Sınırsız lojistikte yedek motor hep vardır: NMCS sıfır, bütün kayıp bakım kaynaklı."""
+    data = runner.load_data(unlimited_logistics(config.load("fleet")))
+    r = runner.run_one(data, RuleBasedPolicy(), 101)
+    assert r.summary["nmcs_days"] == 0 and r.summary["nmcm_days"] > 0

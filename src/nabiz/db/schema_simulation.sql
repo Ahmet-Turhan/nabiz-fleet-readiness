@@ -43,11 +43,14 @@ CREATE TABLE dbo.kpi_daily (
     readiness         REAL        NOT NULL,
     below_demand      BIT         NOT NULL,
     in_maintenance    SMALLINT    NOT NULL,
+    nmcm              SMALLINT    NOT NULL,            -- K11: bakımda (bay bekliyor veya değişimde)
+    nmcs              SMALLINT    NOT NULL,            -- K12: yedek motor bekliyor
     critical          SMALLINT    NOT NULL,
     warning           SMALLINT    NOT NULL,
     critical_backlog  SMALLINT    NOT NULL,            -- K6
     spares            SMALLINT    NOT NULL,
-    CONSTRAINT pk_kpi_daily PRIMARY KEY (run_id, [day], base_id)
+    CONSTRAINT pk_kpi_daily PRIMARY KEY (run_id, [day], base_id),
+    CONSTRAINT ck_kpi_daily_status CHECK (ready + nmcm + nmcs = assigned)
 );
 
 CREATE TABLE dbo.maintenance_event (

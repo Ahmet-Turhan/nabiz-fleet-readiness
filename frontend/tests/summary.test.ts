@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { en, tr } from '../src/i18n/messages.ts'
-import { drivers, engineSummary, joinList, partsSummary, planSummary, type T } from '../src/summary.ts'
+import { bottleneck, drivers, engineSummary, joinList, partsSummary, planSummary, type T } from '../src/summary.ts'
 
 // lang.ts'deki translate ile aynı kural: n=1 ise varsa "_one" biçimi
 const make = (dict: Record<string, string>, locale: string): T => (key, vars) => {
@@ -51,4 +51,12 @@ test('parts summary covers stock, parts risk and depot', () => {
 test('engine summary states the status instead of a removal date when the engine is not installed', () => {
   assert.equal(engineSummary({ lo: '3', mid: '18', drivers: ['EGT'], status: 'In maintenance' }, EN),
     'In maintenance. Strongest signal shortening its life: EGT.')
+})
+
+test('bottleneck names the larger share of lost aircraft-days', () => {
+  const pc = (v: number) => `${Math.round(v * 100)}%`
+  assert.equal(bottleneck({ nmcm: 30, nmcs: 70 }, pc, EN),
+    'Main bottleneck: supply. 70% of lost aircraft-days are spent waiting for spare engines (NMCS).')
+  assert.match(bottleneck({ nmcm: 80, nmcs: 20 }, pc, EN), /^Main bottleneck: maintenance capacity\. 80%/)
+  assert.equal(bottleneck({ nmcm: 0, nmcs: 0 }, pc, TR), 'Bu senaryoda uçak-gün kaybı yok.')
 })

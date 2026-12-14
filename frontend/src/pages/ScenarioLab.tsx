@@ -6,6 +6,7 @@ import { ErrorBox, InfoTip, Skeleton, Term, type GlossKey } from '../ui'
 import { rich, translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { errorText, num, paramLabel, pct, signed } from '../lib'
+import { bottleneck } from '../summary'
 
 const MAIN = ['tempo_factor', 'lead_time_factor', 'kit_service_level']
 // parametre etiketinde sözlük açıklaması olanlar (anahtarın son parçasına göre)
@@ -37,6 +38,8 @@ const ROWS: { key: string; label: Key; gl?: GlossKey; fmt: (v: number) => string
   { key: 'readiness_mean', label: 'sc.k_readiness', gl: 'gl.mc', fmt: (v) => pct(v, 1), d: (v) => translate('unit.pts', { n: signed(v * 100, 1) }), up: true },
   { key: 'shortfall_days', label: 'sc.k_shortfall', gl: 'gl.demand', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
   { key: 'unscheduled_removals', label: 'sc.k_unscheduled', gl: 'gl.unscheduled', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
+  { key: 'nmcm_days', label: 'sc.k_nmcm', gl: 'gl.nmcm', fmt: (v) => num(v, 0), d: (v) => signed(v, 0), up: false },
+  { key: 'nmcs_days', label: 'sc.k_nmcs', gl: 'gl.nmcs', fmt: (v) => num(v, 0), d: (v) => signed(v, 0), up: false },
   { key: 'kit_wait_mean', label: 'kpi.kit_wait', gl: 'gl.kit_wait', fmt: (v) => num(v, 1), d: (v) => signed(v, 1), up: false },
   { key: 'total_cost', label: 'sc.k_cost', fmt: (v) => num(v, 0), d: (v) => signed(v, 1), up: false },
 ]
@@ -60,6 +63,9 @@ function Result({ r }: { r: ScenarioRun }) {
         })}{' '}
         {dr && rich(sig ? 'sc.sig' : 'sc.nosig', { d: <span className="measured">{signed(dr.mean * 100, 1)} ± {num((dr.ci95 ?? 0) * 100, 1)}</span> })}
       </p>
+      {so.nmcm_days && so.nmcs_days && (
+        <p className="bottleneck">{bottleneck({ nmcm: so.nmcm_days.mean, nmcs: so.nmcs_days.mean }, (v) => pct(v), t)}</p>
+      )}
       <p className="panel-title">{t('sc.dist', { n: r.result.replications })}<InfoTip k="gl.read_dist" /></p>
       <div className="dist">
         <div className="dist-axis"><span /><div>
@@ -75,7 +81,7 @@ function Result({ r }: { r: ScenarioRun }) {
         <table className="data">
           <thead><tr><th>{t('common.indicator')}</th><th className="r">{t('sc.col_normal')}</th><th className="r">{t('sc.col_scenario')}</th><th className="r">{t('sc.col_change')}</th><th className="r"><Term k="gl.ci95">{t('sc.col_diff')}</Term></th></tr></thead>
           <tbody>
-            {ROWS.map((k) => {
+            {ROWS.filter((k) => k.key in so && k.key in bo).map((k) => {
               const x = diff[k.key]
               return (
                 <tr key={k.key}>

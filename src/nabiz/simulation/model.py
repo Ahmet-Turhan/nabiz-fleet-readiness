@@ -44,6 +44,8 @@ class FleetSimulation:
         self.installed = {ac: list(v) for ac, v in data.installed.items()}
         self.flown = {e: data.flown_day0.get(e, 0) for e in data.engines}
         self.in_maint = {ac: 0 for ac in self.aircraft}
+        # NMCS: yedek motor bekleyen değişim sayısı (uçak başına); kalan bakım günleri NMCM sayılır
+        self.awaiting_spare = {ac: 0 for ac in self.aircraft}
         self.failed: set[str] = set()
         self.active_until: dict[str, list[float]] = {b: [] for b in data.bases}
         self.plan: dict[str, int] = {}
@@ -117,6 +119,7 @@ class FleetSimulation:
         b = self.base_of[ac]
         t_request = self.env.now
         spare = yield self.spares[b].get()            # planlı sökümde yedek zaten hazır; arızada beklenebilir
+        self.awaiting_spare[ac] -= 1
         with self.bays[b].request() as req:
             yield req
             dur = self.d.maintenance[f"{kind}_engine_change_days"]
@@ -198,6 +201,7 @@ class FleetSimulation:
     def _start_change(self, ac: str, engine: str, kind: str) -> None:
         # Uçak aynı anda bakıma alınır (süreç bir sonraki adımda başlasa da bugün uçmamalı)
         self.in_maint[ac] += 1
+        self.awaiting_spare[ac] += 1                  # yedek alınana kadar (aynı gün kaydı için burada)
         self.env.process(self._engine_change(ac, engine, kind))
 
     def _start_planned(self, day: int):
@@ -239,6 +243,11 @@ class FleetSimulation:
         views = {v.engine_id: v for v in self._views()}
         for b, base in self.d.bases.items():
             ready = sum(self._ready(ac) for ac in base.aircraft)
+            # Hazır olmayan uçak: yedek motor bekliyorsa NMCS (tedarik), değilse NMCM (bakım: bay veya değişim).
+            # Bugün başlayan değişim yedeği bir sonraki adımda alır; depoda yedek varsa beklemiyor sayılır.
+            waiting = sum(self.awaiting_spare[ac] for ac in base.aircraft)
+            unmet = max(0, waiting - len(self.spares[b].items))
+            nmcs = min(unmet, sum(not self._ready(ac) and self.awaiting_spare[ac] > 0 for ac in base.aircraft))
             risk = [risk_class(v.days_left, self.s.critical_days, self.s.warning_days)
                     for v in views.values() if v.base_id == b]
             crit = [e for e, v in views.items() if v.base_id == b and
@@ -248,6 +257,7 @@ class FleetSimulation:
                 "readiness": ready / len(base.aircraft),
                 "below_demand": ready / len(base.aircraft) < base.required_ready_fraction,
                 "in_maintenance": sum(self.in_maint[ac] > 0 for ac in base.aircraft),
+                "nmcm": len(base.aircraft) - ready - nmcs, "nmcs": nmcs,
                 "critical": risk.count("Critical"), "warning": risk.count("Warning"),
                 "critical_backlog": sum(e not in self.plan for e in crit),
                 "spares": len(self.spares[b].items)})
@@ -286,6 +296,7 @@ def summarize(r: SimResult, data: FleetData) -> dict:
         "unscheduled_rate": unsched / n_rem if n_rem else 0.0,                                  # K7
         "wasted_life_mean": float(sched.true_remaining_flights.mean()) if len(sched) else 0.0,  # K8
         "aircraft_down_days": down_days,
+        "nmcm_days": float(daily.nmcm.sum()), "nmcs_days": float(daily.nmcs.sum()),   # K11, K12
         "total_cost": removal_cost + kit_cost + down_days * data.costs["aircraft_down_per_day"],  # K9
         "kit_zero_stock_days": int((r.kits.stock == 0).sum()),                                  # K10
         "kit_wait_mean": float(kits.kit_wait_days.mean()) if len(kits) else 0.0,

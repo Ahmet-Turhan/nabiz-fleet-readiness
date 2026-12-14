@@ -31,6 +31,7 @@ def fleet_summary(day: int = Day) -> dict:
         bases.append({"base_id": r.base_id, "name": b["name"], "assigned": int(r.assigned), "ready": int(r.ready),
                       "readiness": round(float(r.readiness), 3), "required": float(b.required_ready_fraction),
                       "below_demand": bool(r.below_demand), "in_maintenance": int(r.in_maintenance),
+                      "nmcm": int(r.nmcm), "nmcs": int(r.nmcs),
                       "spares": len(st.sim.spares[r.base_id].items), "critical": sum(x["risk"] == "Critical" for x in eng),
                       "warning": sum(x["risk"] == "Warning" for x in eng),
                       "critical_backlog": int(r.critical_backlog),
@@ -39,7 +40,8 @@ def fleet_summary(day: int = Day) -> dict:
     return {
         "day": st.day, "horizon_days": S.horizon(),
         "fleet": {"assigned": int(today.assigned.sum()), "ready": int(today.ready.sum()),
-                  "readiness": round(float(today.ready.sum() / today.assigned.sum()), 3)},
+                  "readiness": round(float(today.ready.sum() / today.assigned.sum()), 3),
+                  "nmcm": int(today.nmcm.sum()), "nmcs": int(today.nmcs.sum())},
         "bases": bases,
         "readiness_trend": [{"day": int(d), "readiness": round(float(v.ready / v.assigned), 3)}
                             for d, v in trend.iterrows()],

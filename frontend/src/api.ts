@@ -43,11 +43,11 @@ export interface EngineRow {
 export interface BaseSummary {
   base_id: string; name: string; assigned: number; ready: number; readiness: number; required: number
   below_demand: boolean; in_maintenance: number; spares: number; critical: number; warning: number
-  critical_backlog: number; parts_risk: number
+  critical_backlog: number; parts_risk: number; nmcm: number; nmcs: number
 }
 export interface FleetSummary {
   day: number; horizon_days: number
-  fleet: { assigned: number; ready: number; readiness: number }
+  fleet: { assigned: number; ready: number; readiness: number; nmcm: number; nmcs: number }
   bases: BaseSummary[]
   readiness_trend: { day: number; readiness: number }[]
   notice: string

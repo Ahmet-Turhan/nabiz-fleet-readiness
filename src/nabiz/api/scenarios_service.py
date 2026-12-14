@@ -6,6 +6,8 @@ import pandas as pd
 
 KPIS = ["readiness_mean", "shortfall_days", "removals", "unscheduled_removals", "unscheduled_rate",
         "wasted_life_mean", "aircraft_down_days", "total_cost", "kit_wait_mean", "stock_investment_mean"]
+# Sadece canlı koşularda olan KPI'lar (scenario_run'da saklanmaz): uçak-gün NMCM / NMCS (K11, K12)
+LIVE_KPIS = ["nmcm_days", "nmcs_days"]
 
 
 # Student t, %97.5 kritik değerleri (df 1-30); scipy eklememek için tablo
@@ -20,12 +22,13 @@ def t_crit(df: int) -> float:
 def summarize(runs: pd.DataFrame) -> dict:
     """runs: policy, seed, KPI sütunları. Politika başına ortalama ve %5-95; seed eşleştirmeli fark (optimized - rule)."""
     out: dict = {"replications": int(runs.seed.nunique()), "policies": {}}
+    kpis = KPIS + [k for k in LIVE_KPIS if k in runs.columns]
     for pol, g in runs.groupby("policy"):
         out["policies"][pol] = {k: {"mean": float(g[k].mean()), "p5": float(g[k].quantile(0.05)),
-                                    "p95": float(g[k].quantile(0.95))} for k in KPIS}
+                                    "p95": float(g[k].quantile(0.95))} for k in kpis}
     if {"optimized", "rule_based"} <= set(runs.policy):
         diff = {}
-        for k in KPIS:
+        for k in kpis:
             p = runs.pivot(index="seed", columns="policy", values=k)
             d = (p.optimized - p.rule_based).dropna()
             ci = float(t_crit(len(d) - 1) * d.std(ddof=1) / np.sqrt(len(d))) if len(d) > 1 else None

@@ -9,8 +9,8 @@ import { baseName, diagnosisText, featureLabel, featureName, pct, positionName, 
 const AXIS = 60
 const clamp = (v: number) => Math.max(0, Math.min(AXIS, v))
 
-function BaseReading({ title, ready, assigned, readiness, required, below }: {
-  title: string; ready: number; assigned: number; readiness: number; required: number; below?: boolean
+function BaseReading({ title, ready, assigned, readiness, required, below, nmcm, nmcs }: {
+  title: string; ready: number; assigned: number; readiness: number; required: number; below?: boolean; nmcm: number; nmcs: number
 }) {
   const { t, lang } = useLang()
   // büyük okuma: sayı ve % işareti ayrı çizilir; TR'de % önde
@@ -22,6 +22,11 @@ function BaseReading({ title, ready, assigned, readiness, required, below }: {
       <div className="base-meta"><span>{below ? <Term k="gl.demand">{t('ov.below')}</Term> : <Term k="gl.mc">{t('ov.ready')}</Term>}</span><span className="measured">{ready} / {assigned}</span></div>
       <div className={`target${below ? ' target--below' : ''}`} style={{ '--v': readiness * 100, '--t': required * 100 } as React.CSSProperties}>
         <i /><b />
+      </div>
+      {/* hazır olmayan uçakların nedeni: bakım (NMCM) ve tedarik (NMCS) */}
+      <div className="base-meta nmc">
+        <span><Term k="gl.nmcm">NMCM</Term> <span className="measured">{nmcm}</span></span>
+        <span><Term k="gl.nmcs">NMCS</Term> <span className="measured">{nmcs}</span></span>
       </div>
     </div>
   )
@@ -81,10 +86,10 @@ export default function Overview() {
       {s && (
         <div className={`panels bases${summary.loading ? ' is-stale' : ''}`}>
           <BaseReading title={t('ov.fleet')} ready={s.fleet.ready} assigned={s.fleet.assigned} readiness={s.fleet.readiness}
-            required={Math.max(...s.bases.map((b) => b.required))} />
+            required={Math.max(...s.bases.map((b) => b.required))} nmcm={s.fleet.nmcm} nmcs={s.fleet.nmcs} />
           {s.bases.map((b) => (
             <BaseReading key={b.base_id} title={baseName(b.base_id)} ready={b.ready} assigned={b.assigned} readiness={b.readiness}
-              required={b.required} below={b.below_demand} />
+              required={b.required} below={b.below_demand} nmcm={b.nmcm} nmcs={b.nmcs} />
           ))}
         </div>
       )}

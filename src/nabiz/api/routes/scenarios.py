@@ -102,7 +102,8 @@ def run_scenario(req: ScenarioRequest) -> dict:
     base = summarize(baseline_runs())
     res = summarize(runs)
     rec = "optimized"
-    vs_base = {k: res["policies"][rec][k]["mean"] - base["policies"][rec][k]["mean"] for k in KPIS}
+    vs_base = {k: res["policies"][rec][k]["mean"] - base["policies"][rec][k]["mean"]
+               for k in res["policies"][rec] if k in base["policies"][rec]}
     return {"scenario_id": sid, "name": name, "overrides": req.overrides, "result": res,
             "baseline": base, "recommended_minus_baseline": vs_base}
 

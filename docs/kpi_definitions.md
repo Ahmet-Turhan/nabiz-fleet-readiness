@@ -34,6 +34,10 @@ Thresholds live in `config/kpi.toml` and are scenario-adjustable.
 | K8 | Wasted life | Mean true remaining life (flights) of engines at scheduled removal. | **Sim only** |
 | K9 | Total cost | `Σ removal costs + Σ kit costs + aircraft-down days × aircraft_down_per_day` (relative units). | Live |
 | K10 | Parts waiting | Days with zero stock per kit; mean kit waiting time per overhaul. | Live |
+| K11 | NMCM (not mission capable, maintenance) | Aircraft not mission capable whose spare engine is available: waiting for a bay or in an engine change. Daily count per base; aircraft-days over a period. | Live |
+| K12 | NMCS (not mission capable, supply) | Aircraft not mission capable while waiting for a spare engine (the spare pool is empty, usually because overhauls wait for kits). Daily count per base; aircraft-days over a period. | Live |
+
+Every day and base: `mission capable + NMCM + NMCS = assigned aircraft` (enforced by a database check). Engine-related only, like K2.
 
 K7, K8 and K9 are the main measures for comparing the optimized plan with the rule-based plan:
 removing too early raises K8, removing too late raises K7.

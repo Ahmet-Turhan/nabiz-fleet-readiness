@@ -58,7 +58,7 @@ test('every API error code has a translated text with the same placeholders', ()
 })
 
 // Koda gömülü metin taraması: JSX metin düğümleri, erişilebilirlik öznitelikleri, cümle gibi görünen dizgiler
-const ALLOWED = new Set(['NABIZ', 'uvicorn nabiz.api.main:app --app-dir src'])
+const ALLOWED = new Set(['NABIZ', 'NMCM', 'NMCS', 'uvicorn nabiz.api.main:app --app-dir src'])
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
     d.isDirectory() ? files(join(dir, d.name)) : d.name.endsWith('.tsx') ? [join(dir, d.name)] : [])

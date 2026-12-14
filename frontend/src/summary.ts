@@ -47,3 +47,10 @@ export function partsSummary(p: { emptyKits: number; kitTypes: number; partsRisk
     t('sum.pa_depot', { n: p.inDepot }),
   ].join(' ')
 }
+
+/** Senaryo darboğazı: kaybedilen uçak-günlerin çoğu yedek motor beklemesi mi (NMCS), bakım kapasitesi mi (NMCM)? */
+export function bottleneck(d: { nmcm: number; nmcs: number }, pct: (v: number) => string, t: T) {
+  const total = d.nmcm + d.nmcs
+  if (total <= 0) return t('sum.sc_no_down')
+  return d.nmcs >= d.nmcm ? t('sum.sc_supply', { pct: pct(d.nmcs / total) }) : t('sum.sc_maint', { pct: pct(d.nmcm / total) })
+}

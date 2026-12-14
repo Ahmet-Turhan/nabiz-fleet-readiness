@@ -57,3 +57,12 @@ def test_summary_matches_daily_and_events():
              FROM dbo.scenario_run r WHERE r.has_detail = 1 ORDER BY r.run_id""")
     assert ((d.readiness_mean - d.readiness_daily).abs() < 1e-5).all()
     assert (d.removals == d.removals_events).all()
+
+
+def test_not_mission_capable_split_matches_down_days():
+    """K11/K12: günlük NMCM + NMCS toplamı, koşu özetindeki uçak-gün kaybına eşit (detaylı koşular)."""
+    d = q("SELECT r.run_id, r.aircraft_down_days, SUM(k.nmcm + k.nmcs) AS nmc, SUM(k.assigned - k.ready) AS down "
+          "FROM dbo.scenario_run r JOIN dbo.kpi_daily k ON k.run_id = r.run_id GROUP BY r.run_id, r.aircraft_down_days")
+    assert len(d) > 0
+    assert (d.nmc == d.down).all()
+    assert (d.nmc - d.aircraft_down_days).abs().max() < 1e-6
