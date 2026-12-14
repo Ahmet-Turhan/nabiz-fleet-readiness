@@ -238,6 +238,15 @@ export const en = {
   'ax.interval': '80% interval',
   'ax.deviation': 'Deviation from healthy baseline',
   'ax.investment': 'Stock investment (relative units)',
+  // Plan dışa aktarma (Faz 6, B5)
+  'pl.export': 'Export plan',
+  'pl.csv': 'Download CSV',
+  'pl.print': 'Print',
+  'pl.print_head': 'NABIZ maintenance plan, simulation day {day}, {policy} policy. Simulated data.',
+  'csv.sim_day': 'Sim day', 'csv.policy': 'Policy', 'csv.engine': 'Engine', 'csv.aircraft': 'Aircraft', 'csv.base': 'Base',
+  'csv.planned_day': 'Planned removal day', 'csv.days_left': 'Days left (conservative)', 'csv.risk': 'Risk',
+  'csv.fault': 'Predicted fault', 'csv.kits': 'Kits', 'csv.parts_risk': 'Kits at parts risk', 'csv.other_plan': 'In other policy plan',
+  'csv.data': 'Data', 'csv.simulated': 'simulated', 'csv.yes': 'yes', 'csv.no': 'no',
   // Senaryo eklemeleri (Faz 6, B4)
   'sc.p10': 'In 9 of 10 simulated years the MC rate stays at or above {pct}.',
   'cmp.title': 'Compare saved scenarios',
@@ -667,6 +676,14 @@ export const tr: Record<BaseKey, string> = {
   'ax.interval': '%80 aralık',
   'ax.deviation': 'Sağlıklı tabandan sapma',
   'ax.investment': 'Stok yatırımı (göreli birim)',
+  'pl.export': 'Planı dışa aktar',
+  'pl.csv': 'CSV indir',
+  'pl.print': 'Yazdır',
+  'pl.print_head': 'NABIZ bakım planı, simülasyon günü {day}, {policy} politika. Simüle veri.',
+  'csv.sim_day': 'Sim. günü', 'csv.policy': 'Politika', 'csv.engine': 'Motor', 'csv.aircraft': 'Uçak', 'csv.base': 'Üs',
+  'csv.planned_day': 'Planlı söküm günü', 'csv.days_left': 'Kalan gün (temkinli)', 'csv.risk': 'Risk',
+  'csv.fault': 'Tahmini arıza', 'csv.kits': 'Kitler', 'csv.parts_risk': 'Parça riskli kitler', 'csv.other_plan': 'Diğer politikanın planında',
+  'csv.data': 'Veri', 'csv.simulated': 'simüle', 'csv.yes': 'evet', 'csv.no': 'hayır',
   'sc.p10': 'Simüle edilen 10 yılın 9\'unda göreve hazır oranı {pct} veya üstünde kalıyor.',
   'cmp.title': 'Kayıtlı senaryoları kıyasla',
   'cmp.lead': 'Yan yana görmek için 2 ile 4 arasında kayıtlı senaryo seçin; hepsi önerilen politikayla.',
@@ -843,5 +860,5 @@ export const tr: Record<BaseKey, string> = {
 
 // İki dilde bilerek aynı kalan metinler (kısaltma, özel ad veya aynı kelime); test bunları atlar
 export const SAME_IN_BOTH: string[] = [
-  'risk.Normal', 'common.risk', 'sc.col_normal', 'feat.label', 'feat.option', 'ed.where_other',
+  'risk.Normal', 'common.risk', 'sc.col_normal', 'feat.label', 'feat.option', 'ed.where_other', 'csv.risk',
 ]

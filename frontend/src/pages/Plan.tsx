@@ -6,6 +6,7 @@ import { translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { baseName, modeLabel, num, pct, signed, useDay } from '../lib'
 import { planSummary } from '../summary'
+import { csvSeparator, downloadCsv, planCsvRows, toCsv } from '../export'
 
 interface Block { start: number; len: number; item?: PlanItem }
 
@@ -107,7 +108,7 @@ function Compare({ c }: { c: PlanCompare }) {
 
 export default function PlanPage() {
   const [day] = useDay()
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const [policy, setPolicy] = useState<'optimized' | 'rule_based'>('optimized')
   const plan = useApi<Plan>(`/plan?day=${day}&policy=${policy}`)
   const cmp = useApi<PlanCompare>('/plan/compare')
@@ -115,6 +116,7 @@ export default function PlanPage() {
 
   return (
     <section className="screen">
+      {p && <p className="print-only print-head">{t('pl.print_head', { day: p.day, policy: t(p.policy === 'optimized' ? 'pl.optimized' : 'common.rule') })}</p>}
       <div className="screen-head">
         <h1>{t('nav.plan')}</h1>
         <p>{t('pl.lead')}</p>
@@ -141,6 +143,13 @@ export default function PlanPage() {
               <span key={b}>{i > 0 && ', '}{baseName(b)} <span className="measured">{pct(l.load_7d)}</span></span>
             ))}
           </p>
+        )}
+        {p && (
+          <div className="export no-print" role="group" aria-label={t('pl.export')}>
+            <button type="button" className="btn" onClick={() => downloadCsv(`nabiz-plan-day${p.day}-${p.policy}-simulated.csv`,
+              toCsv(planCsvRows(p, t, baseName, modeLabel), csvSeparator(lang)))}>{t('pl.csv')}</button>
+            <button type="button" className="btn" onClick={() => window.print()}>{t('pl.print')}</button>
+          </div>
         )}
       </div>
 

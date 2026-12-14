@@ -382,3 +382,34 @@ a:hover { color: var(--color-accent); }
 .data tr[aria-current="true"] td { background: var(--color-paper-2); }
 .row-tag { margin-left: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 .xychart .rule--target { stroke: var(--color-accent); stroke-dasharray: 3 4; }
+
+/* Plan dışa aktarma ve yazdırma (Faz 6, B5) */
+.export { display: flex; gap: var(--space-xs); }
+.print-only { display: none; }
+@media print {
+  /* Yazdırmada açık zemin: renkler yine token üzerinden */
+  :root {
+    color-scheme: light;
+    --color-paper: oklch(100% 0 0); --color-paper-2: oklch(96% 0.003 250); --color-paper-3: oklch(100% 0 0);
+    --color-ink: oklch(15% 0.01 250); --color-ink-2: oklch(28% 0.01 250); --color-muted: oklch(42% 0.01 250);
+    --color-rule: oklch(85% 0.005 250); --color-rule-2: oklch(70% 0.008 250);
+    --color-accent: oklch(55% 0.14 70); --color-accent-soft: oklch(92% 0.05 80);
+    --color-bad: oklch(50% 0.18 25); --color-bad-soft: oklch(93% 0.04 25);
+    --color-cool: oklch(50% 0.12 245); --color-cool-soft: oklch(93% 0.03 245);
+    --color-ok: oklch(45% 0.13 150); --color-ok-soft: oklch(93% 0.03 150);
+  }
+  @page { size: A4 landscape; margin: 12mm; }
+  body { background: var(--color-paper); }
+  .topbar, .foot, .toolbar, .no-print, .gloss--icon, .skip-link { display: none !important; }
+  .gloss--term .gloss-trigger { text-decoration: none; }
+  /* Hangar şeması sayfa genişliğine sığar */
+  .g-row { min-width: 0; grid-template-columns: 7rem repeat(30, minmax(0, 1fr)); }
+  .g-day { font-size: 9px; }
+  .print-only { display: block; }
+  .print-head { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--color-muted); }
+  .screen { padding: 0; }
+  .table-wrap, .gantt { overflow: visible !important; }
+  tr, .g-row { break-inside: avoid; }
+  a { color: inherit; text-decoration: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
