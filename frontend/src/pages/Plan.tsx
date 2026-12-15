@@ -7,6 +7,8 @@ import type { Key } from '../i18n/messages'
 import { baseName, modeLabel, num, pct, signed, useDay } from '../lib'
 import { planSummary } from '../summary'
 import { csvSeparator, downloadCsv, planCsvRows, toCsv } from '../export'
+import { WorkOrderButton } from '../components/WorkOrderButton'
+import { useActiveWorkOrders } from '../workorders'
 
 interface Block { start: number; len: number; item?: PlanItem }
 
@@ -111,6 +113,7 @@ export default function PlanPage() {
   const { t, lang } = useLang()
   const [policy, setPolicy] = useState<'optimized' | 'rule_based'>('optimized')
   const plan = useApi<Plan>(`/plan?day=${day}&policy=${policy}`)
+  const active = useActiveWorkOrders(day)
   const cmp = useApi<PlanCompare>('/plan/compare')
   const p = plan.data
 
@@ -165,7 +168,7 @@ export default function PlanPage() {
           ) : (
             <div className="table-wrap">
               <table className="data">
-                <thead><tr><th>{t('common.engine')}</th><th>{t('pl.col_aircraft')}</th><th className="r">{t('pl.col_day')}</th><th className="r"><Term k="gl.bound">{t('pl.col_left')}</Term></th><th>{t('common.risk')}</th><th>{t('pl.col_fault')}</th><th>{t('pl.col_other')}</th></tr></thead>
+                <thead><tr><th>{t('common.engine')}</th><th>{t('pl.col_aircraft')}</th><th className="r">{t('pl.col_day')}</th><th className="r"><Term k="gl.bound">{t('pl.col_left')}</Term></th><th>{t('common.risk')}</th><th>{t('pl.col_fault')}</th><th>{t('pl.col_other')}</th><th className="no-print">{t('wo.col_action')}</th></tr></thead>
                 <tbody>
                   {p.removals.map((r) => (
                     <tr key={r.serial} className={r.parts_risk_kits.length ? 'risk' : ''}>
@@ -177,6 +180,7 @@ export default function PlanPage() {
                       <td>{r.predicted_mode ? `${modeLabel(r.predicted_mode)}: ${r.kits.join(', ')}` : t('pl.no_signature')}
                         {r.parts_risk_kits.length > 0 && <> <span className="chip chip--parts">{t('chip.parts')}</span></>}</td>
                       <td>{t(r.in_other_plan ? 'pl.also' : 'pl.not')}</td>
+                      <td className="no-print"><WorkOrderButton serial={r.serial} existing={active[r.serial]} source="plan" /></td>
                     </tr>
                   ))}
                 </tbody>

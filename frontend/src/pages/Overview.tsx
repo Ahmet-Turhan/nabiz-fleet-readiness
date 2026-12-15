@@ -5,6 +5,8 @@ import XYChart from '../components/XYChart'
 import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
 import { maybe, rich, useLang } from '../i18n/lang'
 import { baseName, diagnosisText, featureLabel, featureName, num, pct, positionName, statusLabel, useDay } from '../lib'
+import { WorkOrderButton } from '../components/WorkOrderButton'
+import { useActiveWorkOrders } from '../workorders'
 
 const AXIS = 60
 const clamp = (v: number) => Math.max(0, Math.min(AXIS, v))
@@ -70,9 +72,13 @@ function subjectList(a: Alert, t: ReturnType<typeof useLang>['t']) {
 }
 
 /** Öncelikli uyarılar: önem sırasıyla, her biri bir ekrana bağlı. Ana ekranın kendisine giden bağlantı gösterilmez. */
+// Tek motoru gösteren uyarılardan doğrudan iş emri açılabilir (C1)
+const ENGINE_ALERTS = new Set(['engine.failed', 'engine.critical_unplanned', 'parts.risk', 'engine.risk_up'])
+
 function AlertBox({ day }: { day: number }) {
   const { t } = useLang()
   const { data } = useApi<Alerts>(`/alerts?day=${day}`)
+  const active = useActiveWorkOrders(day)
   if (!data) return null
   const go = (link: string) => link.startsWith('/engines/') ? 'alert.go.engine' : link === '/plan' ? 'alert.go.plan' : link === '/parts' ? 'alert.go.parts' : null
   return (
@@ -85,7 +91,11 @@ function AlertBox({ day }: { day: number }) {
             return (
               <li key={a.code} className={`alert alert--s${a.severity}`}>
                 <span>{maybe(`alert.${a.code}`, a.code, { n: a.count, list: subjectList(a, t) })}</span>
-                {action && <DayLink className="alert-go" to={a.link}>{t(action)}</DayLink>}
+                <span className="alert-actions">
+                  {action && <DayLink className="alert-go" to={a.link}>{t(action)}</DayLink>}
+                  {a.count === 1 && ENGINE_ALERTS.has(a.code) &&
+                    <WorkOrderButton serial={a.subjects[0]} existing={active[a.subjects[0]]} source="manual" alert={a.code} />}
+                </span>
               </li>
             )
           })}

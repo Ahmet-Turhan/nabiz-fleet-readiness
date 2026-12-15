@@ -8,7 +8,7 @@ import { errorText, useDay } from './lib'
 
 export function DayLink({ to, children, className }: { to: string; children: React.ReactNode; className?: string }) {
   const [day] = useDay()
-  return <Link className={className} to={day ? `${to}?day=${day}` : to}>{children}</Link>
+  return <Link className={className} to={day ? `${to}${to.includes('?') ? '&' : '?'}day=${day}` : to}>{children}</Link>
 }
 
 export function RiskChip({ risk }: { risk: Risk }) {

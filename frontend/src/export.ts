@@ -1,5 +1,5 @@
 // Plan dışa aktarma (Faz 6, B5): saf fonksiyonlar, tarayıcı API'si yalnızca downloadCsv'de
-import type { Plan } from './api'
+import type { Plan, WorkOrder } from './api'
 import type { Key } from './i18n/messages'
 
 type T = (key: Key, vars?: Record<string, string | number>) => string
@@ -37,4 +37,24 @@ export function downloadCsv(name: string, csv: string) {
   a.click()
   a.remove()
   URL.revokeObjectURL(url)
+}
+
+/** İş emri listesi satırları (Faz 7, C1). Zaman UTC (ISO); simüle veri sütunla etiketlenir. */
+export function workOrderCsvRows(list: WorkOrder[], t: T, base: (id: string) => string, alert: (code: string) => string) {
+  const head: Key[] = ['csv.wo', 'csv.engine', 'csv.aircraft', 'csv.base', 'csv.source', 'csv.created_day', 'csv.planned_day',
+    'csv.kits', 'csv.bay', 'csv.assigned_day', 'csv.status', 'csv.updated', 'csv.overtaken', 'csv.data']
+  const yes = t('csv.yes'), no = t('csv.no')
+  return [head.map((k) => t(k)), ...list.map((w) => [
+    w.work_order_id, w.serial, w.aircraft_id ?? '', base(w.base_id),
+    w.source === 'alert' && w.source_alert ? alert(w.source_alert) : t(`wo.src.${w.source}` as Key),
+    w.created_sim_day, w.planned_day ?? '', w.kits.join(' '), w.assigned_bay ?? '', w.assigned_day ?? '',
+    t(`wo.st.${w.status}` as Key), w.updated_at, w.overtaken ? yes : no, t('csv.simulated'),
+  ])]
+}
+
+/** Atama kaydının ayrıntısı API'de sabit biçimde tutulur ("bay 2, day 80[: not]"); ekranda dile çevrilir. */
+export function logDetail(detail: string | null, assignment: (bay: number, day: number) => string): string | null {
+  const m = detail?.match(/^bay (\d+), day (\d+)(?:: ([\s\S]*))?$/)
+  if (!m) return detail
+  return assignment(Number(m[1]), Number(m[2])) + (m[3] ? `: ${m[3]}` : '')
 }

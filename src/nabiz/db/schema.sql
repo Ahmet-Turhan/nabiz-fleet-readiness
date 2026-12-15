@@ -7,6 +7,9 @@ GO
 DROP TABLE IF EXISTS dbo.kit_inventory_daily, dbo.planned_removal, dbo.maintenance_event, dbo.kpi_daily,
     dbo.scenario_run, dbo.scenario;
 GO
+-- İş emirleri motorlara bağlı (schema_workorders.sql yeniden kurar)
+DROP TABLE IF EXISTS dbo.decision_log, dbo.work_order;
+GO
 DROP TABLE IF EXISTS dbo.prediction_explanation, dbo.prediction, dbo.engine_flight, dbo.engine_truth,
     dbo.engine_installation, dbo.fault_mode_kit, dbo.engine, dbo.aircraft, dbo.module_kit, dbo.base;
 GO

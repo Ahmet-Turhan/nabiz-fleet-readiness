@@ -55,3 +55,14 @@ Re-running `build_fleet.py` drops these tables (they reference fleet tables); lo
 
 Detail is stored for `rule_based` and `optimized` only (540 runs); ablation variants keep summaries (D-051).
 Readiness is engine-related only (D-044). `aircraft_id` in events has no FK because scenarios may change aircraft counts.
+
+## Work orders and decision log (Phase 7, D-071)
+
+Created by `src/nabiz/db/schema_workorders.sql` (create-if-missing). A simulation reload keeps them; a fleet rebuild (`schema.sql`) drops them, because engines change. Docker init applies the file on every start, so a 1.1 database gets the tables on upgrade.
+
+| Table | Rows | Key | Content |
+|---|---|---|---|
+| `work_order` | user | work_order_id (identity) | Engine (FK), base (FK), aircraft at creation, source (`alert` with alert code, `plan` or `manual`), sim day opened, planned removal day and kits at creation, assigned bay and day, status (`open`, `assigned`, `completed`, `cancelled`), note, UTC timestamps. Filtered unique index: one open or assigned work order per engine. Checks: alert source needs a code; assigned/completed need bay and day |
+| `decision_log` | user | log_id (identity) | One row per change: work order (FK), action, from and to status, demo role (`planner`/`manager`), sim day, detail, UTC time. Append-only in the API |
+
+Allowed transitions (API, tested): open → assigned, assigned → assigned (reassign), assigned → completed, open/assigned → cancelled (reason required). Work orders never change the simulation; when the simulation has moved past one (the engine left the aircraft), the API flags it as `overtaken`, computed on read, not stored.

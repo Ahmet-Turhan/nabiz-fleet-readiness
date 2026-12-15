@@ -61,6 +61,7 @@ def main() -> None:
         run("build_fleet.py")
         run("load_simulation.py")
     run("add_engine_serials.py")      # eski kurulumlar için; yeni kurulumda değişiklik yapmaz
+    load.apply_schema(load.WORK_ORDERS)  # v1.2 iş emri tabloları; yoksa oluşturur (v1.1'den yükseltme dahil)
     load.apply_schema(config.path("src/nabiz/db/schema_powerbi.sql"))
     print("Init done.", flush=True)
 

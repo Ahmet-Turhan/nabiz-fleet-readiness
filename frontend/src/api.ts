@@ -52,6 +52,16 @@ export interface FleetSummary {
   readiness_trend: { day: number; readiness: number }[]
   notice: string
 }
+export type WoStatus = 'open' | 'assigned' | 'completed' | 'cancelled'
+export interface WorkOrder {
+  work_order_id: number; engine_id: string; serial: string; base_id: string; aircraft_id: string | null
+  source: 'alert' | 'plan' | 'manual'; source_alert: string | null; created_sim_day: number; planned_day: number | null
+  kits: string[]; assigned_bay: number | null; assigned_day: number | null; status: WoStatus; note: string | null
+  created_at: string; updated_at: string; sim_status: EngineRow['status']; overtaken: boolean
+}
+export interface WoLog { log_id: number; action: string; from_status: WoStatus | null; to_status: WoStatus; role: 'planner' | 'manager'; sim_day: number; detail: string | null; created_at: string }
+export interface WorkOrderDetail extends WorkOrder { log: WoLog[]; capacity: number }
+export interface WorkOrderList { day: number; counts: Record<WoStatus, number>; work_orders: WorkOrder[]; note: string }
 export interface Alert { code: string; severity: number; count: number; subjects: string[]; link: string }
 export interface AlertAccuracy {
   engines: number; flights: number; late_miss_rate: number; critical_flags_within_warning: number
@@ -142,6 +152,15 @@ export const postScenario = (name: string, overrides: Record<string, number>) =>
   request<ScenarioRun>('/scenarios', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, overrides }),
   })
+
+const postJson = <T>(path: string, body: unknown) =>
+  request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+export const postWorkOrder = (body: { engine: string; sim_day: number; role: string; source: string; source_alert?: string | null; note?: string }) =>
+  postJson<WorkOrderDetail>('/work-orders', body)
+
+export const postWorkOrderAction = (id: number, body: { action: string; sim_day: number; role: string; bay?: number; day?: number; detail?: string }) =>
+  postJson<WorkOrderDetail>(`/work-orders/${id}/actions`, body)
 
 interface Loaded<T> { key: string; data?: T; error?: ApiError }
 

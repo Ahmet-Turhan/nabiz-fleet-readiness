@@ -17,3 +17,4 @@ if "--no-db" not in sys.argv:
     load.create_database()
     load.apply_schema()
     print("loaded:", load.load_tables(tables))
+    load.apply_schema(load.WORK_ORDERS)      # iş emri tabloları (boş)

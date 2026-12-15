@@ -11,6 +11,7 @@ from nabiz.db.connection import database_name, get_engine
 from nabiz.fleet.generate import TABLES
 
 SCHEMA = config.path("src/nabiz/db/schema.sql")
+WORK_ORDERS = config.path("src/nabiz/db/schema_workorders.sql")
 
 
 def create_database() -> None:

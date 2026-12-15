@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useApi, type EngineDetail as Detail, type EngineList } from '../api'
 import XYChart from '../components/XYChart'
+import { WorkOrderButton } from '../components/WorkOrderButton'
+import { useActiveWorkOrders } from '../workorders'
 import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
 import { rich, useLang } from '../i18n/lang'
 import { engineSummary, drivers } from '../summary'
@@ -61,6 +63,7 @@ function Engine({ id }: { id: string }) {
   const [day] = useDay()
   const { t, lang } = useLang()
   const { data: d, error, loading } = useApi<Detail>(`/engines/${encodeURIComponent(id)}?day=${day}`)
+  const activeWo = useActiveWorkOrders(day)
   const sensors = d ? Object.keys(d.sensor_trends).filter((k) => k.startsWith('r_')) : []
   const [sensor, setSensor] = useState('')
   const active = sensors.includes(sensor) ? sensor : sensors[0]
@@ -96,6 +99,7 @@ function Engine({ id }: { id: string }) {
           <dl className="kv">
             <dt><Term k="gl.risk">{t('ed.risk_class')}</Term></dt><dd>{d.risk ? <RiskChip risk={d.risk} /> : t('ed.not_installed')}</dd>
             <dt>{t('common.status')}</dt><dd>{statusLabel(d.status)}</dd>
+            {d.aircraft_id && <><dt>{t('wo.col_action')}</dt><dd><WorkOrderButton serial={d.serial} existing={activeWo[d.serial]} source="manual" /></dd></>}
             <dt>{t('ed.planned')}</dt><dd className="measured">{plan == null ? t('ed.not_planned') : plan <= 0 ? t('ed.today') : t('ed.in_days', { n: plan, day: d.planned_removal_day ?? '' })}</dd>
             <dt>{t('ed.flown')}</dt><dd className="measured">{d.flights_flown}</dd>
             <dt><Term k="gl.interval">{t('ed.interval')}</Term></dt><dd>{t('ed.interval_text')}</dd>

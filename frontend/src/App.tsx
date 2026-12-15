@@ -1,21 +1,24 @@
-// Uygulama iskeleti: üst çubuk (5 ekran + salt okunur simülasyon günü + dil seçimi) ve yönlendirme.
+// Uygulama iskeleti: üst çubuk (6 ekran + salt okunur simülasyon günü + demo rol + dil seçimi) ve yönlendirme.
 // Zamanı ilerleten düğmeler yalnızca demo modunda görünür (D-065).
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { LANGS, useLang } from './i18n/lang'
 import { DEMO_STORE, initialDemo } from './demo'
 import { HORIZON, useDay } from './lib'
+import { ROLE_STORE, ROLES, RoleContext, initialRole, useRole, type Role } from './role'
 import EngineDetail from './pages/EngineDetail'
 import Overview from './pages/Overview'
 import Parts from './pages/Parts'
 import PlanPage from './pages/Plan'
 import ScenarioLab from './pages/ScenarioLab'
+import WorkOrders from './pages/WorkOrders'
 
 const NAV = [
   { to: '/', key: 'nav.overview' },
   { to: '/engines', key: 'nav.engines' },
   { to: '/plan', key: 'nav.plan' },
   { to: '/parts', key: 'nav.parts' },
+  { to: '/work-orders', key: 'nav.work_orders' },
   { to: '/scenarios', key: 'nav.scenarios' },
 ] as const
 
@@ -46,6 +49,30 @@ function TimeControl({ demo }: { demo: boolean }) {
   )
 }
 
+/** Demo rol seçimi: gerçek giriş yok; seçenekler "demo" olarak etiketli. */
+function RoleSwitch() {
+  const { role, setRole } = useRole()
+  const { t } = useLang()
+  return (
+    <label className="rolesw" title={t('role.hint')}>
+      <span className="visually-hidden">{t('role.label')}</span>
+      <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+        {ROLES.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
+      </select>
+    </label>
+  )
+}
+
+function useStoredRole(): [Role, (r: Role) => void] {
+  const [role, setRole] = useState<Role>(() => {
+    try { return initialRole(localStorage.getItem(ROLE_STORE)) } catch { return 'planner' }
+  })
+  useEffect(() => {
+    try { localStorage.setItem(ROLE_STORE, role) } catch { /* gizli sekme: hatırlanmaz */ }
+  }, [role])
+  return [role, setRole]
+}
+
 function LangSwitch() {
   const { lang, setLang, t } = useLang()
   return (
@@ -61,8 +88,9 @@ export default function App() {
   const { search } = useLocation()
   const { t } = useLang()
   const [demo, setDemo] = useDemo()
+  const [role, setRole] = useStoredRole()
   return (
-    <>
+    <RoleContext.Provider value={{ role, setRole }}>
       <header className="topbar">
         <div className="wrap">
           <NavLink className="wordmark" to={{ pathname: '/', search }}>NABIZ</NavLink>
@@ -73,6 +101,7 @@ export default function App() {
             ))}
           </nav>
           <TimeControl demo={demo} />
+          <RoleSwitch />
           <LangSwitch />
         </div>
       </header>
@@ -83,6 +112,7 @@ export default function App() {
           <Route path="/engines/:id" element={<EngineDetail />} />
           <Route path="/plan" element={<PlanPage />} />
           <Route path="/parts" element={<Parts />} />
+          <Route path="/work-orders" element={<WorkOrders />} />
           <Route path="/scenarios" element={<ScenarioLab />} />
           <Route path="*" element={<div className="empty"><strong>{t('app.not_found')}</strong>{t('app.not_found_hint')}</div>} />
         </Routes>
@@ -96,6 +126,6 @@ export default function App() {
           </label>
         </div>
       </footer>
-    </>
+    </RoleContext.Provider>
   )
 }
