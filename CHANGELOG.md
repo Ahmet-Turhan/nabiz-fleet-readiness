@@ -2,7 +2,7 @@
 
 All data in NABIZ is simulated. Database and API field names are unchanged in 1.1; only labels changed.
 
-## [1.1.0] – unreleased
+## [1.1.0] – 2026-12-15
 
 Realism and usability: industry terms, a decision on every screen, and measured alert quality.
 
