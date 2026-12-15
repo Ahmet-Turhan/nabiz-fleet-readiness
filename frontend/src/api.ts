@@ -52,6 +52,18 @@ export interface FleetSummary {
   readiness_trend: { day: number; readiness: number }[]
   notice: string
 }
+export interface ManagerSummary {
+  day: number
+  today: { assigned: number; ready: number; readiness: number; nmcm: number; nmcs: number
+    bases: { base_id: string; readiness: number; required: number; below_demand: boolean; assigned: number; ready: number }[] }
+  window: { from_day: number; to_day: number; days: number; mc_mean: number; base_days_below: number; nmcm_days: number; nmcs_days: number }
+  risk: { critical: number; warning: number; critical_unplanned: number; parts_risk: number }
+  actions: Record<WoStatus, number> & { overtaken: number }
+  alerts: { total: number; top: string | null }
+  outlook: { replications: number; mc_mean: number; mc_p10: number; rule_mc_mean: number; unscheduled_rate: number
+    rule_unscheduled_rate: number; cost_change: number | null } | null
+  notice: string
+}
 export type WoStatus = 'open' | 'assigned' | 'completed' | 'cancelled'
 export interface WorkOrder {
   work_order_id: number; engine_id: string; serial: string; base_id: string; aircraft_id: string | null

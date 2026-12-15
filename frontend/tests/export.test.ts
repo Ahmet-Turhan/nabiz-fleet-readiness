@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { en, tr } from '../src/i18n/messages.ts'
 import { csvCell, csvSeparator, planCsvRows, toCsv, workOrderCsvRows, logDetail } from '../src/export.ts'
 import type { Plan, WorkOrder } from '../src/api.ts'
-import { initialRole } from '../src/role.ts'
+import { HOME, initialRole } from '../src/role.ts'
 
 const T = (dict: Record<string, string>) => (k: string, v?: Record<string, string | number>) =>
   (dict[k] ?? (en as Record<string, string>)[k]).replace(/\{(\w+)\}/g, (m, x: string) => (v && x in v ? String(v[x]) : m))
@@ -55,6 +55,7 @@ test('the demo role defaults to planner and only accepts known roles', () => {
   assert.equal(initialRole(null), 'planner')
   assert.equal(initialRole('manager'), 'manager')
   assert.equal(initialRole('admin'), 'planner')
+  assert.deepEqual(HOME, { planner: '/', manager: '/summary' })
 })
 
 test('assignment log details are shown in the chosen language and other notes stay as written', () => {

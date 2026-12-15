@@ -1,12 +1,13 @@
-// Uygulama iskeleti: üst çubuk (6 ekran + salt okunur simülasyon günü + demo rol + dil seçimi) ve yönlendirme.
+// Uygulama iskeleti: üst çubuk (7 ekran + salt okunur simülasyon günü + demo rol + dil seçimi) ve yönlendirme.
 // Zamanı ilerleten düğmeler yalnızca demo modunda görünür (D-065).
-import { useEffect, useState } from 'react'
-import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { LANGS, useLang } from './i18n/lang'
 import { DEMO_STORE, initialDemo } from './demo'
 import { HORIZON, useDay } from './lib'
-import { ROLE_STORE, ROLES, RoleContext, initialRole, useRole, type Role } from './role'
+import { HOME, ROLE_STORE, ROLES, RoleContext, initialRole, useRole, type Role } from './role'
 import EngineDetail from './pages/EngineDetail'
+import ManagerSummary from './pages/ManagerSummary'
 import Overview from './pages/Overview'
 import Parts from './pages/Parts'
 import PlanPage from './pages/Plan'
@@ -15,6 +16,7 @@ import WorkOrders from './pages/WorkOrders'
 
 const NAV = [
   { to: '/', key: 'nav.overview' },
+  { to: '/summary', key: 'nav.manager' },
   { to: '/engines', key: 'nav.engines' },
   { to: '/plan', key: 'nav.plan' },
   { to: '/parts', key: 'nav.parts' },
@@ -53,10 +55,14 @@ function TimeControl({ demo }: { demo: boolean }) {
 function RoleSwitch() {
   const { role, setRole } = useRole()
   const { t } = useLang()
+  const navigate = useNavigate()
+  const { search } = useLocation()
+  // rol değişince o rolün açılış ekranına gidilir (simülasyon günü korunur)
+  const change = (r: Role) => { setRole(r); navigate({ pathname: HOME[r], search }) }
   return (
     <label className="rolesw" title={t('role.hint')}>
       <span className="visually-hidden">{t('role.label')}</span>
-      <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
+      <select value={role} onChange={(e) => change(e.target.value as Role)}>
         {ROLES.map((r) => <option key={r} value={r}>{t(`role.${r}`)}</option>)}
       </select>
     </label>
@@ -84,16 +90,29 @@ function LangSwitch() {
   )
 }
 
+/** İlk açılışta kök adres, rolün açılış ekranına yönlenir (yalnızca bir kez; sonra kullanıcı serbestçe gezer). */
+function useRoleHome(role: Role) {
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    done.current = true
+    if (pathname === '/' && HOME[role] !== '/') navigate({ pathname: HOME[role], search }, { replace: true })
+  }, [pathname, search, role, navigate])
+}
+
 export default function App() {
   const { search } = useLocation()
   const { t } = useLang()
   const [demo, setDemo] = useDemo()
   const [role, setRole] = useStoredRole()
+  useRoleHome(role)
   return (
     <RoleContext.Provider value={{ role, setRole }}>
       <header className="topbar">
         <div className="wrap">
-          <NavLink className="wordmark" to={{ pathname: '/', search }}>NABIZ</NavLink>
+          <NavLink className="wordmark" to={{ pathname: HOME[role], search }}>NABIZ</NavLink>
           <span className="chip chip--sim">{t('app.simulated')}</span>
           <nav className="nav" aria-label={t('app.nav')}>
             {NAV.map((n) => (
@@ -108,6 +127,7 @@ export default function App() {
       <main className="wrap page">
         <Routes>
           <Route path="/" element={<Overview />} />
+          <Route path="/summary" element={<ManagerSummary />} />
           <Route path="/engines" element={<EngineDetail />} />
           <Route path="/engines/:id" element={<EngineDetail />} />
           <Route path="/plan" element={<PlanPage />} />

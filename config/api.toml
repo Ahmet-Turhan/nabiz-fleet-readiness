@@ -27,3 +27,7 @@ top_reasons = 3
 # aynı türdeki uyarılar tek satırda birleştirilir.
 max_shown = 5
 bay_load_7d = 0.9                # önümüzdeki 7 günde bay doluluğu bu oranı geçerse uyarı
+
+[manager]
+# Yönetici özeti (Faz 7, C2): son kaç günün ortalaması gösterilir
+window_days = 30

@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from nabiz import config
-from nabiz.api.routes import fleet, scenarios, workorders
+from nabiz.api.routes import fleet, manager, scenarios, workorders
 from nabiz.errors import NabizError
 
 
@@ -62,6 +62,7 @@ def jsonable(errs: list[dict]) -> list[dict]:
 app.include_router(fleet.router)
 app.include_router(scenarios.router)
 app.include_router(workorders.router)
+app.include_router(manager.router)
 
 
 @app.get("/health", tags=["meta"])

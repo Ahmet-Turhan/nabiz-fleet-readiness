@@ -445,10 +445,20 @@ a:hover { color: var(--color-accent); }
 .wo-log-detail { color: var(--color-ink-2); }
 .wo-log-meta { color: var(--color-muted); font-size: var(--text-xs); }
 @media (max-width: 60rem) { .wo-layout { grid-template-columns: minmax(0, 1fr); } }
-/* Orta genişlik: menü ikinci satırda, böylece rol ve dil seçici sığar */
-@media (min-width: 60.01rem) and (max-width: 96rem) {
+/* Masaüstü: menü ikinci satırda (7 ekran + gün + rol + dil tek satıra sığmaz) */
+@media (min-width: 60.01rem) {
   .topbar .wrap { row-gap: 0; }
   .nav { order: 2; width: 100%; padding-bottom: var(--space-xs); }
 }
 @media (max-width: 40rem) { .wo-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5)) { display: none; } }
 .alert-actions { display: inline-flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+
+/* Yönetici özeti (Faz 7, C2) */
+.mg-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mg-grid .big-reading { margin-top: var(--space-xs); }
+.kv-row { display: contents; }
+.muted { color: var(--color-muted); }
+.mg-links { display: flex; flex-wrap: wrap; gap: var(--space-md); margin-top: var(--space-md); font-size: var(--text-sm); }
+.mg-links a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+@media (max-width: 75rem) { .mg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 40rem) { .mg-grid { grid-template-columns: minmax(0, 1fr); } }
