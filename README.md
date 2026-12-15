@@ -42,7 +42,14 @@ subtitles.
 per engine, the recommended removal plan by hangar bay, and kit stock. The top bar shows the simulation day; in demo mode
 (footer switch, or `?demo=1`) a time control (+1 day, +1 week, reset) moves the whole fleet through the simulated year. Engines carry fictional serial numbers (ESN-#####); the N-CMAPSS unit
 behind each one is shown as its source on the engine screen. The UI switches between English and Turkish (TR | EN
-in the top bar), numbers included (94.3% / %94,3).
+in the top bar), numbers included (94.3% / %94,3). Since v1.1 the planner also gets:
+- **Priority alerts** at the top of the overview: at most five, grouped by kind and sorted by severity (failed engines,
+  Critical engines without a planned removal, bases below demand, aircraft waiting for a spare, parts risk, nearly full
+  bays, risk class up since yesterday). Each links to the screen where the action is taken; a healthy fleet shows none.
+- **NMCM / NMCS split:** aircraft that are not mission capable are counted by cause, maintenance (NMCM) or supply,
+  waiting for a spare engine (NMCS), on the overview, in scenarios and in Power BI.
+- **One-sentence summaries** at the top of each screen and a **glossary** on every industry term (hover or tap).
+- **Plan export:** the removal plan as CSV (Excel-ready in both languages) or as a printable A4 page.
 
 | Engine detail | Maintenance plan |
 |---|---|
@@ -50,7 +57,9 @@ in the top bar), numbers included (94.3% / %94,3).
 
 **For the fleet manager** (weekly): a scenario lab that runs the same conditions under both policies on the same
 random seeds, and a three-page Power BI report (Mission Capable rate, maintenance load, scenario comparison) built from the same
-database.
+database. The lab names the bottleneck (maintenance or supply), states the MC rate reached in 9 of 10 simulated years,
+can lower the spare-engine count per base as a supply stress test, compares 2 to 4 saved scenarios side by side, and
+marks the current kit-stock target on the stock-investment curve.
 
 | Scenario lab | Mobile |
 |---|---|
@@ -104,6 +113,17 @@ Near end of life, where decisions are made (true RUL ≤ 20 flights), RMSE is 3.
 flights (82 % overall).
 
 **Fault diagnosis:** macro-F1 0.78 across 7 fault modes, from sensor data only.
+
+**Risk classes and alerts (out-of-fold, 6,825 flights):**
+
+| Measure | Value |
+|---|---|
+| Engines within 7 days of removal already flagged Critical | **96.1 %** |
+| Engines within 7 days still shown as Normal (late) | **0.9 %** |
+| Critical flags on engines truly within 30 days of removal | **85.6 %** |
+
+Using the conservative bound, early Critical flags arrive a median 21 days ahead, while the engine is already in the
+Warning window (`docs/model_report.md` §5b).
 
 **Decision layer (30 paired replications, mean ± 95 % CI):**
 

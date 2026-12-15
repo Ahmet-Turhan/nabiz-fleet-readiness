@@ -11,10 +11,10 @@ table _Measures
 		displayFolder: Runs
 		lineageTag: 514a7373-2371-5d38-9f4b-652f57d5e3ce
 
-	measure 'Avg Readiness' = AVERAGE(Runs[Readiness Mean])
+	measure 'Avg MC Rate' = AVERAGE(Runs[Readiness Mean])
 		formatString: 0.0%
 		displayFolder: Runs
-		lineageTag: a5364be4-29c6-5965-9ba8-294602ebdc29
+		lineageTag: 1249c85e-790c-5a27-b0e0-67c64a19381c
 
 	measure 'Avg Shortfall Days' = AVERAGE(Runs[Shortfall Days])
 		formatString: #,0.0
@@ -51,15 +51,15 @@ table _Measures
 		displayFolder: Runs
 		lineageTag: 6bb23f68-cd0b-516b-9cb8-e7a1f5bcbe4b
 
-	measure 'Readiness Optimized' = CALCULATE([Avg Readiness], Policy[Policy] = "optimized")
+	measure 'MC Rate Optimized' = CALCULATE([Avg MC Rate], Policy[Policy] = "optimized")
 		formatString: 0.00%
 		displayFolder: Comparison
-		lineageTag: e9925adf-0082-5e01-808b-8a2bdf242ccf
+		lineageTag: ef5ab699-f592-5bc4-a810-a042c507cd73
 
-	measure 'Readiness Rule-based' = CALCULATE([Avg Readiness], Policy[Policy] = "rule_based")
+	measure 'MC Rate Rule-based' = CALCULATE([Avg MC Rate], Policy[Policy] = "rule_based")
 		formatString: 0.00%
 		displayFolder: Comparison
-		lineageTag: 2ae3e33d-0086-59d5-83ef-8e70f5b964db
+		lineageTag: 0c402b68-cc33-5b2e-8779-52a05698af2a
 
 	measure 'Cost Optimized' = CALCULATE([Avg Total Cost], Policy[Policy] = "optimized")
 		formatString: #,0
@@ -76,10 +76,10 @@ table _Measures
 		displayFolder: Comparison
 		lineageTag: d57d66da-5564-58b3-a23f-57d7791f392b
 
-	measure 'Selected Readiness' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Readiness], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+	measure 'Selected MC Rate' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg MC Rate], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
 		formatString: 0.0%
 		displayFolder: Selected
-		lineageTag: c58492fb-e1a7-530a-b81a-d26aee976cb0
+		lineageTag: 2a18f9d6-8718-5ce0-bc5a-3ef902c72666
 
 	measure 'Selected Shortfall Days' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE([Avg Shortfall Days], Scenario[Scenario Code] = sc, Policy[Policy] = pol)
 		formatString: #,0.0
@@ -116,15 +116,15 @@ table _Measures
 		displayFolder: Selected
 		lineageTag: f51a9dcf-768c-5778-9fde-3013d75de8c1
 
-	measure 'Weekly Readiness' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Ready Aircraft Days]), SUM('Readiness Weekly'[Assigned Aircraft Days])), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+	measure 'Weekly MC Rate' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Ready Aircraft Days]), SUM('Readiness Weekly'[Assigned Aircraft Days])), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
 		formatString: 0.0%
 		displayFolder: Weekly
-		lineageTag: 0103bd32-b4cf-5103-955b-1347eb4575b9
+		lineageTag: cbd8ff5f-9c63-5590-91fc-a06f5c159637
 
-	measure 'Required Readiness' = AVERAGE(Base[Required Ready Fraction])
+	measure 'Required MC Rate' = AVERAGE(Base[Required Ready Fraction])
 		formatString: 0.0%
 		displayFolder: Weekly
-		lineageTag: d73a4877-0c46-514e-aece-093fb7fdf229
+		lineageTag: cfd68113-d132-5c34-bc59-b15e7d3dc310
 
 	measure 'Critical Engines' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Critical Engine Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
 		formatString: #,0.0
@@ -141,10 +141,15 @@ table _Measures
 		displayFolder: Weekly
 		lineageTag: 1b727137-05d6-588b-af53-4a417f54426e
 
-	measure 'Aircraft In Maintenance' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[In Maintenance Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+	measure 'NMCM Aircraft' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Nmcm Aircraft Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
 		formatString: #,0.0
 		displayFolder: Weekly
-		lineageTag: 8884634d-f419-5669-8560-d165cf7e2298
+		lineageTag: 517cbaf0-44fc-52a9-9987-7a46db037d6a
+
+	measure 'NMCS Aircraft' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(SUM('Readiness Weekly'[Nmcs Aircraft Days]), SUM('Readiness Weekly'[Run Days])) * DISTINCTCOUNT('Readiness Weekly'[Base ID]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
+		formatString: #,0.0
+		displayFolder: Weekly
+		lineageTag: 3da17343-6976-52e4-9c3b-730e6d67797d
 
 	measure 'Scheduled Removals (mean)' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN CALCULATE(DIVIDE(CALCULATE(SUM('Maintenance Weekly'[Events]), 'Maintenance Weekly'[Event Type] = "scheduled_removal"), [Detail Runs]), Scenario[Scenario Code] = sc, Policy[Policy] = pol)
 		formatString: #,0.0

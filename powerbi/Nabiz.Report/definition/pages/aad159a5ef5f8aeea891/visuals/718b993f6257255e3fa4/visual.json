@@ -1,70 +1,59 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "44061920c67960d36b82",
+  "name": "718b993f6257255e3fa4",
   "position": {
-    "x": 860,
-    "y": 468,
-    "z": 12000,
-    "width": 400,
-    "height": 110,
-    "tabOrder": 12000
+    "x": 820,
+    "y": 6,
+    "z": 2000,
+    "width": 220,
+    "height": 66,
+    "tabOrder": 2000
   },
   "visual": {
-    "visualType": "card",
+    "visualType": "slicer",
     "query": {
       "queryState": {
         "Values": {
           "projections": [
             {
               "field": {
-                "Measure": {
+                "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "_Measures"
+                      "Entity": "Scenario"
                     }
                   },
-                  "Property": "Selection Note"
+                  "Property": "Scenario"
                 }
               },
-              "queryRef": "_Measures.Selection Note",
-              "nativeQueryRef": "Selection Note"
+              "queryRef": "Scenario.Scenario",
+              "nativeQueryRef": "Scenario"
             }
           ]
         }
       }
     },
     "objects": {
-      "categoryLabels": [
+      "data": [
         {
           "properties": {
-            "show": {
+            "mode": {
               "expr": {
                 "Literal": {
-                  "Value": "false"
+                  "Value": "'Dropdown'"
                 }
               }
             }
           }
         }
       ],
-      "labels": [
+      "selection": [
         {
           "properties": {
-            "fontSize": {
+            "singleSelect": {
               "expr": {
                 "Literal": {
-                  "Value": "10D"
-                }
-              }
-            },
-            "color": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#5A6472'"
-                    }
-                  }
+                  "Value": "true"
                 }
               }
             }

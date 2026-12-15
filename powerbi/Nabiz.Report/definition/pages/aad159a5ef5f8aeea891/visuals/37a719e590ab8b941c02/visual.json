@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "6c7c096db2a17c7bff76",
+  "name": "37a719e590ab8b941c02",
   "position": {
     "x": 20,
-    "y": 468,
-    "z": 10000,
-    "width": 610,
-    "height": 238,
-    "tabOrder": 10000
+    "y": 192,
+    "z": 9000,
+    "width": 820,
+    "height": 260,
+    "tabOrder": 9000
   },
   "visual": {
     "visualType": "lineChart",
@@ -41,11 +41,29 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Aircraft In Maintenance"
+                  "Property": "Weekly MC Rate"
                 }
               },
-              "queryRef": "_Measures.Aircraft In Maintenance",
-              "nativeQueryRef": "Aircraft In Maintenance"
+              "queryRef": "_Measures.Weekly MC Rate",
+              "nativeQueryRef": "Weekly MC Rate"
+            }
+          ]
+        },
+        "Series": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Base"
+                    }
+                  },
+                  "Property": "Base Name"
+                }
+              },
+              "queryRef": "Base.Base Name",
+              "nativeQueryRef": "Base Name"
             }
           ]
         }
@@ -79,6 +97,13 @@
                 }
               }
             },
+            "strokeWidth": {
+              "expr": {
+                "Literal": {
+                  "Value": "2D"
+                }
+              }
+            },
             "showMarker": {
               "expr": {
                 "Literal": {
@@ -89,13 +114,20 @@
           }
         }
       ],
-      "valueAxis": [
+      "legend": [
         {
           "properties": {
-            "start": {
+            "show": {
               "expr": {
                 "Literal": {
-                  "Value": "0D"
+                  "Value": "true"
+                }
+              }
+            },
+            "position": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Top'"
                 }
               }
             }
@@ -117,7 +149,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Aircraft in engine maintenance (weekly mean, fleet)'"
+                  "Value": "'MC rate by week and base (demand 80 %)'"
                 }
               }
             }

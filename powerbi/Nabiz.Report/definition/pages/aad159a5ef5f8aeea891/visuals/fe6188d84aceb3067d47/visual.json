@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "1bd1bcced8010a69a0b7",
+  "name": "fe6188d84aceb3067d47",
   "position": {
     "x": 20,
-    "y": 192,
-    "z": 9000,
+    "y": 468,
+    "z": 11000,
     "width": 820,
-    "height": 260,
-    "tabOrder": 9000
+    "height": 238,
+    "tabOrder": 11000
   },
   "visual": {
-    "visualType": "lineChart",
+    "visualType": "columnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -41,29 +41,39 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Weekly Readiness"
+                  "Property": "Critical Engines"
                 }
               },
-              "queryRef": "_Measures.Weekly Readiness",
-              "nativeQueryRef": "Weekly Readiness"
-            }
-          ]
-        },
-        "Series": {
-          "projections": [
+              "queryRef": "_Measures.Critical Engines",
+              "nativeQueryRef": "Critical Engines"
+            },
             {
               "field": {
-                "Column": {
+                "Measure": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Base"
+                      "Entity": "_Measures"
                     }
                   },
-                  "Property": "Base Name"
+                  "Property": "Warning Engines"
                 }
               },
-              "queryRef": "Base.Base Name",
-              "nativeQueryRef": "Base Name"
+              "queryRef": "_Measures.Warning Engines",
+              "nativeQueryRef": "Warning Engines"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Normal Engines"
+                }
+              },
+              "queryRef": "_Measures.Normal Engines",
+              "nativeQueryRef": "Normal Engines"
             }
           ]
         }
@@ -87,30 +97,59 @@
       }
     },
     "objects": {
-      "lineStyles": [
+      "dataPoint": [
         {
           "properties": {
-            "lineChartType": {
-              "expr": {
-                "Literal": {
-                  "Value": "'linear'"
-                }
-              }
-            },
-            "strokeWidth": {
-              "expr": {
-                "Literal": {
-                  "Value": "2D"
-                }
-              }
-            },
-            "showMarker": {
-              "expr": {
-                "Literal": {
-                  "Value": "false"
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#C0392B'"
+                    }
+                  }
                 }
               }
             }
+          },
+          "selector": {
+            "metadata": "_Measures.Critical Engines"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#D69A1E'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Warning Engines"
+          }
+        },
+        {
+          "properties": {
+            "fill": {
+              "solid": {
+                "color": {
+                  "expr": {
+                    "Literal": {
+                      "Value": "'#8FB8A6'"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "selector": {
+            "metadata": "_Measures.Normal Engines"
           }
         }
       ],
@@ -149,7 +188,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Readiness by week and base (demand 80 %)'"
+                  "Value": "'Risk distribution: installed engines by risk class (weekly mean)'"
                 }
               }
             }

@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "970536f86cd775043a33",
+  "name": "05c7b449caa8f0ccc045",
   "position": {
-    "x": 773,
+    "x": 271,
     "y": 84,
-    "z": 7000,
+    "z": 5000,
     "width": 235,
     "height": 100,
-    "tabOrder": 7000
+    "tabOrder": 5000
   },
   "visual": {
     "visualType": "card",
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Aircraft Down Days"
+                  "Property": "Selected Shortfall Days"
                 }
               },
-              "queryRef": "_Measures.Selected Aircraft Down Days",
-              "nativeQueryRef": "Selected Aircraft Down Days"
+              "queryRef": "_Measures.Selected Shortfall Days",
+              "nativeQueryRef": "Selected Shortfall Days"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Aircraft-days down'"
+                  "Value": "'Days below demand'"
                 }
               }
             }

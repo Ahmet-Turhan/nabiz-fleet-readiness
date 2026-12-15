@@ -1,6 +1,6 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "68510259abd7a3f41ead",
+  "name": "a4235647f596b5739e7c",
   "position": {
     "x": 20,
     "y": 84,
@@ -23,11 +23,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Selected Readiness"
+                  "Property": "Selected MC Rate"
                 }
               },
-              "queryRef": "_Measures.Selected Readiness",
-              "nativeQueryRef": "Selected Readiness"
+              "queryRef": "_Measures.Selected MC Rate",
+              "nativeQueryRef": "Selected MC Rate"
             }
           ]
         }
@@ -75,7 +75,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Readiness'"
+                  "Value": "'MC rate (engine)'"
                 }
               }
             }

@@ -37,9 +37,11 @@ def wait_for_db(timeout_s: int = 180) -> None:
 
 
 def already_loaded() -> bool:
+    """Simülasyon tabloları dolu ve güncel şemada mı? v1.0 kurulumunda kpi_daily.nmcm yoktur (v1.1, D-066): yeniden yüklenir."""
     with get_engine().connect() as c:
         exists = c.execute(text("SELECT OBJECT_ID('dbo.scenario_run')")).scalar()
-        return bool(exists) and c.execute(text("SELECT COUNT(*) FROM dbo.scenario_run")).scalar() > 0
+        current = c.execute(text("SELECT COL_LENGTH('dbo.kpi_daily', 'nmcm')")).scalar() is not None
+        return bool(exists) and current and c.execute(text("SELECT COUNT(*) FROM dbo.scenario_run")).scalar() > 0
 
 
 def run(script: str) -> None:

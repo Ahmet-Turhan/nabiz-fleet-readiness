@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "90e1c9f73cdf1fb1a246",
+  "name": "3fcdf73fd2ee5a62e7ad",
   "position": {
-    "x": 860,
-    "y": 192,
+    "x": 20,
+    "y": 468,
     "z": 10000,
-    "width": 400,
-    "height": 260,
+    "width": 610,
+    "height": 238,
     "tabOrder": 10000
   },
   "visual": {
-    "visualType": "clusteredColumnChart",
+    "visualType": "columnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Base"
+                      "Entity": "Week"
                     }
                   },
-                  "Property": "Base Name"
+                  "Property": "Week"
                 }
               },
-              "queryRef": "Base.Base Name",
-              "nativeQueryRef": "Base Name"
+              "queryRef": "Week.Week",
+              "nativeQueryRef": "Week"
             }
           ]
         },
@@ -41,11 +41,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Weekly Readiness"
+                  "Property": "NMCM Aircraft"
                 }
               },
-              "queryRef": "_Measures.Weekly Readiness",
-              "nativeQueryRef": "Weekly Readiness"
+              "queryRef": "_Measures.NMCM Aircraft",
+              "nativeQueryRef": "NMCM Aircraft"
             },
             {
               "field": {
@@ -55,37 +55,34 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Required Readiness"
+                  "Property": "NMCS Aircraft"
                 }
               },
-              "queryRef": "_Measures.Required Readiness",
-              "nativeQueryRef": "Required Readiness"
+              "queryRef": "_Measures.NMCS Aircraft",
+              "nativeQueryRef": "NMCS Aircraft"
             }
           ]
         }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Week"
+                  }
+                },
+                "Property": "Week"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
       }
     },
     "objects": {
-      "valueAxis": [
-        {
-          "properties": {
-            "start": {
-              "expr": {
-                "Literal": {
-                  "Value": "0D"
-                }
-              }
-            },
-            "end": {
-              "expr": {
-                "Literal": {
-                  "Value": "1D"
-                }
-              }
-            }
-          }
-        }
-      ],
       "dataPoint": [
         {
           "properties": {
@@ -102,7 +99,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Weekly Readiness"
+            "metadata": "_Measures.NMCM Aircraft"
           }
         },
         {
@@ -112,7 +109,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#B8C0CB'"
+                      "Value": "'#D69A1E'"
                     }
                   }
                 }
@@ -120,7 +117,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Required Readiness"
+            "metadata": "_Measures.NMCS Aircraft"
           }
         }
       ],
@@ -144,13 +141,13 @@
           }
         }
       ],
-      "labels": [
+      "valueAxis": [
         {
           "properties": {
-            "show": {
+            "start": {
               "expr": {
                 "Literal": {
-                  "Value": "true"
+                  "Value": "0D"
                 }
               }
             }
@@ -172,7 +169,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Readiness against demand by base'"
+                  "Value": "'Aircraft not mission capable by cause: NMCM maintenance, NMCS supply (weekly mean)'"
                 }
               }
             }

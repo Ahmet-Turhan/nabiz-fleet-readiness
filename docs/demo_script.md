@@ -12,7 +12,7 @@ Turkish once to show the language option.
 
 ## Before recording
 1. `docker compose up -d` and open http://localhost:8080/?day=77 in Chrome, zoom 100 %, window 1920 × 1080.
-2. Open Power BI Desktop with `powerbi/Nabiz.pbip`, refreshed, on page *Fleet Readiness*.
+2. Open Power BI Desktop with `powerbi/Nabiz.pbip`, refreshed, on page *Fleet MC Rate*.
 3. Close notifications (Windows: Focus assist / Do not disturb). Hide the bookmarks bar (Ctrl+Shift+B).
 4. Recorder: OBS Studio (free) recording the whole screen, or Xbox Game Bar (Win+Alt+R, records one window only, so
    switching to Power BI needs a second clip). Edit and add captions in Clipchamp (built into Windows 11).
@@ -30,7 +30,7 @@ Turkish once to show the language option.
 | 1:15–1:45 | **Scenario 3.** Maintenance plan. Show the bay timeline (ESN-35118 on day 78, Training bay 1). Toggle "Rule-based", then back. Scroll to "Does optimization pay off?". | "The planner gets a removal plan that respects hangar bays, spare engines and kits, recomputed every week. It can be compared with a simple rule-based plan. And honestly: under normal conditions the optimiser is not better than a well-designed rule, and the screen says so." |
 | 1:45–2:00 | Press **+1 week** twice. The day counter and the overview change. | "Time can be moved forward: the whole fleet is simulated day by day, so the planner sees how risks develop." |
 | 2:00–2:25 | **Scenario 4.** Scenario lab. Set flight tempo 1.3×, kit lead time 2×, click "Run 10 replications". Wait for the result: readiness falls 9.9 points to 88.5 %; recommended vs rule-based +4.0 ± 0.8 points. | "A fleet manager asks what if. Thirty percent more flying, and kits take twice as long. Ten simulated years run under both policies on the same random seeds. Readiness drops about ten points, and here the recommended policy wins by four points, because it orders kits for the predicted fault before the engine comes off." |
-| 2:25–2:45 | **Scenario 5.** Power BI: *Fleet Readiness* (98.4 % card, weekly readiness by base, risk distribution), then *Scenario Comparison*. | "For weekly reporting, the same database feeds a Power BI report: readiness against demand by base, the risk distribution over the year, and every scenario compared, including the one we just ran." |
+| 2:25–2:45 | **Scenario 5.** Power BI: *Fleet MC Rate* (98.4 % card, weekly MC rate by base, risk distribution), then *Scenario Comparison*. | "For weekly reporting, the same database feeds a Power BI report: readiness against demand by base, the risk distribution over the year, and every scenario compared, including the one we just ran." |
 | 2:45–2:55 | **Scenario 6.** Chrome DevTools device mode (Ctrl+Shift+M, iPhone 12 Pro), overview and one engine. Tap **TR** in the top bar, then **EN** again. | "The operations screen also works on a phone, for the hangar floor, in English or Turkish." |
 | 2:55–3:00 | GitHub repository page or the architecture diagram in the README. | "Python, SQL Server, FastAPI, React and Power BI, tested and running with one Docker command. Thanks for watching." |
 

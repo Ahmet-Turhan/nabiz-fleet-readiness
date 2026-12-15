@@ -87,6 +87,26 @@ table 'Readiness Weekly'
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Nmcm Aircraft Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 412ffde1-d289-5e98-9fbd-cacabde92dae
+		summarizeBy: none
+		sourceColumn: nmcm_aircraft_days
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Nmcs Aircraft Days'
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: bee807c7-e7fd-5572-9d75-438844e7f6bd
+		summarizeBy: none
+		sourceColumn: nmcs_aircraft_days
+
+		annotation SummarizationSetBy = Automatic
+
 	column 'Critical Engine Days'
 		dataType: int64
 		formatString: #,0

@@ -41,11 +41,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Readiness Optimized"
+                  "Property": "MC Rate Optimized"
                 }
               },
-              "queryRef": "_Measures.Readiness Optimized",
-              "nativeQueryRef": "Readiness Optimized"
+              "queryRef": "_Measures.MC Rate Optimized",
+              "nativeQueryRef": "MC Rate Optimized"
             },
             {
               "field": {
@@ -55,11 +55,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Readiness Rule-based"
+                  "Property": "MC Rate Rule-based"
                 }
               },
-              "queryRef": "_Measures.Readiness Rule-based",
-              "nativeQueryRef": "Readiness Rule-based"
+              "queryRef": "_Measures.MC Rate Rule-based",
+              "nativeQueryRef": "MC Rate Rule-based"
             }
           ]
         }
@@ -99,7 +99,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Readiness Optimized"
+            "metadata": "_Measures.MC Rate Optimized"
           }
         },
         {
@@ -117,7 +117,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Readiness Rule-based"
+            "metadata": "_Measures.MC Rate Rule-based"
           }
         }
       ],
@@ -169,7 +169,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Readiness by scenario: recommended against rule-based'"
+                  "Value": "'MC rate by scenario: recommended against rule-based'"
                 }
               }
             }

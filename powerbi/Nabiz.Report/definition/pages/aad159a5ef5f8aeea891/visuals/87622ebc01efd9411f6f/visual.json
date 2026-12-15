@@ -1,13 +1,13 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "f581baa8596fa3052243",
+  "name": "87622ebc01efd9411f6f",
   "position": {
-    "x": 12,
-    "y": 4,
-    "z": 1000,
-    "width": 800,
-    "height": 70,
-    "tabOrder": 1000
+    "x": 860,
+    "y": 588,
+    "z": 13000,
+    "width": 400,
+    "height": 118,
+    "tabOrder": 13000
   },
   "visual": {
     "visualType": "textbox",
@@ -19,7 +19,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Fleet Readiness",
+                    "value": "How to read",
                     "textStyle": {
                       "fontFamily": "Segoe UI Semibold",
                       "fontSize": "18pt",
@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Are we ready, and where is the risk? Cards: per year, mean of replications; readiness is engine-related, days below demand are base-days, cost is relative. Simulated fleet (NASA N-CMAPSS engines). Readiness counts engine-related causes only. Costs in relative units.",
+                    "value": "Critical: conservative remaining life under 7 days. Warning: 7 to 30 days. Risk uses the lower bound of the 80 % prediction interval. Pick a scenario and a policy at the top right; with nothing picked the page shows normal conditions under the recommended policy.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#5A6472"

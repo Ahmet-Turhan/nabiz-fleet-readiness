@@ -2,7 +2,7 @@
 
 1. SQL Server'da salt-okunur view'ları kurar (src/nabiz/db/schema_powerbi.sql).
 2. Sütunları INFORMATION_SCHEMA'dan okuyup semantik modeli (tablolar, ilişkiler, DAX ölçüleri) yazar.
-3. 3 sayfalık raporu yazar: Fleet Readiness, Maintenance Load, Scenario Comparison.
+3. 3 sayfalık raporu yazar: Fleet MC Rate, Maintenance Load, Scenario Comparison.
 İskelet (şema sürümleri, temel tema) Power BI Desktop'ta kaydedilmiş bir projeden gelir: powerbi/Nabiz.*
 Yapı, kullanıcının credit-risk-analytics projesindeki tools/build_pbip.py ile aynıdır.
 Power BI Desktop KAPALI olmalı. Kullanım: python scripts/build_powerbi.py
@@ -90,7 +90,7 @@ MEASURES = [
     # Koşu özetleri: senaryo x politika başına seed ortalaması (Runs tablosu, yıllık)
     ("Replications", "COUNTROWS(Runs)", FMT_INT, "Runs"),
     ("Detail Runs", "CALCULATE(COUNTROWS(Runs), Runs[Has Detail] = TRUE())", FMT_INT, "Runs"),
-    ("Avg Readiness", "AVERAGE(Runs[Readiness Mean])", FMT_PCT, "Runs"),
+    ("Avg MC Rate", "AVERAGE(Runs[Readiness Mean])", FMT_PCT, "Runs"),
     ("Avg Shortfall Days", "AVERAGE(Runs[Shortfall Days])", FMT_DEC, "Runs"),
     ("Avg Removals", "AVERAGE(Runs[Removals])", FMT_DEC, "Runs"),
     ("Avg Unscheduled Removals", "AVERAGE(Runs[Unscheduled Removals])", FMT_DEC, "Runs"),
@@ -99,13 +99,13 @@ MEASURES = [
     ("Avg Aircraft Down Days", "AVERAGE(Runs[Aircraft Down Days])", FMT_DEC, "Runs"),
     ("Avg Total Cost", "AVERAGE(Runs[Total Cost])", FMT_INT, "Runs"),
     # Senaryo karşılaştırması (sayfa 3): önerilen politika ile kural tabanlı, aynı seed'ler
-    ("Readiness Optimized", 'CALCULATE([Avg Readiness], Policy[Policy] = "optimized")', FMT_PCT2, "Comparison"),
-    ("Readiness Rule-based", 'CALCULATE([Avg Readiness], Policy[Policy] = "rule_based")', FMT_PCT2, "Comparison"),
+    ("MC Rate Optimized", 'CALCULATE([Avg MC Rate], Policy[Policy] = "optimized")', FMT_PCT2, "Comparison"),
+    ("MC Rate Rule-based", 'CALCULATE([Avg MC Rate], Policy[Policy] = "rule_based")', FMT_PCT2, "Comparison"),
     ("Cost Optimized", 'CALCULATE([Avg Total Cost], Policy[Policy] = "optimized")', FMT_INT, "Comparison"),
     ("Cost Rule-based", 'CALCULATE([Avg Total Cost], Policy[Policy] = "rule_based")', FMT_INT, "Comparison"),
     ("Cost Change vs Rule-based", "DIVIDE([Cost Optimized] - [Cost Rule-based], [Cost Rule-based])", FMT_PCT, "Comparison"),
     # Seçili senaryo (sayfa 1-2)
-    ("Selected Readiness", sel("[Avg Readiness]"), FMT_PCT, "Selected"),
+    ("Selected MC Rate", sel("[Avg MC Rate]"), FMT_PCT, "Selected"),
     ("Selected Shortfall Days", sel("[Avg Shortfall Days]"), FMT_DEC, "Selected"),
     ("Selected Removals", sel("[Avg Removals]"), FMT_DEC, "Selected"),
     ("Selected Unscheduled Removals", sel("[Avg Unscheduled Removals]"), FMT_DEC, "Selected"),
@@ -113,13 +113,15 @@ MEASURES = [
     ("Selected Kit Wait Days", sel("[Avg Kit Wait Days]"), FMT_DEC, "Selected"),
     ("Selected Aircraft Down Days", sel("[Avg Aircraft Down Days]"), FMT_DEC, "Selected"),
     ("Selected Total Cost", sel("[Avg Total Cost]"), FMT_INT, "Selected"),
-    ("Weekly Readiness", sel("DIVIDE(SUM('Readiness Weekly'[Ready Aircraft Days]), "
+    ("Weekly MC Rate", sel("DIVIDE(SUM('Readiness Weekly'[Ready Aircraft Days]), "
                              "SUM('Readiness Weekly'[Assigned Aircraft Days]))"), FMT_PCT, "Weekly"),
-    ("Required Readiness", "AVERAGE(Base[Required Ready Fraction])", FMT_PCT, "Weekly"),
+    ("Required MC Rate", "AVERAGE(Base[Required Ready Fraction])", FMT_PCT, "Weekly"),
     ("Critical Engines", sel(per_week("Critical Engine Days")), FMT_DEC, "Weekly"),
     ("Warning Engines", sel(per_week("Warning Engine Days")), FMT_DEC, "Weekly"),
     ("Normal Engines", sel(per_week("Normal Engine Days")), FMT_DEC, "Weekly"),
-    ("Aircraft In Maintenance", sel(per_week("In Maintenance Days")), FMT_DEC, "Weekly"),
+    # Göreve hazır olmayan uçak, nedene göre (K11, K12): NMCM bakım, NMCS tedarik (yedek motor bekliyor)
+    ("NMCM Aircraft", sel(per_week("Nmcm Aircraft Days")), FMT_DEC, "Weekly"),
+    ("NMCS Aircraft", sel(per_week("Nmcs Aircraft Days")), FMT_DEC, "Weekly"),
     ("Scheduled Removals (mean)", sel(f"DIVIDE({events('scheduled_removal')}, [Detail Runs])"), FMT_DEC, "Weekly"),
     ("Unscheduled Removals (mean)", sel(f"DIVIDE({events('unscheduled_removal')}, [Detail Runs])"), FMT_DEC, "Weekly"),
     ("Kit Wait per Kit", sel("DIVIDE(CALCULATE(SUM('Maintenance Weekly'[Kit Wait Days]), "
@@ -389,30 +391,31 @@ def measure_colors(pairs) -> list:
 
 
 def build_pages() -> list[Page]:
-    sim = "Simulated fleet (NASA N-CMAPSS engines). Readiness counts engine-related causes only. Costs in relative units."
+    sim = ("Simulated fleet (NASA N-CMAPSS engines). Mission Capable (MC) rate counts engine-related causes only. "
+           "Costs in relative units.")
     Y = Page.CONTENT_Y
     risk = THEME["risk"]
 
-    p1 = Page("Fleet Readiness", "Are we ready, and where is the risk? Cards: per year, mean of replications; "
-              "readiness is engine-related, days below demand are base-days, cost is relative. " + sim)
-    p1.cards([("Selected Readiness", "Readiness"),
+    p1 = Page("Fleet MC Rate", "Are we mission capable, and where is the risk? Cards: per year, mean of replications; "
+              "days below demand are base-days. " + sim)
+    p1.cards([("Selected MC Rate", "MC rate (engine)"),
               ("Selected Shortfall Days", "Days below demand"),
               ("Selected Unscheduled Removals", "Unscheduled removals"),
               ("Selected Aircraft Down Days", "Aircraft-days down"),
               ("Selected Total Cost", "Total cost")])
     p1.visual("lineChart", (20, Y + 108, 820, 260),
-              {"Category": [col("Week", "week")], "Y": [meas("Weekly Readiness")], "Series": [col("Base", "base_name")]},
-              title="Readiness by week and base (demand 80 %)",
+              {"Category": [col("Week", "week")], "Y": [meas("Weekly MC Rate")], "Series": [col("Base", "base_name")]},
+              title="MC rate by week and base (demand 80 %)",
               objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "strokeWidth": lit(2),
                                                       "showMarker": lit(False)}}],
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]},
               sort=(col("Week", "week"), "Ascending"))
     p1.visual("clusteredColumnChart", (860, Y + 108, 400, 260),
-              {"Category": [col("Base", "base_name")], "Y": [meas("Weekly Readiness"), meas("Required Readiness")]},
-              title="Readiness against demand by base", labels=True,
+              {"Category": [col("Base", "base_name")], "Y": [meas("Weekly MC Rate"), meas("Required MC Rate")]},
+              title="MC rate against demand by base", labels=True,
               objects={"valueAxis": [{"properties": {"start": lit(0), "end": lit(1)}}],
-                       "dataPoint": measure_colors([("Weekly Readiness", THEME["categorical"][0]),
-                                                    ("Required Readiness", THEME["context"])]),
+                       "dataPoint": measure_colors([("Weekly MC Rate", THEME["categorical"][0]),
+                                                    ("Required MC Rate", THEME["context"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
     p1.visual("columnChart", (20, Y + 384, 820, 238),
               {"Category": [col("Week", "week")],
@@ -449,10 +452,13 @@ def build_pages() -> list[Page]:
               objects={"dataPoint": measure_colors([("Scheduled Removals (mean)", THEME["categorical"][0]),
                                                     ("Unscheduled Removals (mean)", risk["critical"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
-    p2.visual("lineChart", (20, Y + 384, 610, 238),
-              {"Category": [col("Week", "week")], "Y": [meas("Aircraft In Maintenance")]},
-              title="Aircraft in engine maintenance (weekly mean, fleet)", sort=(col("Week", "week"), "Ascending"),
-              objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "showMarker": lit(False)}}],
+    p2.visual("columnChart", (20, Y + 384, 610, 238),
+              {"Category": [col("Week", "week")], "Y": [meas("NMCM Aircraft"), meas("NMCS Aircraft")]},
+              title="Aircraft not mission capable by cause: NMCM maintenance, NMCS supply (weekly mean)",
+              sort=(col("Week", "week"), "Ascending"),
+              objects={"dataPoint": measure_colors([("NMCM Aircraft", THEME["categorical"][0]),
+                                                    ("NMCS Aircraft", risk["warning"])]),
+                       "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}],
                        "valueAxis": [{"properties": {"start": lit(0)}}]})
     p2.visual("lineChart", (650, Y + 384, 610, 238),
               {"Category": [col("Week", "week")], "Y": [meas("Kit Wait per Kit")]},
@@ -465,11 +471,11 @@ def build_pages() -> list[Page]:
               "What if conditions change, and does the recommended policy help? Means of the replications; "
               "confidence intervals in docs/simulation_report.md. " + sim, selection=False)
     p3.visual("clusteredBarChart", (20, Y, 610, 330),
-              {"Category": [col("Scenario", "scenario")], "Y": [meas("Readiness Optimized"), meas("Readiness Rule-based")]},
-              title="Readiness by scenario: recommended against rule-based", labels=True,
+              {"Category": [col("Scenario", "scenario")], "Y": [meas("MC Rate Optimized"), meas("MC Rate Rule-based")]},
+              title="MC rate by scenario: recommended against rule-based", labels=True,
               sort=(col("Scenario", "scenario"), "Ascending"),
-              objects={"dataPoint": measure_colors([("Readiness Optimized", THEME["categorical"][0]),
-                                                    ("Readiness Rule-based", THEME["context"])]),
+              objects={"dataPoint": measure_colors([("MC Rate Optimized", THEME["categorical"][0]),
+                                                    ("MC Rate Rule-based", THEME["context"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
     p3.visual("clusteredBarChart", (650, Y, 610, 330),
               {"Category": [col("Scenario", "scenario")], "Y": [meas("Cost Change vs Rule-based")]},
@@ -478,7 +484,7 @@ def build_pages() -> list[Page]:
               objects={"dataPoint": measure_colors([("Cost Change vs Rule-based", THEME["categorical"][1])])})
     p3.visual("tableEx", (20, Y + 346, 1240, 276),
               {"Values": [col("Scenario", "scenario"), col("Scenario", "scenario_source"), col("Policy", "policy_label"),
-                          meas("Avg Readiness"), meas("Avg Shortfall Days"), meas("Avg Unscheduled Removals"),
+                          meas("Avg MC Rate"), meas("Avg Shortfall Days"), meas("Avg Unscheduled Removals"),
                           meas("Avg Kit Wait Days"), meas("Avg Total Cost"), meas("Replications")]},
               title="All scenarios and policies (includes scenarios saved from the Scenario lab)",
               sort=(col("Scenario", "scenario"), "Ascending"),

@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "How much work, and what slows it down? Cards: per year, mean of replications; kit wait is per overhaul. Simulated fleet (NASA N-CMAPSS engines). Readiness counts engine-related causes only. Costs in relative units.",
+                    "value": "How much work, and what slows it down? Cards: per year, mean of replications; kit wait is per overhaul. Simulated fleet (NASA N-CMAPSS engines). Mission Capable (MC) rate counts engine-related causes only. Costs in relative units.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#5A6472"

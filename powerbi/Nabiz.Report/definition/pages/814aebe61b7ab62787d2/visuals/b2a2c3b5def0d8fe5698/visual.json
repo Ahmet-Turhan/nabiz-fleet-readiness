@@ -65,11 +65,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Avg Readiness"
+                  "Property": "Avg MC Rate"
                 }
               },
-              "queryRef": "_Measures.Avg Readiness",
-              "nativeQueryRef": "Avg Readiness"
+              "queryRef": "_Measures.Avg MC Rate",
+              "nativeQueryRef": "Avg MC Rate"
             },
             {
               "field": {

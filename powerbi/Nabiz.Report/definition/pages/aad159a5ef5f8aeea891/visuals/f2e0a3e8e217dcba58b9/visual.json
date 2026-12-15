@@ -1,16 +1,16 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
-  "name": "37a2baa2213d48f2be5c",
+  "name": "f2e0a3e8e217dcba58b9",
   "position": {
-    "x": 20,
-    "y": 468,
-    "z": 11000,
-    "width": 820,
-    "height": 238,
-    "tabOrder": 11000
+    "x": 860,
+    "y": 192,
+    "z": 10000,
+    "width": 400,
+    "height": 260,
+    "tabOrder": 10000
   },
   "visual": {
-    "visualType": "columnChart",
+    "visualType": "clusteredColumnChart",
     "query": {
       "queryState": {
         "Category": {
@@ -20,14 +20,14 @@
                 "Column": {
                   "Expression": {
                     "SourceRef": {
-                      "Entity": "Week"
+                      "Entity": "Base"
                     }
                   },
-                  "Property": "Week"
+                  "Property": "Base Name"
                 }
               },
-              "queryRef": "Week.Week",
-              "nativeQueryRef": "Week"
+              "queryRef": "Base.Base Name",
+              "nativeQueryRef": "Base Name"
             }
           ]
         },
@@ -41,11 +41,11 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Critical Engines"
+                  "Property": "Weekly MC Rate"
                 }
               },
-              "queryRef": "_Measures.Critical Engines",
-              "nativeQueryRef": "Critical Engines"
+              "queryRef": "_Measures.Weekly MC Rate",
+              "nativeQueryRef": "Weekly MC Rate"
             },
             {
               "field": {
@@ -55,48 +55,37 @@
                       "Entity": "_Measures"
                     }
                   },
-                  "Property": "Warning Engines"
+                  "Property": "Required MC Rate"
                 }
               },
-              "queryRef": "_Measures.Warning Engines",
-              "nativeQueryRef": "Warning Engines"
-            },
-            {
-              "field": {
-                "Measure": {
-                  "Expression": {
-                    "SourceRef": {
-                      "Entity": "_Measures"
-                    }
-                  },
-                  "Property": "Normal Engines"
-                }
-              },
-              "queryRef": "_Measures.Normal Engines",
-              "nativeQueryRef": "Normal Engines"
+              "queryRef": "_Measures.Required MC Rate",
+              "nativeQueryRef": "Required MC Rate"
             }
           ]
         }
-      },
-      "sortDefinition": {
-        "sort": [
-          {
-            "field": {
-              "Column": {
-                "Expression": {
-                  "SourceRef": {
-                    "Entity": "Week"
-                  }
-                },
-                "Property": "Week"
-              }
-            },
-            "direction": "Ascending"
-          }
-        ]
       }
     },
     "objects": {
+      "valueAxis": [
+        {
+          "properties": {
+            "start": {
+              "expr": {
+                "Literal": {
+                  "Value": "0D"
+                }
+              }
+            },
+            "end": {
+              "expr": {
+                "Literal": {
+                  "Value": "1D"
+                }
+              }
+            }
+          }
+        }
+      ],
       "dataPoint": [
         {
           "properties": {
@@ -105,7 +94,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#C0392B'"
+                      "Value": "'#2F6DB5'"
                     }
                   }
                 }
@@ -113,7 +102,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Critical Engines"
+            "metadata": "_Measures.Weekly MC Rate"
           }
         },
         {
@@ -123,7 +112,7 @@
                 "color": {
                   "expr": {
                     "Literal": {
-                      "Value": "'#D69A1E'"
+                      "Value": "'#B8C0CB'"
                     }
                   }
                 }
@@ -131,25 +120,7 @@
             }
           },
           "selector": {
-            "metadata": "_Measures.Warning Engines"
-          }
-        },
-        {
-          "properties": {
-            "fill": {
-              "solid": {
-                "color": {
-                  "expr": {
-                    "Literal": {
-                      "Value": "'#8FB8A6'"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "selector": {
-            "metadata": "_Measures.Normal Engines"
+            "metadata": "_Measures.Required MC Rate"
           }
         }
       ],
@@ -172,6 +143,19 @@
             }
           }
         }
+      ],
+      "labels": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            }
+          }
+        }
       ]
     },
     "visualContainerObjects": {
@@ -188,7 +172,7 @@
             "text": {
               "expr": {
                 "Literal": {
-                  "Value": "'Risk distribution: installed engines by risk class (weekly mean)'"
+                  "Value": "'MC rate against demand by base'"
                 }
               }
             }

@@ -1,7 +1,7 @@
 {
   "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
-  "name": "5d13d281b2599a2cd907",
-  "displayName": "Fleet Readiness",
+  "name": "aad159a5ef5f8aeea891",
+  "displayName": "Fleet MC Rate",
   "displayOption": "FitToPage",
   "height": 720,
   "width": 1280
