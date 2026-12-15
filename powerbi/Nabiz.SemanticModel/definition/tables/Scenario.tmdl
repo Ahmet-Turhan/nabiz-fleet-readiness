@@ -35,6 +35,23 @@ table Scenario
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Scenario Tr'
+		dataType: string
+		sortByColumn: 'Sort Order'
+		lineageTag: 18d791a5-2f45-539d-9d9e-5bf5c074fcb0
+		summarizeBy: none
+		sourceColumn: scenario_tr
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Scenario Source Tr'
+		dataType: string
+		lineageTag: 41e56412-7bf5-553d-81e9-e5cc7a360db8
+		summarizeBy: none
+		sourceColumn: scenario_source_tr
+
+		annotation SummarizationSetBy = Automatic
+
 	column Parameters
 		dataType: string
 		isHidden

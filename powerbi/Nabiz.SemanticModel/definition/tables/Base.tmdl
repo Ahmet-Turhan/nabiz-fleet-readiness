@@ -44,6 +44,14 @@ table Base
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Base Name Tr'
+		dataType: string
+		lineageTag: 3109ac54-e8ae-5328-8970-a16f855e1632
+		summarizeBy: none
+		sourceColumn: base_name_tr
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Base = m
 		mode: import
 		source =

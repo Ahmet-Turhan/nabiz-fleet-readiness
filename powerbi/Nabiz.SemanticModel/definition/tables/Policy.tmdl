@@ -37,6 +37,15 @@ table Policy
 
 		annotation SummarizationSetBy = Automatic
 
+	column 'Policy Label Tr'
+		dataType: string
+		sortByColumn: 'Sort Order'
+		lineageTag: 4f922e3d-75af-585d-a7d0-d247e9fa682b
+		summarizeBy: none
+		sourceColumn: policy_label_tr
+
+		annotation SummarizationSetBy = Automatic
+
 	partition Policy = m
 		mode: import
 		source =

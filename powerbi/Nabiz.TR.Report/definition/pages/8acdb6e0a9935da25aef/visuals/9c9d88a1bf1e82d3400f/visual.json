@@ -1,0 +1,225 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json",
+  "name": "9c9d88a1bf1e82d3400f",
+  "position": {
+    "x": 20,
+    "y": 430,
+    "z": 4000,
+    "width": 1240,
+    "height": 276,
+    "tabOrder": 4000
+  },
+  "visual": {
+    "visualType": "tableEx",
+    "query": {
+      "queryState": {
+        "Values": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Scenario"
+                    }
+                  },
+                  "Property": "Scenario Tr"
+                }
+              },
+              "queryRef": "Scenario.Scenario Tr",
+              "nativeQueryRef": "Scenario Tr",
+              "displayName": "Senaryo"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Scenario"
+                    }
+                  },
+                  "Property": "Scenario Source Tr"
+                }
+              },
+              "queryRef": "Scenario.Scenario Source Tr",
+              "nativeQueryRef": "Scenario Source Tr",
+              "displayName": "Kaynak"
+            },
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "Policy"
+                    }
+                  },
+                  "Property": "Policy Label Tr"
+                }
+              },
+              "queryRef": "Policy.Policy Label Tr",
+              "nativeQueryRef": "Policy Label Tr",
+              "displayName": "Politika"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg MC Rate"
+                }
+              },
+              "queryRef": "_Measures.Avg MC Rate",
+              "nativeQueryRef": "Avg MC Rate",
+              "displayName": "Göreve hazır oranı"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Shortfall Days"
+                }
+              },
+              "queryRef": "_Measures.Avg Shortfall Days",
+              "nativeQueryRef": "Avg Shortfall Days",
+              "displayName": "İhtiyaç altı gün"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Unscheduled Removals"
+                }
+              },
+              "queryRef": "_Measures.Avg Unscheduled Removals",
+              "nativeQueryRef": "Avg Unscheduled Removals",
+              "displayName": "Plansız söküm"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Kit Wait Days"
+                }
+              },
+              "queryRef": "_Measures.Avg Kit Wait Days",
+              "nativeQueryRef": "Avg Kit Wait Days",
+              "displayName": "Kit bekleme (gün)"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Total Cost"
+                }
+              },
+              "queryRef": "_Measures.Avg Total Cost",
+              "nativeQueryRef": "Avg Total Cost",
+              "displayName": "Toplam maliyet"
+            },
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Replications"
+                }
+              },
+              "queryRef": "_Measures.Replications",
+              "nativeQueryRef": "Replications",
+              "displayName": "Tekrar"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Column": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "Scenario"
+                  }
+                },
+                "Property": "Scenario Tr"
+              }
+            },
+            "direction": "Ascending"
+          }
+        ]
+      }
+    },
+    "objects": {
+      "total": [
+        {
+          "properties": {
+            "totals": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visualContainerObjects": {
+      "title": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "true"
+                }
+              }
+            },
+            "text": {
+              "expr": {
+                "Literal": {
+                  "Value": "'Bütün senaryolar ve politikalar (Senaryo laboratuvarında kaydedilenler dahil)'"
+                }
+              }
+            }
+          }
+        }
+      ],
+      "subTitle": [
+        {
+          "properties": {
+            "show": {
+              "expr": {
+                "Literal": {
+                  "Value": "false"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

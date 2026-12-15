@@ -164,7 +164,7 @@ reproduces the stored results). Later starts take seconds.
 
 Stop with `docker compose down` (the database volume is kept; `docker compose down -v` removes it).
 
-**Power BI report** (Windows, Power BI Desktop): open `powerbi/Nabiz.pbip`, set the `SqlServer` parameter to your
+**Power BI report** (Windows, Power BI Desktop): open `powerbi/Nabiz.pbip` (English) or `powerbi/Nabiz.TR.pbip` (Turkish), set the `SqlServer` parameter to your
 server (Transform data → Edit parameters), then Refresh. See `powerbi/README.md`.
 
 ## 5. Development setup

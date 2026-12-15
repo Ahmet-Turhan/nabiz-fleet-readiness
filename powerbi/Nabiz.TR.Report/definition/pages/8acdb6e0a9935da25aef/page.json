@@ -1,0 +1,8 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "8acdb6e0a9935da25aef",
+  "displayName": "Senaryo Karşılaştırması",
+  "displayOption": "FitToPage",
+  "height": 720,
+  "width": 1280
+}

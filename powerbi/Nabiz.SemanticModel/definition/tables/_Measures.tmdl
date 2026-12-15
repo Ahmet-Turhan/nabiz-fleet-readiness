@@ -170,6 +170,10 @@ table _Measures
 		displayFolder: Selected
 		lineageTag: edd6cf8a-76fe-5ded-86b0-359a680a522c
 
+	measure 'Selection Note TR' = VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "baseline") VAR pol = SELECTEDVALUE(Policy[Policy], "optimized") RETURN "Gösterilen: " & LOOKUPVALUE(Scenario[Scenario Tr], Scenario[Scenario Code], sc) & ", " & LOOKUPVALUE(Policy[Policy Label Tr], Policy[Policy], pol) & ". " & FORMAT(CALCULATE([Replications], Scenario[Scenario Code] = sc, Policy[Policy] = pol), "0") & " simüle tekrarın ortalaması, her biri bir yıl."
+		displayFolder: Selected
+		lineageTag: a000f814-1666-599a-aab2-d963deeb94b4
+
 	column Value
 		dataType: int64
 		isHidden

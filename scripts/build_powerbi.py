@@ -2,7 +2,8 @@
 
 1. SQL Server'da salt-okunur view'ları kurar (src/nabiz/db/schema_powerbi.sql).
 2. Sütunları INFORMATION_SCHEMA'dan okuyup semantik modeli (tablolar, ilişkiler, DAX ölçüleri) yazar.
-3. 3 sayfalık raporu yazar: Fleet MC Rate, Maintenance Load, Scenario Comparison.
+3. 3 sayfalık raporu iki dilde yazar (Faz 7, C4): Nabiz.Report (EN) ve Nabiz.TR.Report (TR), aynı model ve aynı görseller;
+   TR raporda metinler, görsel içi alan adları (displayName) ve etiket sütunları (*_tr) Türkçedir.
 İskelet (şema sürümleri, temel tema) Power BI Desktop'ta kaydedilmiş bir projeden gelir: powerbi/Nabiz.*
 Yapı, kullanıcının credit-risk-analytics projesindeki tools/build_pbip.py ile aynıdır.
 Power BI Desktop KAPALI olmalı. Kullanım: python scripts/build_powerbi.py
@@ -26,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PBI = ROOT / "powerbi"
 SM = PBI / "Nabiz.SemanticModel" / "definition"
 RPT = PBI / "Nabiz.Report"
+REPORTS = {"en": RPT, "tr": PBI / "Nabiz.TR.Report"}
 NS = uuid.UUID("2b7e3c1a-9d4f-4e8a-b6c2-5a1f0d9e7c33")    # sabit: aynı girdi aynı lineageTag'i verir
 VISUAL_SCHEMA = "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.4.0/schema.json"
 PAGE_W, PAGE_H = 1280, 720
@@ -43,8 +45,9 @@ THEME = {
 
 # (model tablosu, view, gizli sütunlar, sıralama {sütun: sıralama sütunu})
 TABLES = [
-    ("Scenario", "vw_pbi_scenario", {"scenario_id", "sort_order", "parameters"}, {"scenario": "sort_order"}),
-    ("Policy", "vw_pbi_policy", {"sort_order", "is_main"}, {"policy_label": "sort_order"}),
+    ("Scenario", "vw_pbi_scenario", {"scenario_id", "sort_order", "parameters"},
+     {"scenario": "sort_order", "scenario_tr": "sort_order"}),
+    ("Policy", "vw_pbi_policy", {"sort_order", "is_main"}, {"policy_label": "sort_order", "policy_label_tr": "sort_order"}),
     ("Base", "vw_pbi_base", set(), {}),
     ("Week", "vw_pbi_week", set(), {}),
     ("Runs", "vw_pbi_run", {"run_id", "scenario_id", "policy"}, {}),
@@ -134,7 +137,82 @@ MEASURES = [
      '& LOOKUPVALUE(Policy[Policy Label], Policy[Policy], pol) & ". Mean of " '
      '& FORMAT(CALCULATE([Replications], Scenario[Scenario Code] = sc, Policy[Policy] = pol), "0") '
      '& " simulated replications, one year each."', None, "Selected"),
+    ("Selection Note TR",
+     f'VAR sc = SELECTEDVALUE(Scenario[Scenario Code], "{DEFAULT_SCENARIO}") '
+     f'VAR pol = SELECTEDVALUE(Policy[Policy], "{DEFAULT_POLICY}") '
+     'RETURN "Gösterilen: " & LOOKUPVALUE(Scenario[Scenario Tr], Scenario[Scenario Code], sc) & ", " '
+     '& LOOKUPVALUE(Policy[Policy Label Tr], Policy[Policy], pol) & ". " '
+     '& FORMAT(CALCULATE([Replications], Scenario[Scenario Code] = sc, Policy[Policy] = pol), "0") '
+     '& " simüle tekrarın ortalaması, her biri bir yıl."', None, "Selected"),
 ]
+
+# ---------------------------------------------------------------- Türkçe rapor (C4)
+# Görselde gösterilen ölçü adı (model adı İngilizce kalır; Power BI "bu görsel için yeniden adlandır")
+TR_MEASURES = {
+    "Selected MC Rate": "Göreve hazır oranı", "Selected Shortfall Days": "İhtiyaç altı gün",
+    "Selected Removals": "Motor sökümü", "Selected Unscheduled Removals": "Plansız söküm",
+    "Selected Unscheduled Share": "Plansız payı", "Selected Kit Wait Days": "Kit bekleme (gün)",
+    "Selected Aircraft Down Days": "Yerde uçak-gün", "Selected Total Cost": "Toplam maliyet",
+    "Weekly MC Rate": "Göreve hazır oranı", "Required MC Rate": "İhtiyaç",
+    "Critical Engines": "Kritik", "Warning Engines": "Uyarı", "Normal Engines": "Normal",
+    "NMCM Aircraft": "NMCM (bakım)", "NMCS Aircraft": "NMCS (tedarik)",
+    "Scheduled Removals (mean)": "Planlı söküm", "Unscheduled Removals (mean)": "Plansız söküm",
+    "Kit Wait per Kit": "Kit bekleme (gün)", "MC Rate Optimized": "Önerilen", "MC Rate Rule-based": "Kural tabanlı",
+    "Cost Change vs Rule-based": "Maliyet farkı", "Avg MC Rate": "Göreve hazır oranı",
+    "Avg Shortfall Days": "İhtiyaç altı gün", "Avg Unscheduled Removals": "Plansız söküm",
+    "Avg Kit Wait Days": "Kit bekleme (gün)", "Avg Total Cost": "Toplam maliyet", "Replications": "Tekrar",
+    "Selection Note": "Seçim notu",
+}
+TR_MEASURE_SWAP = {"Selection Note": "Selection Note TR"}   # metin üreten ölçünün Türkçe eşi
+# (tablo, model sütunu) → (Türkçe etiket sütunu veya None, görselde gösterilen ad)
+TR_COLUMNS = {
+    ("Scenario", "Scenario"): ("scenario_tr", "Senaryo"),
+    ("Scenario", "Scenario Source"): ("scenario_source_tr", "Kaynak"),
+    ("Policy", "Policy Label"): ("policy_label_tr", "Politika"),
+    ("Base", "Base Name"): ("base_name_tr", "Üs"),
+    ("Week", "Week"): (None, "Hafta"),
+}
+SIM_EN = ("Simulated fleet (NASA N-CMAPSS engines). Mission Capable (MC) rate counts engine-related causes only. "
+          "Costs in relative units.")
+TR_TEXT = {
+    SIM_EN: "Simüle filo (NASA N-CMAPSS motorları). Göreve hazır (MC) oranı yalnızca motor kaynaklı nedenleri sayar. "
+            "Maliyetler göreli birimdir.",
+    "Fleet MC Rate": "Filo Göreve Hazır Oranı",
+    "Are we mission capable, and where is the risk? Cards: per year, mean of replications; "
+    "days below demand are base-days.":
+        "Göreve hazır mıyız, risk nerede? Kartlar: yıllık, tekrarların ortalaması; ihtiyaç altı günler üs-gündür.",
+    "MC rate (engine)": "Göreve hazır (motor)", "Days below demand": "İhtiyaç altı gün",
+    "Unscheduled removals": "Plansız söküm", "Aircraft-days down": "Yerde uçak-gün", "Total cost": "Toplam maliyet",
+    "MC rate by week and base (demand 80 %)": "Haftalık göreve hazır oranı, üslere göre (ihtiyaç %80)",
+    "MC rate against demand by base": "Üslere göre göreve hazır oranı ve ihtiyaç",
+    "Risk distribution: installed engines by risk class (weekly mean)":
+        "Risk dağılımı: takılı motorlar, risk sınıfına göre (haftalık ortalama)",
+    "How to read": "Nasıl okunur",
+    "Critical: conservative remaining life under 7 days. Warning: 7 to 30 days. "
+    "Risk uses the lower bound of the 80 % prediction interval. Pick a scenario and a policy at the top right; "
+    "with nothing picked the page shows normal conditions under the recommended policy.":
+        "Kritik: temkinli kalan ömür 7 günden az. Uyarı: 7 ile 30 gün arası. Risk, %80 tahmin aralığının alt sınırını "
+        "kullanır. Sağ üstten bir senaryo ve politika seçin; seçim yoksa sayfa önerilen politikayla normal koşulları gösterir.",
+    "Maintenance Load": "Bakım Yükü",
+    "How much work, and what slows it down? Cards: per year, mean of replications; kit wait is per overhaul.":
+        "Ne kadar iş var, ne yavaşlatıyor? Kartlar: yıllık, tekrarların ortalaması; kit bekleme revizyon başınadır.",
+    "Engine removals": "Motor sökümü", "Share unscheduled": "Plansız payı", "Kit wait (days)": "Kit bekleme (gün)",
+    "Engine removals per week (mean of replications)": "Haftalık motor sökümü (tekrarların ortalaması)",
+    "Removals per year by base": "Üslere göre yıllık söküm",
+    "Aircraft not mission capable by cause: NMCM maintenance, NMCS supply (weekly mean)":
+        "Göreve hazır olmayan uçak, nedene göre: NMCM bakım, NMCS tedarik (haftalık ortalama)",
+    "Kit wait per overhaul started that week (days)": "O hafta başlayan revizyon başına kit bekleme (gün)",
+    "Scenario Comparison": "Senaryo Karşılaştırması",
+    "What if conditions change, and does the recommended policy help? Means of the replications; "
+    "confidence intervals in docs/simulation_report.md.":
+        "Koşullar değişirse ne olur, önerilen politika işe yarıyor mu? Tekrarların ortalaması; güven aralıkları "
+        "docs/simulation_report.md içinde.",
+    "MC rate by scenario: recommended against rule-based": "Senaryolara göre göreve hazır oranı: önerilen ve kural tabanlı",
+    "Cost of the recommended policy against rule-based (negative = cheaper)":
+        "Önerilen politikanın maliyeti, kural tabanlıya göre (negatif = daha ucuz)",
+    "All scenarios and policies (includes scenarios saved from the Scenario lab)":
+        "Bütün senaryolar ve politikalar (Senaryo laboratuvarında kaydedilenler dahil)",
+}
 
 
 # ---------------------------------------------------------------- yardımcılar
@@ -252,7 +330,7 @@ def _env(key: str, default: str) -> str:
 
 
 # ---------------------------------------------------------------- tema
-def write_theme() -> str:
+def write_theme(rpt: Path = RPT) -> str:
     t = THEME
     solid = lambda c: {"solid": {"color": c}}  # noqa: E731
     theme = {
@@ -282,10 +360,10 @@ def write_theme() -> str:
         },
     }
     fname = "NabizLight.json"
-    reg = RPT / "StaticResources" / "RegisteredResources"
+    reg = rpt / "StaticResources" / "RegisteredResources"
     reg.mkdir(parents=True, exist_ok=True)
     (reg / fname).write_text(json.dumps(theme, indent=2, ensure_ascii=False), encoding="utf-8")
-    rj = RPT / "definition" / "report.json"
+    rj = rpt / "definition" / "report.json"
     report = json.loads(rj.read_text(encoding="utf-8"))
     base = report["themeCollection"]["baseTheme"]
     report["themeCollection"]["customTheme"] = {"name": fname, "reportVersionAtImport": base["reportVersionAtImport"],
@@ -314,10 +392,25 @@ def meas(name: str) -> dict:
     return {"Measure": {"Expression": {"SourceRef": {"Entity": "_Measures"}}, "Property": name}}
 
 
-def proj(field: dict) -> dict:
+def proj(field: dict, display: str | None = None) -> dict:
     kind = "Column" if "Column" in field else "Measure"
     ent, prop = field[kind]["Expression"]["SourceRef"]["Entity"], field[kind]["Property"]
-    return {"field": field, "queryRef": f"{ent}.{prop}", "nativeQueryRef": prop}
+    out = {"field": field, "queryRef": f"{ent}.{prop}", "nativeQueryRef": prop}
+    if display:
+        out["displayName"] = display
+    return out
+
+
+def localize(field: dict, lang: str) -> tuple[dict, str | None]:
+    """TR raporda: etiket sütunu *_tr olur, metin ölçüsü Türkçe eşine geçer, görselde Türkçe ad gösterilir."""
+    if lang == "en":
+        return field, None
+    if "Measure" in field:
+        name = field["Measure"]["Property"]
+        return meas(TR_MEASURE_SWAP.get(name, name)), TR_MEASURES[name]
+    ent, prop = field["Column"]["Expression"]["SourceRef"]["Entity"], field["Column"]["Property"]
+    tr_col, label = TR_COLUMNS[(ent, prop)]
+    return (col(ent, tr_col) if tr_col else field), label
 
 
 def color(c: str) -> dict:
@@ -327,8 +420,8 @@ def color(c: str) -> dict:
 class Page:
     CONTENT_Y = 84
 
-    def __init__(self, title: str, subtitle: str, selection: bool = True):
-        self.title, self.id, self.visuals, self.z = title, hexid("page", title), [], 0
+    def __init__(self, title: str, subtitle: str, lang: str = "en", selection: bool = True):
+        self.title, self.id, self.visuals, self.z, self.lang = title, hexid("page", title), [], 0, lang
         self.text(title, subtitle)
         if selection:   # senaryo ve politika: tek seçim; seçim yoksa ölçüler varsayılanı kullanır
             self.visual("slicer", (820, 6, 220, 66), {"Values": [col("Scenario", "scenario")]},
@@ -342,11 +435,12 @@ class Page:
         x, y, w, h = pos
         self.z += 1000
         v = {"visualType": vtype,
-             "query": {"queryState": {r: {"projections": [proj(f) for f in fs]} for r, fs in roles.items()}},
+             "query": {"queryState": {r: {"projections": [proj(*localize(f, self.lang)) for f in fs]}
+                                      for r, fs in roles.items()}},
              "objects": dict(objects or {}), "visualContainerObjects": {}}
         if sort:
             field, direction = sort
-            v["query"]["sortDefinition"] = {"sort": [{"field": field, "direction": direction}]}
+            v["query"]["sortDefinition"] = {"sort": [{"field": localize(field, self.lang)[0], "direction": direction}]}
         if labels:
             v["objects"]["labels"] = [{"properties": {"show": lit(True)}}]
         if title:
@@ -390,29 +484,29 @@ def measure_colors(pairs) -> list:
     return [{"properties": {"fill": color(c)}, "selector": {"metadata": f"_Measures.{m}"}} for m, c in pairs]
 
 
-def build_pages() -> list[Page]:
-    sim = ("Simulated fleet (NASA N-CMAPSS engines). Mission Capable (MC) rate counts engine-related causes only. "
-           "Costs in relative units.")
+def build_pages(lang: str = "en") -> list[Page]:
+    L = (lambda t: t) if lang == "en" else TR_TEXT.__getitem__   # çevirisi eksik metin KeyError verir
+    sim = L(SIM_EN)
     Y = Page.CONTENT_Y
     risk = THEME["risk"]
 
-    p1 = Page("Fleet MC Rate", "Are we mission capable, and where is the risk? Cards: per year, mean of replications; "
-              "days below demand are base-days. " + sim)
-    p1.cards([("Selected MC Rate", "MC rate (engine)"),
-              ("Selected Shortfall Days", "Days below demand"),
-              ("Selected Unscheduled Removals", "Unscheduled removals"),
-              ("Selected Aircraft Down Days", "Aircraft-days down"),
-              ("Selected Total Cost", "Total cost")])
+    p1 = Page(L("Fleet MC Rate"), L("Are we mission capable, and where is the risk? Cards: per year, mean of replications; "
+                                    "days below demand are base-days.") + " " + sim, lang)
+    p1.cards([("Selected MC Rate", L("MC rate (engine)")),
+              ("Selected Shortfall Days", L("Days below demand")),
+              ("Selected Unscheduled Removals", L("Unscheduled removals")),
+              ("Selected Aircraft Down Days", L("Aircraft-days down")),
+              ("Selected Total Cost", L("Total cost"))])
     p1.visual("lineChart", (20, Y + 108, 820, 260),
               {"Category": [col("Week", "week")], "Y": [meas("Weekly MC Rate")], "Series": [col("Base", "base_name")]},
-              title="MC rate by week and base (demand 80 %)",
+              title=L("MC rate by week and base (demand 80 %)"),
               objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "strokeWidth": lit(2),
                                                       "showMarker": lit(False)}}],
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]},
               sort=(col("Week", "week"), "Ascending"))
     p1.visual("clusteredColumnChart", (860, Y + 108, 400, 260),
               {"Category": [col("Base", "base_name")], "Y": [meas("Weekly MC Rate"), meas("Required MC Rate")]},
-              title="MC rate against demand by base", labels=True,
+              title=L("MC rate against demand by base"), labels=True,
               objects={"valueAxis": [{"properties": {"start": lit(0), "end": lit(1)}}],
                        "dataPoint": measure_colors([("Weekly MC Rate", THEME["categorical"][0]),
                                                     ("Required MC Rate", THEME["context"])]),
@@ -420,41 +514,41 @@ def build_pages() -> list[Page]:
     p1.visual("columnChart", (20, Y + 384, 820, 238),
               {"Category": [col("Week", "week")],
                "Y": [meas("Critical Engines"), meas("Warning Engines"), meas("Normal Engines")]},
-              title="Risk distribution: installed engines by risk class (weekly mean)",
+              title=L("Risk distribution: installed engines by risk class (weekly mean)"),
               sort=(col("Week", "week"), "Ascending"),
               objects={"dataPoint": measure_colors([("Critical Engines", risk["critical"]),
                                                     ("Warning Engines", risk["warning"]),
                                                     ("Normal Engines", risk["normal"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
     p1.note((860, Y + 384, 400, 110), "Selection Note")
-    p1.text("How to read", "Critical: conservative remaining life under 7 days. Warning: 7 to 30 days. "
+    p1.text(L("How to read"), L("Critical: conservative remaining life under 7 days. Warning: 7 to 30 days. "
             "Risk uses the lower bound of the 80 % prediction interval. Pick a scenario and a policy at the top right; "
-            "with nothing picked the page shows normal conditions under the recommended policy.",
+            "with nothing picked the page shows normal conditions under the recommended policy."),
             pos=(860, Y + 504, 400, 118))
 
-    p2 = Page("Maintenance Load", "How much work, and what slows it down? Cards: per year, mean of replications; "
-              "kit wait is per overhaul. " + sim)
-    p2.cards([("Selected Removals", "Engine removals"),
-              ("Selected Unscheduled Share", "Share unscheduled"),
-              ("Selected Kit Wait Days", "Kit wait (days)"),
-              ("Selected Aircraft Down Days", "Aircraft-days down")])
+    p2 = Page(L("Maintenance Load"), L("How much work, and what slows it down? Cards: per year, mean of replications; "
+                                       "kit wait is per overhaul.") + " " + sim, lang)
+    p2.cards([("Selected Removals", L("Engine removals")),
+              ("Selected Unscheduled Share", L("Share unscheduled")),
+              ("Selected Kit Wait Days", L("Kit wait (days)")),
+              ("Selected Aircraft Down Days", L("Aircraft-days down"))])
     p2.visual("columnChart", (20, Y + 108, 820, 260),
               {"Category": [col("Week", "week")],
                "Y": [meas("Scheduled Removals (mean)"), meas("Unscheduled Removals (mean)")]},
-              title="Engine removals per week (mean of replications)", sort=(col("Week", "week"), "Ascending"),
+              title=L("Engine removals per week (mean of replications)"), sort=(col("Week", "week"), "Ascending"),
               objects={"dataPoint": measure_colors([("Scheduled Removals (mean)", THEME["categorical"][0]),
                                                     ("Unscheduled Removals (mean)", risk["critical"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
     p2.visual("clusteredBarChart", (860, Y + 108, 400, 260),
               {"Category": [col("Base", "base_name")],
                "Y": [meas("Scheduled Removals (mean)"), meas("Unscheduled Removals (mean)")]},
-              title="Removals per year by base", labels=True,
+              title=L("Removals per year by base"), labels=True,
               objects={"dataPoint": measure_colors([("Scheduled Removals (mean)", THEME["categorical"][0]),
                                                     ("Unscheduled Removals (mean)", risk["critical"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
     p2.visual("columnChart", (20, Y + 384, 610, 238),
               {"Category": [col("Week", "week")], "Y": [meas("NMCM Aircraft"), meas("NMCS Aircraft")]},
-              title="Aircraft not mission capable by cause: NMCM maintenance, NMCS supply (weekly mean)",
+              title=L("Aircraft not mission capable by cause: NMCM maintenance, NMCS supply (weekly mean)"),
               sort=(col("Week", "week"), "Ascending"),
               objects={"dataPoint": measure_colors([("NMCM Aircraft", THEME["categorical"][0]),
                                                     ("NMCS Aircraft", risk["warning"])]),
@@ -462,39 +556,53 @@ def build_pages() -> list[Page]:
                        "valueAxis": [{"properties": {"start": lit(0)}}]})
     p2.visual("lineChart", (650, Y + 384, 610, 238),
               {"Category": [col("Week", "week")], "Y": [meas("Kit Wait per Kit")]},
-              title="Kit wait per overhaul started that week (days)", sort=(col("Week", "week"), "Ascending"),
+              title=L("Kit wait per overhaul started that week (days)"), sort=(col("Week", "week"), "Ascending"),
               objects={"lineStyles": [{"properties": {"lineChartType": lit("linear"), "showMarker": lit(False)}}],
                        "dataPoint": measure_colors([("Kit Wait per Kit", THEME["categorical"][1])]),
                        "valueAxis": [{"properties": {"start": lit(0)}}]})
 
-    p3 = Page("Scenario Comparison",
-              "What if conditions change, and does the recommended policy help? Means of the replications; "
-              "confidence intervals in docs/simulation_report.md. " + sim, selection=False)
+    p3 = Page(L("Scenario Comparison"),
+              L("What if conditions change, and does the recommended policy help? Means of the replications; "
+                "confidence intervals in docs/simulation_report.md.") + " " + sim, lang, selection=False)
     p3.visual("clusteredBarChart", (20, Y, 610, 330),
               {"Category": [col("Scenario", "scenario")], "Y": [meas("MC Rate Optimized"), meas("MC Rate Rule-based")]},
-              title="MC rate by scenario: recommended against rule-based", labels=True,
+              title=L("MC rate by scenario: recommended against rule-based"), labels=True,
               sort=(col("Scenario", "scenario"), "Ascending"),
               objects={"dataPoint": measure_colors([("MC Rate Optimized", THEME["categorical"][0]),
                                                     ("MC Rate Rule-based", THEME["context"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
     p3.visual("clusteredBarChart", (650, Y, 610, 330),
               {"Category": [col("Scenario", "scenario")], "Y": [meas("Cost Change vs Rule-based")]},
-              title="Cost of the recommended policy against rule-based (negative = cheaper)", labels=True,
+              title=L("Cost of the recommended policy against rule-based (negative = cheaper)"), labels=True,
               sort=(col("Scenario", "scenario"), "Ascending"),
               objects={"dataPoint": measure_colors([("Cost Change vs Rule-based", THEME["categorical"][1])])})
     p3.visual("tableEx", (20, Y + 346, 1240, 276),
               {"Values": [col("Scenario", "scenario"), col("Scenario", "scenario_source"), col("Policy", "policy_label"),
                           meas("Avg MC Rate"), meas("Avg Shortfall Days"), meas("Avg Unscheduled Removals"),
                           meas("Avg Kit Wait Days"), meas("Avg Total Cost"), meas("Replications")]},
-              title="All scenarios and policies (includes scenarios saved from the Scenario lab)",
+              title=L("All scenarios and policies (includes scenarios saved from the Scenario lab)"),
               sort=(col("Scenario", "scenario"), "Ascending"),
               # toplam satırı yok: farklı senaryoların ortalaması anlamsız ve yanıltıcı
               objects={"total": [{"properties": {"totals": lit(False)}}]})
     return [p1, p2, p3]
 
 
-def write_report(pages: list[Page]) -> None:
-    pdir = RPT / "definition" / "pages"
+def ensure_report(rpt: Path) -> None:
+    """TR rapor iskeleti EN raporun kopyasıdır (aynı şema sürümleri, aynı modele göreli yol)."""
+    if (rpt / "definition" / "report.json").exists():
+        return
+    shutil.copytree(RPT, rpt, ignore=shutil.ignore_patterns(".pbi", "localSettings.json", "cache.abf"))
+    plat = json.loads((rpt / ".platform").read_text(encoding="utf-8"))     # kendi kimliği ve adı (EN ile çakışmasın)
+    plat["metadata"]["displayName"] = rpt.name.removesuffix(".Report")
+    plat["config"]["logicalId"] = tag("report", rpt.name)
+    (rpt / ".platform").write_text(json.dumps(plat, indent=2), encoding="utf-8")
+    pbip = json.loads((PBI / "Nabiz.pbip").read_text(encoding="utf-8"))
+    pbip["artifacts"] = [{"report": {"path": rpt.name}}]
+    (PBI / (rpt.name.removesuffix(".Report") + ".pbip")).write_text(json.dumps(pbip, indent=2), encoding="utf-8")
+
+
+def write_report(pages: list[Page], rpt: Path = RPT) -> None:
+    pdir = rpt / "definition" / "pages"
     old = json.loads((pdir / "pages.json").read_text(encoding="utf-8"))
     for d in pdir.iterdir():
         if d.is_dir():
@@ -519,11 +627,13 @@ def main() -> None:
         raise SystemExit("Skeleton not found: powerbi/Nabiz.* is missing.")
     apply_schema(config.path("src/nabiz/db/schema_powerbi.sql"))
     write_model(view_columns())
-    theme = write_theme()
-    pages = build_pages()
-    write_report(pages)
-    print(f"Model: {len(TABLES) + 1} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures, theme {theme}, "
-          f"{len(pages)} pages, {sum(len(p.visuals) for p in pages)} visuals")
+    for lang, rpt in REPORTS.items():
+        ensure_report(rpt)
+        theme = write_theme(rpt)
+        pages = build_pages(lang)
+        write_report(pages, rpt)
+        print(f"{rpt.name}: theme {theme}, {len(pages)} pages, {sum(len(p.visuals) for p in pages)} visuals")
+    print(f"Model: {len(TABLES) + 1} tables, {len(RELATIONSHIPS)} relationships, {len(MEASURES)} measures")
 
 
 if __name__ == "__main__":
