@@ -64,7 +64,7 @@ body { font-size: var(--text-md); }
 .reading small { font-size: var(--text-md); color: var(--color-muted); letter-spacing: 0; }
 .reading--below { color: var(--color-bad); }
 .base-meta { display: flex; justify-content: space-between; gap: var(--space-xs); margin-top: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); }
-.base-meta .measured { color: var(--color-ink-2); }
+.base-meta .measured { color: var(--color-ink-2); white-space: nowrap; }
 .target { position: relative; height: 4px; margin-top: var(--space-sm); background: var(--color-paper-3); border-radius: 2px; }
 .target i { position: absolute; inset: 0 auto 0 0; width: calc(var(--v) * 1%); background: var(--color-ink-2); border-radius: 2px; }
 .target b { position: absolute; top: -4px; bottom: -4px; left: calc(var(--t) * 1%); width: 2px; background: var(--color-accent); }
