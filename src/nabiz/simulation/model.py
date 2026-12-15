@@ -14,6 +14,7 @@ import simpy
 
 from nabiz.optimization.policy import EngineView, PlanningSnapshot, Policy, change_days, risk_class
 from nabiz.simulation.data import FleetData
+from nabiz.simulation.shocks import Shock
 
 
 @dataclass
@@ -36,8 +37,10 @@ class SimResult:
 
 
 class FleetSimulation:
-    def __init__(self, data: FleetData, policy: Policy, settings: SimSettings, seed: int):
+    def __init__(self, data: FleetData, policy: Policy, settings: SimSettings, seed: int,
+                 shocks: tuple[Shock, ...] = ()):
         self.d, self.policy, self.s, self.seed = data, policy, settings, seed
+        self.shocks = tuple(shocks)
         self.env = simpy.Environment()
         self.base_of = {ac: b.base_id for b in data.bases.values() for ac in b.aircraft}
         self.aircraft = sorted(self.base_of)
@@ -54,7 +57,8 @@ class FleetSimulation:
         for b, lst in data.spares.items():
             self.spares[b].items.extend(lst)
         cap = {b: data.bases[b].capacity for b in data.bases}
-        self.bays = {b: simpy.Resource(self.env, capacity=max(cap[b], 1)) for b in data.bases}
+        # Öncelikli kaynak: eşit öncelikte sıra eskisi gibi (FIFO); hangar kaybı şoku önce alır (C3)
+        self.bays = {b: simpy.PriorityResource(self.env, capacity=max(cap[b], 1)) for b in data.bases}
         self.kits = {k: simpy.Container(self.env, init=v["initial_stock"]) for k, v in data.kits.items()}
         self.kit_orders = {k: 0 for k in data.kits}
         # Ön sipariş: stok pozisyonunu geçici +1 yapar; bir sonraki tüketimde yeniden sipariş verilmez (D-048)
@@ -68,6 +72,15 @@ class FleetSimulation:
         sig = settings.lead_time_sigma
         lt_rng = np.random.default_rng([seed, 2])
         self.lead_factor = {k: lt_rng.lognormal(-sig ** 2 / 2, sig, size=2000) for k in sorted(data.kits)}
+        # Operasyon dalgası: ek uçuşlar ayrı akıştan; şok yoksa hiç üretilmez, diğer akışlar değişmez
+        self.extra_sorties = np.zeros_like(self.sorties)
+        surges = [x for x in self.shocks if x.kind == "surge"]
+        if surges:
+            srng = np.random.default_rng([seed, 3])
+            for x in surges:
+                hit = np.array([x.hits(self.base_of[ac]) for ac in self.aircraft])
+                for day in range(x.start, min(x.end, settings.horizon_days + 1)):
+                    self.extra_sorties[day] += srng.poisson(lam * (x.severity - 1)) * hit
         self.events: list[dict] = []
         self.daily: list[dict] = []
         self.kit_log: list[dict] = []
@@ -75,7 +88,11 @@ class FleetSimulation:
 
     # --- yardımcılar ---
     def _rate(self, base: str) -> float:
-        return self.d.bases[base].sorties_per_week / 7
+        rate = self.d.bases[base].sorties_per_week / 7
+        for x in self.shocks:                       # dalga sürerken planlayıcı artan tempoyu bilir
+            if x.kind == "surge" and x.active(self.env.now) and x.hits(base):
+                rate *= x.severity
+        return rate
 
     def _views(self) -> list[EngineView]:
         out = []
@@ -182,9 +199,31 @@ class FleetSimulation:
         self.kit_orders[kit] += 1
         self.kit_in_transit[kit] += 1
         factor = self.lead_factor[kit][n % len(self.lead_factor[kit])]
+        for x in self.shocks:                       # tedarikçi sorunu: pencerede verilen siparişler gecikir
+            if x.kind == "supplier" and x.active(self.env.now):
+                factor *= x.severity
         yield self.env.timeout(self.d.kits[kit]["lead_time_days"] * factor)
         self.kit_in_transit[kit] -= 1
         yield self.kits[kit].put(1)
+
+    def _bay_loss(self, x: Shock):
+        """Hangar kaybı: pencere başından itibaren severity kadar hangarı (boşaldıkça, önce) alır, sonunda bırakır."""
+        b = x.base
+        yield self.env.timeout(x.start)
+        held = []
+        for _ in range(min(int(x.severity), self.bays[b].capacity)):
+            req = self.bays[b].request(priority=-1)
+            yield req | self.env.timeout(max(0.0, x.end - self.env.now))
+            if not req.triggered:                                   # pencere bitti, hangar boşalmadı
+                req.cancel()
+                break
+            held.append(req)
+            self.active_until[b].append(float(x.end))                # planlayıcı hangarı dolu görür
+        if self.env.now < x.end:
+            yield self.env.timeout(x.end - self.env.now)
+        for req in held:
+            self.active_until[b].remove(float(x.end))
+            self.bays[b].release(req)
 
     def _days(self):
         for day in range(self.s.horizon_days + 1):
@@ -228,7 +267,7 @@ class FleetSimulation:
 
     def _fly(self, day: int):
         for i, ac in enumerate(self.aircraft):
-            for _ in range(int(self.sorties[day, i])):
+            for _ in range(int(self.sorties[day, i] + self.extra_sorties[day, i])):
                 if not self._ready(ac):
                     break
                 for e in self.installed[ac]:
@@ -269,6 +308,9 @@ class FleetSimulation:
         spares, kits) o güne aittir. Rastgele sayılar önceden üretildiği için N. güne kadarki sonuç tam koşuyla aynıdır."""
         last = self.s.horizon_days if until_day is None else min(until_day, self.s.horizon_days)
         self.env.process(self._days())
+        for x in self.shocks:
+            if x.kind == "bay_loss":
+                self.env.process(self._bay_loss(x))
         self.env.run(until=last + 1)
         r = SimResult(pd.DataFrame(self.daily), pd.DataFrame(self.events), pd.DataFrame(self.kit_log),
                       pd.DataFrame(self.plan_log, columns=["plan_day", "engine_id", "planned_day"]))

@@ -31,3 +31,12 @@ bay_load_7d = 0.9                # önümüzdeki 7 günde bay doluluğu bu oran�
 [manager]
 # Yönetici özeti (Faz 7, C2): son kaç günün ortalaması gösterilir
 window_days = 30
+
+[shocks]
+# Senaryo şokları (Faz 7, C3). Şiddet: tedarikçi ve dalga için çarpan, hangar kaybı için hangar sayısı.
+max_shocks = 3
+supplier_min = 1.5
+supplier_max = 4.0
+surge_min = 1.1
+surge_max = 2.0
+recovery_tolerance = 0.01       # 7 günlük MC ortalaması normal senaryonun bu kadar yakınına dönünce "toparlandı"

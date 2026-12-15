@@ -1,12 +1,14 @@
 // Ekran 5: "ne olursa" senaryosu (iki politika, aynı seed'ler) + hizmet seviyesine göre stok yatırımı ve hazırlık
 import { useState } from 'react'
-import { ApiError, postScenario, useApi, type Param, type SavedScenario, type ScenarioCompare, type ScenarioRun, type Stat, type StockRow } from '../api'
+import { ApiError, postScenario, useApi, type Param, type ShockOptions, type SavedScenario, type ScenarioCompare, type ScenarioRun, type Stat, type StockRow } from '../api'
 import XYChart from '../components/XYChart'
 import { ErrorBox, InfoTip, Skeleton, Term, type GlossKey } from '../ui'
 import { maybe, rich, translate, useLang } from '../i18n/lang'
 import type { Key } from '../i18n/messages'
 import { errorText, num, paramLabel, pct, signed } from '../lib'
 import { bottleneck } from '../summary'
+import ShockLab from '../components/ShockLab'
+
 
 const MAIN = ['tempo_factor', 'lead_time_factor', 'kit_service_level']
 // parametre etiketinde sözlük açıklaması olanlar (anahtarın son parçasına göre)
@@ -243,7 +245,7 @@ function StockInvestment({ target }: { target?: number }) {
 
 export default function ScenarioLab() {
   const { t } = useLang()
-  const params = useApi<{ parameters: Param[]; replications: number }>('/scenarios/parameters')
+  const params = useApi<{ parameters: Param[]; replications: number; shocks: ShockOptions }>('/scenarios/parameters')
   const [values, setValues] = useState<Record<string, number>>({})
   const [run, setRun] = useState<{ busy: boolean; result?: ScenarioRun; error?: ApiError }>({ busy: false })
   const ps = params.data?.parameters ?? []
@@ -306,6 +308,7 @@ export default function ScenarioLab() {
           </div>
         </div>
       )}
+      {params.data && <ShockLab options={params.data.shocks} replications={params.data.replications} />}
       <Compare refresh={run.result?.scenario_id ?? 0} params={ps} />
       <StockInvestment target={ps.find((p) => p.key === 'kit_service_level')?.default} />
     </section>

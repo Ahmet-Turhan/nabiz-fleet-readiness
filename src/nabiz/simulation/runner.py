@@ -43,3 +43,19 @@ def run_replications(data: FleetData, policies: list[Policy], seeds: list[int],
     order = list(reversed(range(len(jobs))))
     out = dict(zip(order, executor.map(_summary, [jobs[i] for i in order])))
     return pd.DataFrame([out[i] for i in range(len(jobs))])
+
+
+def _shock_job(args) -> dict:
+    data, p, sd, s, shocks = args
+    from nabiz.simulation.model import FleetSimulation
+    r = FleetSimulation(data, p, s, sd, shocks).run()
+    fleet = r.daily.groupby("day")[["ready", "assigned", "nmcm", "nmcs"]].sum()
+    return {"seed": sd, **r.summary, "daily_mc": (fleet.ready / fleet.assigned).round(5).tolist(),
+            "daily_nmcm": fleet.nmcm.tolist(), "daily_nmcs": fleet.nmcs.tolist()}
+
+
+def run_with_shocks(data: FleetData, policy: Policy, seeds: list[int], shocks: tuple = (),
+                    s: SimSettings | None = None, executor=None) -> list[dict]:
+    """Tek politika, seed başına özet + günlük filo MC/NMCM/NMCS serisi (şok karşılaştırması, C3)."""
+    jobs = [(data, policy, sd, s or settings(), tuple(shocks)) for sd in seeds]
+    return [_shock_job(j) for j in jobs] if executor is None else list(executor.map(_shock_job, jobs))

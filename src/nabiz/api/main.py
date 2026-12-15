@@ -19,7 +19,7 @@ from nabiz.errors import NabizError
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     # Senaryo karşılaştırmasının baz koşusu açılışta arka planda hazırlanır (süreç havuzunu da ısıtır); ilk kullanıcı beklemez
-    threading.Thread(target=scenarios.baseline_runs, daemon=True).start()
+    threading.Thread(target=lambda: (scenarios.baseline_runs(), scenarios.baseline_series()), daemon=True).start()
     yield
     if scenarios.pool() is not None:
         scenarios.pool().shutdown(cancel_futures=True)

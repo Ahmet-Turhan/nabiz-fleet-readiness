@@ -7,17 +7,21 @@ from concurrent.futures import ProcessPoolExecutor
 from functools import lru_cache
 
 import pandas as pd
+from typing import Literal
+
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 
 from nabiz import config
 from nabiz.api.scenarios_service import KPIS, summarize
+from nabiz.api.shocks_service import compare as compare_shock, validate as validate_shocks
 from nabiz.db.connection import get_engine
 from nabiz.errors import NabizError
 from nabiz.optimization.cpsat import default_policy
 from nabiz.optimization.policy import RuleBasedPolicy
 from nabiz.simulation import runner, scenario
+from nabiz.simulation.shocks import Shock
 
 router = APIRouter(tags=["scenarios"])
 
@@ -50,6 +54,45 @@ def _run(overrides: dict) -> pd.DataFrame:
 @lru_cache(maxsize=1)
 def baseline_runs() -> pd.DataFrame:
     return _run({})
+
+
+class ShockItem(BaseModel):
+    kind: Literal["supplier", "bay_loss", "surge"]
+    start: int = Field(..., ge=0, description="First affected sim day")
+    duration: int = Field(..., ge=1, description="Days")
+    severity: float = Field(..., description="supplier/surge: factor; bay_loss: bays lost")
+    base: str | None = Field(None, description="bay_loss: required; surge: empty = whole fleet; supplier: ignored")
+
+
+class ShockRequest(BaseModel):
+    shocks: list[ShockItem] = Field(..., examples=[[{"kind": "supplier", "start": 60, "duration": 90, "severity": 2.0}]])
+
+
+def _recommended():
+    cfg = config.load("fleet")
+    q = config.load("kpi")["prediction"]["rul_lower_quantile"]
+    return runner.load_data(cfg, q), default_policy(cfg, config.load("simulation")["optimization"], q)
+
+
+@lru_cache(maxsize=1)
+def baseline_series() -> tuple:
+    """Normal koşulda önerilen politikanın günlük serileri (şok karşılaştırmasının ortak tabanı)."""
+    data, pol = _recommended()
+    return tuple(runner.run_with_shocks(data, pol, _ui_seeds(), (), executor=pool()))
+
+
+@router.post("/scenarios/shock")
+def run_shock(req: ShockRequest) -> dict:
+    """Zaman pencereli şokları (tedarikçi, hangar kaybı, operasyon dalgası) önerilen politikayla çalıştırır;
+    aynı seed'lerle normal senaryoyla günlük MC eğrisini karşılaştırır. Kaydedilmez."""
+    lim = config.load("api")["shocks"]
+    data, pol = _recommended()
+    shocks = [Shock(x.kind, x.start, x.duration, x.severity, x.base if x.kind != "supplier" else None) for x in req.shocks]
+    validate_shocks(shocks, {b: v.capacity for b, v in data.bases.items()}, runner.settings().horizon_days, lim)
+    runs = runner.run_with_shocks(data, pol, _ui_seeds(), tuple(shocks), executor=pool())
+    return {"shocks": [x.model_dump() for x in req.shocks], "policy": "optimized",
+            **compare_shock(list(baseline_series()), runs, shocks, lim["recovery_tolerance"]),
+            "note": "Recommended policy, same seeds with and without the shocks. Simulated fleet; not saved."}
 
 
 @router.get("/scenarios/parameters")
@@ -86,7 +129,12 @@ def parameters() -> dict:
         d = fleet["maintenance"][k]
         params.append({"key": f"maintenance.{k}", "label": k.replace("_", " "), "default": d,
                        "min": 0.5, "max": max(d * 4, 10), "step": 0.5, "unit": "days"})
+    lim = config.load("api")["shocks"]
+    caps = {b: v.capacity for b, v in runner.load_data().bases.items()}
     return {"parameters": params, "replications": len(_ui_seeds()),
+            "shocks": {"max_shocks": lim["max_shocks"], "horizon_days": runner.settings().horizon_days,
+                       "supplier": [lim["supplier_min"], lim["supplier_max"]], "surge": [lim["surge_min"], lim["surge_max"]],
+                       "bays": caps},
             "note": "Both policies run on the same seeds (common random numbers)."}
 
 

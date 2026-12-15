@@ -30,6 +30,10 @@ MESSAGES = {
     "work_order.bay_range": "bay must be between 1 and {max}",
     "work_order.day_range": "assigned day must be between {min} and {max}",
     "work_order.detail_required": "a reason is required to {action}",
+    "shock.count": "add between 1 and {max} shocks",
+    "shock.window": "a shock must start on day 0 or later, last at least 1 day and end by day {max}",
+    "shock.base_required": "a bay loss needs a base",
+    "shock.severity_range": "{kind} severity must be between {min} and {max}",
     "request.invalid": "invalid value for {field}",
     "server.error": "internal server error",
 }

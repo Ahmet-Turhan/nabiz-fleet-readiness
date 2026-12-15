@@ -116,6 +116,18 @@ export interface Parts {
   in_overhaul: { engine_id: string; serial: string; base_id: string; expected_return_day: number | null }[]
   parts_risk_engines: { engine_id: string; serial: string; base_id: string; days_left: number; kits: string[] }[]
 }
+export type ShockKind = 'supplier' | 'bay_loss' | 'surge'
+export interface ShockItem { kind: ShockKind; start: number; duration: number; severity: number; base?: string | null }
+export interface ShockOptions { max_shocks: number; horizon_days: number; supplier: [number, number]; surge: [number, number]; bays: Record<string, number> }
+interface BaseShock { base: number; shock: number }
+export interface ShockRun {
+  shocks: ShockItem[]; policy: string; replications: number
+  shock_window: { start: number; end: number }
+  affected: { start: number; end: number; days: number; recovered: boolean }
+  daily: { smoothing_days: number; base_mc: number[]; shock_mc: number[]; shock_mc_p10: number[] }
+  summary: { year_mc: BaseShock; affected_mc: BaseShock; lowest_mc: BaseShock & { day: number }; lost_aircraft_days: BaseShock
+    affected_nmcm_days: BaseShock; affected_nmcs_days: BaseShock; unscheduled_removals: BaseShock; total_cost: BaseShock }
+}
 export interface Param { key: string; label: string; default: number; min: number; max: number; step: number; unit: string }
 export interface ScenarioRun {
   scenario_id: number; name: string; overrides: Record<string, number>
@@ -164,6 +176,8 @@ export const postScenario = (name: string, overrides: Record<string, number>) =>
   request<ScenarioRun>('/scenarios', {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, overrides }),
   })
+
+export const postShock = (shocks: ShockItem[]) => postJson<ShockRun>('/scenarios/shock', { shocks })
 
 const postJson = <T>(path: string, body: unknown) =>
   request<T>(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

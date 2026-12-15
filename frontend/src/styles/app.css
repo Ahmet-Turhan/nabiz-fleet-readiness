@@ -462,3 +462,18 @@ a:hover { color: var(--color-accent); }
 .mg-links a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 @media (max-width: 75rem) { .mg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 40rem) { .mg-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Şok testi (Faz 7, C3) */
+.shocks { margin-top: var(--space-xl); }
+.shock-form { display: grid; gap: var(--space-md); align-content: start; }
+.shock-row { border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); padding: var(--space-sm) var(--space-md); margin: 0; min-width: 0; }
+.shock-row legend { padding: 0 var(--space-2xs); font-weight: 500; }
+.shock-row.is-off .hint, .shock-row.is-off .shock-fields { opacity: .55; }
+.shock-fields { display: flex; flex-wrap: wrap; gap: var(--space-xs) var(--space-md); align-items: center; margin-top: var(--space-xs); }
+.shock-fields input[type="number"] { width: 5rem; min-height: 36px; background: var(--color-paper-3); color: var(--color-ink); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); padding: 0 var(--space-sm); font: inherit; font-size: var(--text-sm); }
+.shock-fields input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.shock-sev input[type="range"] { width: 8rem; }
+.shock-sev output { font-family: var(--font-outlier); font-size: var(--text-sm); min-width: 4.5rem; }
+.shock-result { display: grid; gap: var(--space-sm); }
+.shock-result .screen-sum { font-size: var(--text-base); margin: 0; }
+.lg--band { width: 14px; height: 10px; background: var(--color-cool-soft); }
