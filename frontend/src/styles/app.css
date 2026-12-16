@@ -384,6 +384,42 @@ a:hover { color: var(--color-accent); }
 .row-tag { margin-left: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 .xychart .rule--target { stroke: var(--color-accent); stroke-dasharray: 3 4; }
 
+/* NABIZ asistan paneli (Faz 8, D3): sağda açılan panel; kayıt satırları, sohbet balonu yok */
+.assist { position: fixed; top: 0; right: 0; bottom: 0; z-index: var(--z-modal); width: min(460px, 100%); display: flex; flex-direction: column; gap: var(--space-sm);
+  padding: var(--space-md) var(--space-lg); background: var(--color-paper-3); border-left: var(--rule-hair) solid var(--color-rule-2); overflow-y: auto; overscroll-behavior: contain; }
+.assist[hidden] { display: none; }
+.assist-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+.assist-head h2 { font-size: var(--text-section); font-weight: var(--display-weight); margin: 0; }
+.assist-scope, .assist-note { font-size: var(--text-sm); color: var(--color-muted); margin: 0; }
+.assist-note { border-left: 2px solid var(--color-cool); padding-left: var(--space-xs); }
+.assist-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-md); flex: 1 0 auto; }
+.assist-entry { border-top: var(--rule-hair) solid var(--color-rule); padding-top: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); }
+.assist-q { display: flex; justify-content: space-between; gap: var(--space-sm); margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.assist-q .measured { font-weight: 400; white-space: nowrap; }
+.assist-answer p, .assist-answer ul { margin: 0 0 var(--space-2xs); }
+.assist-answer ul { padding-left: var(--space-md); }
+.assist-answer { overflow-wrap: anywhere; }
+.assist-check { font-size: var(--text-sm); margin: 0; color: var(--color-muted); }
+.assist-check--ok { color: var(--color-ok); }
+.assist-check--bad { color: var(--color-bad); }
+.assist-src { font-size: var(--text-sm); color: var(--color-ink-2); }
+.assist-src summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.assist-src summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.assist-src ul { margin: 0; padding-left: var(--space-md); }
+.assist-src code { font-family: var(--font-outlier); font-size: var(--text-xs); color: var(--color-muted); }
+.assist-meta { display: flex; gap: var(--space-sm); font-size: var(--text-xs); color: var(--color-muted); margin: 0; }
+.assist-working { color: var(--color-muted); margin: 0; }
+.assist-sugg { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); }
+.assist-sugg .btn { text-align: left; white-space: normal; font-weight: 400; }
+.assist-form { position: sticky; bottom: calc(-1 * var(--space-md)); background: var(--color-paper-3); padding: var(--space-xs) 0 var(--space-md); display: flex; flex-direction: column; gap: var(--space-xs); border-top: var(--rule-hair) solid var(--color-rule); }
+.assist-form textarea { font: inherit; color: var(--color-ink); background: var(--color-paper-2); border: var(--rule-hair) solid var(--color-rule-2); border-radius: var(--radius-pill); padding: var(--space-xs); resize: vertical; min-height: 4.5rem; }
+.assist-form textarea:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+.assist-form-row { display: flex; align-items: center; gap: var(--space-xs); }
+.assist-form-row .measured { margin-right: auto; }
+.assist-toggle[aria-expanded="true"] { box-shadow: inset 0 -2px 0 var(--color-accent); }
+@media (max-width: 40rem) { .assist { padding: var(--space-sm) var(--space-md); border-left: 0; } }
+@media print { .assist, .assist-toggle { display: none; } }
+
 /* Plan dışa aktarma ve yazdırma (Faz 6, B5) */
 .export { display: flex; gap: var(--space-xs); }
 .print-only { display: none; }

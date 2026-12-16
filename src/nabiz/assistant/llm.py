@@ -61,12 +61,16 @@ def chat(messages: list[dict], tools: list[dict] | None, s: Settings | None = No
     if tools:
         body["tools"], body["tool_choice"] = tools, "auto"
     headers = {"Authorization": f"Bearer {s.api_key}"} if s.api_key else {}
-    try:
-        r = httpx.post(f"{s.base_url}/chat/completions", json=body, headers=headers, timeout=cfg["timeout_s"])
-    except httpx.TimeoutException:
-        raise NabizError("assistant.timeout", status=504, seconds=cfg["timeout_s"]) from None
-    except httpx.HTTPError:
-        raise NabizError("assistant.unreachable", status=502, provider=s.provider) from None
+    for attempt in range(2):
+        try:
+            r = httpx.post(f"{s.base_url}/chat/completions", json=body, headers=headers, timeout=cfg["timeout_s"])
+        except httpx.TimeoutException:
+            raise NabizError("assistant.timeout", status=504, seconds=cfg["timeout_s"]) from None
+        except httpx.HTTPError:
+            raise NabizError("assistant.unreachable", status=502, provider=s.provider) from None
+        # Model bazen bozuk bir araç çağrısı üretir (Groq: 400 tool_use_failed); bir kez tekrar denenir
+        if not (r.status_code == 400 and attempt == 0 and _tool_use_failed(r)):
+            break
     if r.status_code == 429:
         wait = r.headers.get("retry-after") or "60"
         raise NabizError("assistant.rate_limited", status=429, seconds=_seconds(wait))
@@ -75,6 +79,13 @@ def chat(messages: list[dict], tools: list[dict] | None, s: Settings | None = No
     if r.status_code >= 400:
         raise NabizError("assistant.provider_error", status=502, status_code=r.status_code)
     return r.json()["choices"][0]["message"]
+
+
+def _tool_use_failed(r: httpx.Response) -> bool:
+    try:
+        return (r.json().get("error") or {}).get("code") == "tool_use_failed"
+    except ValueError:
+        return False
 
 
 def _seconds(v: str) -> int:

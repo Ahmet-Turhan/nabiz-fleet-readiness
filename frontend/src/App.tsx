@@ -1,6 +1,6 @@
 // Uygulama iskeleti: üst çubuk (7 ekran + salt okunur simülasyon günü + demo rol + dil seçimi) ve yönlendirme.
 // Zamanı ilerleten düğmeler yalnızca demo modunda görünür (D-065).
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { LANGS, useLang } from './i18n/lang'
 import { DEMO_STORE, initialDemo } from './demo'
@@ -13,6 +13,7 @@ import Parts from './pages/Parts'
 import PlanPage from './pages/Plan'
 import ScenarioLab from './pages/ScenarioLab'
 import WorkOrders from './pages/WorkOrders'
+import { AssistantPanel } from './components/Assistant'
 
 const NAV = [
   { to: '/', key: 'nav.overview' },
@@ -107,6 +108,8 @@ export default function App() {
   const { t } = useLang()
   const [demo, setDemo] = useDemo()
   const [role, setRole] = useStoredRole()
+  const [assist, setAssist] = useState(false)
+  const closeAssist = useCallback(() => setAssist(false), [])
   useRoleHome(role)
   return (
     <RoleContext.Provider value={{ role, setRole }}>
@@ -120,6 +123,8 @@ export default function App() {
             ))}
           </nav>
           <TimeControl demo={demo} />
+          <button className="btn assist-toggle" type="button" aria-expanded={assist} aria-controls="assistant"
+            onClick={() => setAssist((v) => !v)}>{t('as.open')}</button>
           <RoleSwitch />
           <LangSwitch />
         </div>
@@ -137,6 +142,7 @@ export default function App() {
           <Route path="*" element={<div className="empty"><strong>{t('app.not_found')}</strong>{t('app.not_found_hint')}</div>} />
         </Routes>
       </main>
+      <AssistantPanel id="assistant" open={assist} onClose={closeAssist} />
       <footer className="foot">
         <div className="wrap foot-row">
           <span>{t('app.footer')}</span>

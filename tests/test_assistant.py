@@ -39,6 +39,9 @@ def test_differences_counts_and_allowed_numbers():
     assert verify.check("95.4 % vs 93.6 %, 1.8 points better, 3 engines, day 212", src, allowed=[212.0])["unverified"] == []
     # fark sadece cevapta geçen sayılardan: kaynaklardaki 15.2 − 1.7 = 13.5 tek başına yazılırsa uydurmadır
     assert verify.check("1.8 points better; baseline 13.5", src)["unverified"] == ["1.8", "13.5"]
+    # bugünün günü cevapta yazmasa da fark için kullanılır: planlı gün 223, bugün 212 -> "11 gün sonra"
+    assert verify.check("removal on day 223 (in 11 days)", [{"planned_day": 223}], anchors=[212.0])["unverified"] == []
+    assert verify.check("removal on day 223 (in 12 days)", [{"planned_day": 223}], anchors=[212.0])["unverified"] == ["12"]
 
 
 # --- Sağlayıcı istemcisi -------------------------------------------------------------------------------------------
@@ -66,6 +69,17 @@ def test_provider_errors_become_coded_errors(monkeypatch, status, headers, code)
     assert e.value.code == code
     if code == "assistant.rate_limited":
         assert e.value.params == {"seconds": 7} and e.value.status == 429
+
+
+def test_broken_tool_call_is_retried_once(monkeypatch):
+    replies = [httpx.Response(400, json={"error": {"code": "tool_use_failed"}}),
+               httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})]
+    monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: replies.pop(0))
+    assert llm.chat([], None, GROQ) == {"content": "ok"}
+    replies[:] = [httpx.Response(400, json={"error": {"code": "tool_use_failed"}})] * 2
+    with pytest.raises(NabizError) as e:
+        llm.chat([], None, GROQ)
+    assert e.value.code == "assistant.provider_error" and len(replies) == 0
 
 
 def test_unreachable_and_key_not_sent_to_local(monkeypatch):

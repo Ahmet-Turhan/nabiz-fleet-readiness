@@ -35,7 +35,13 @@ services:
 
   api:
     build: { context: ., dockerfile: docker/api.Dockerfile }
-    environment: *dbenv
+    environment:
+      <<: *dbenv
+      # NABIZ Asistan (Faz 8): .env'den; boşsa panel "yapılandırılmadı" der. Yerel model: http://host.docker.internal:11434/v1
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      NABIZ_LLM_API_KEY: ${NABIZ_LLM_API_KEY:-}
+      NABIZ_LLM_BASE_URL: ${NABIZ_LLM_BASE_URL:-}
+      NABIZ_LLM_MODEL: ${NABIZ_LLM_MODEL:-}
     volumes: *data
     ports:
       - "8000:8000"           # API dokümantasyonu: http://localhost:8000/docs

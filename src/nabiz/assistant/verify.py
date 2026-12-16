@@ -56,16 +56,17 @@ def _matches(value: float, decimals: int, pool: Iterable[float]) -> bool:
     return False
 
 
-def check(answer: str, sources: Iterable[Any], allowed: Iterable[float] = ()) -> dict:
+def check(answer: str, sources: Iterable[Any], allowed: Iterable[float] = (), anchors: Iterable[float] = ()) -> dict:
     """{"checked": n, "unverified": [metin]}: işaret dikkate alınmaz (−0.9 ile 0.9 aynı; yön metinde).
     Fark ("1.8 puan daha iyi") ancak iki tarafı da cevapta geçen ve doğrulanan sayılardan çıkıyorsa kabul edilir;
-    böylece uydurma bir sayı kaynaklardaki rastgele bir farka tesadüfen denk gelemez."""
+    böylece uydurma bir sayı kaynaklardaki rastgele bir farka tesadüfen denk gelemez. anchors (bugünün günü) cevapta
+    geçmese de farka katılır: "söküm 11 gün sonra" = planlı gün 223 − gün 212."""
     pool = set(allowed)
     for s in sources:
         pool |= collect(s)
     found = numbers_in(answer)
     direct = [_matches(v, _decimals(raw), pool) for raw, v in found]
-    ok_vals = sorted({v for (_, v), d in zip(found, direct) if d})
+    ok_vals = sorted({v for (_, v), d in zip(found, direct) if d} | set(anchors))
     diffs = {round(abs(a - b), 6) for a, b in combinations(ok_vals, 2)}
     unverified = [raw for (raw, v), d in zip(found, direct) if not d and not _matches(v, _decimals(raw), diffs)]
     return {"checked": len(found), "unverified": unverified}

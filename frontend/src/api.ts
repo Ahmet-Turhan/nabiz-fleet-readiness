@@ -188,6 +188,16 @@ export const postWorkOrder = (body: { engine: string; sim_day: number; role: str
 export const postWorkOrderAction = (id: number, body: { action: string; sim_day: number; role: string; bay?: number; day?: number; detail?: string }) =>
   postJson<WorkOrderDetail>(`/work-orders/${id}/actions`, body)
 
+// NABIZ Asistan (Faz 8): salt-okur; anahtar sunucuda kalır, istemci sadece sağlayıcı türünü görür
+export interface AssistantStatus { configured: boolean; provider: 'groq' | 'local' | 'remote'; model: string | null; data_leaves_computer: boolean }
+export interface AssistantSource { tool: string; args: Record<string, unknown>; api: string | null; ok: boolean }
+export interface AssistantAnswer {
+  answer: string; lang: 'en' | 'tr'; day: number; refused: boolean; sources: AssistantSource[]
+  numbers: { checked: number; unverified: string[] }; model: string; provider: string; latency_ms: number
+}
+export const postAsk = (body: { question: string; lang: string; day: number; history: { question: string; answer: string }[] }) =>
+  postJson<AssistantAnswer>('/assistant/ask', body)
+
 interface Loaded<T> { key: string; data?: T; error?: ApiError }
 
 /** GET isteği; yeni istek yüklenirken önceki veri ekranda kalır (titreme olmaz). */
