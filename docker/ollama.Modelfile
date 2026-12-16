@@ -1,0 +1,3 @@
+FROM qwen3:8b
+# NABIZ Asistan: talimat + 13 araç tanımı ~2k token; araç çıktıları ve geçmiş için 8k bağlam
+PARAMETER num_ctx 8192

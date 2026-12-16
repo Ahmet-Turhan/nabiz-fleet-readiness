@@ -82,6 +82,20 @@ def test_broken_tool_call_is_retried_once(monkeypatch):
     assert e.value.code == "assistant.provider_error" and len(replies) == 0
 
 
+def test_short_rate_limit_waits_only_when_enabled(monkeypatch):
+    replies = [httpx.Response(429, headers={"retry-after": "2"}, json={}),
+               httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}]})]
+    monkeypatch.setattr(llm.httpx, "post", lambda *a, **k: replies.pop(0))
+    monkeypatch.setattr(llm.time, "sleep", lambda s: None)
+    monkeypatch.setattr(llm, "RATE_LIMIT_WAIT_S", 90)
+    assert llm.chat([], None, GROQ) == {"content": "ok"}
+    monkeypatch.setattr(llm, "RATE_LIMIT_WAIT_S", None)                  # uygulama: config 0 -> hemen hata
+    replies[:] = [httpx.Response(429, headers={"retry-after": "2"}, json={})]
+    with pytest.raises(NabizError) as e:
+        llm.chat([], None, GROQ)
+    assert e.value.code == "assistant.rate_limited"
+
+
 def test_unreachable_and_key_not_sent_to_local(monkeypatch):
     seen = {}
 
@@ -138,9 +152,26 @@ def test_tool_loop_sources_and_verified_numbers(fake):
     assert m.calls[1]["messages"][-1]["role"] == "tool"
 
 
-def test_invented_number_is_reported(fake):
-    fake({"content": "", "tool_calls": [_call("get_fleet_status", {})]}, {"content": "MC rate is 88.4 %."})
-    assert service.ask("MC?", "en", 212, settings=GROQ)["numbers"]["unverified"] == ["88.4"]
+def test_local_model_thinking_is_removed(fake):
+    fake({"content": "<think>maybe 55 %?</think>\nNo tools needed."})
+    r = service.ask("What does NMCS mean?", "en", 0, settings=GROQ)
+    assert r["answer"] == "No tools needed." and r["numbers"]["checked"] == 0
+
+
+def test_invented_number_is_reported_after_one_revision(fake):
+    m, _ = fake({"content": "", "tool_calls": [_call("get_fleet_status", {})]}, {"content": "MC rate is 88.4 %."},
+                {"content": "MC rate is 88.4 %."})
+    r = service.ask("MC?", "en", 212, settings=GROQ)
+    assert r["numbers"]["unverified"] == ["88.4"] and r["revised"]
+    assert "88.4" in m.calls[2]["messages"][-1]["content"] and m.calls[2]["tools"]        # uyarı + araçlar açık
+
+
+def test_revision_fixes_an_answer_without_tools(fake):
+    _, ran = fake({"content": "ESN-20604 has 12.3 days left."},
+                  {"content": "", "tool_calls": [_call("get_fleet_status", {})]},
+                  {"content": "Fleet MC rate is 97.1 %."})
+    r = service.ask("MC?", "en", 212, settings=GROQ)
+    assert r["revised"] and r["numbers"]["unverified"] == [] and len(ran) == 1
 
 
 def test_out_of_scope_is_refused_without_tools(fake):
@@ -237,6 +268,8 @@ needs_db = pytest.mark.skipif(not _db_ready(), reason="database with Phase 2-3 d
 def test_real_tools_are_compact_and_consistent():
     fs = tools.run("get_fleet_status", {}, 212)
     assert fs["fleet"]["mc_rate_pct"] == 97.1 and {b["base"] for b in fs["bases"]} == {"TRN", "AIR", "PAT"}
+    both = tools.run("list_engines", {"base": "PAT", "risk": "Critical,warning"}, 212)
+    assert both["filter"]["risk"] == "Critical,Warning" and both["matching_engines"] == 3
     eng = tools.run("list_engines", {"base": "Training", "risk": "Critical"}, 212)
     assert eng["filter"]["base"] == "TRN" and all(e["risk"] == "Critical" for e in eng["engines"])
     e = eng["engines"][0]

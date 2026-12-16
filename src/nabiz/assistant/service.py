@@ -3,6 +3,7 @@ Hiçbir şey saklanmaz; geçmiş istemciden gelir (son max_history soru-cevap)."
 from __future__ import annotations
 
 import json
+import re
 import time
 
 from nabiz import config
@@ -10,6 +11,9 @@ from nabiz.assistant import llm, tools, verify
 from nabiz.errors import NabizError
 
 DECLINE = "[[DECLINE]]"
+THINK = re.compile(r"<think>.*?</think>", re.S)
+REVISE = ("These numbers are not in any tool result of this question: {numbers}. Call the tools you need and rewrite "
+          "the answer using only numbers from tool results; leave out anything the tools do not give.")
 # Sistem talimatındaki sabit sayılar (sözlük ve kurallar); cevapta geçerlerse doğrulanmış sayılır
 PROMPT_NUMBERS = [7.0, 30.0, 80.0, 90.0, 10.0, 5.0, 365.0, 1.0, 2.0]
 
@@ -65,36 +69,46 @@ def ask(question: str, lang: str, day: int, history: list[dict] | None = None,
                  {"role": "assistant", "content": str(h.get("answer", ""))[:2000]}]
     msgs.append({"role": "user", "content": question})
 
-    sources, outputs, calls = [], [], 0
+    allowed = PROMPT_NUMBERS + [float(day)] + [v for _, v in verify.numbers_in(question)]
+    for h in hist:                              # önceki cevaplar o turda doğrulanmıştı
+        allowed += [v for _, v in verify.numbers_in(str(h.get("answer", "")))]
+
+    sources, outputs, calls, revised = [], [], 0, False
     while True:
         allow_tools = calls < cfg["max_tool_calls"]
         msg = llm.chat(msgs, tools.SCHEMAS if allow_tools else None, s)
         tcs = msg.get("tool_calls") or []
-        if not tcs or not allow_tools:
-            answer = (msg.get("content") or "").strip()
-            break
-        msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tcs})
-        for tc in tcs:
-            calls += 1
-            name = tc["function"]["name"]
-            try:
-                args = json.loads(tc["function"].get("arguments") or "{}")
-            except json.JSONDecodeError:
-                args = {}
-            out = tools.run(name, args, day) if calls <= cfg["max_tool_calls"] else {"error": "tool call limit reached"}
-            api = tools.REGISTRY[name][2] if name in tools.REGISTRY else None
-            sources.append({"tool": name, "args": {k: v for k, v in args.items() if k != "day"}, "api": api,
-                            "ok": "error" not in out})
-            outputs.append(out)
-            msgs.append({"role": "tool", "tool_call_id": tc.get("id", name), "content": json.dumps(out, default=str)})
+        if tcs and allow_tools:
+            msgs.append({"role": "assistant", "content": msg.get("content") or "", "tool_calls": tcs})
+            for tc in tcs:
+                calls += 1
+                name = tc["function"]["name"]
+                try:
+                    args = json.loads(tc["function"].get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    args = {}
+                out = tools.run(name, args, day) if calls <= cfg["max_tool_calls"] else {"error": "tool call limit reached"}
+                api = tools.REGISTRY[name][2] if name in tools.REGISTRY else None
+                sources.append({"tool": name, "args": {k: v for k, v in args.items() if k != "day"}, "api": api,
+                                "ok": "error" not in out})
+                outputs.append(out)
+                msgs.append({"role": "tool", "tool_call_id": tc.get("id", name), "content": json.dumps(out, default=str)})
+            continue
+        # bazı yerel modeller (qwen3) düşünme metnini cevabın içine <think> etiketiyle koyar
+        answer = THINK.sub("", msg.get("content") or "").strip()
+        refused = answer.startswith(DECLINE) or DECLINE in answer[:40]
+        answer = answer.replace(DECLINE, "").strip()
+        nums = verify.check(answer, outputs, allowed, anchors=[float(day)])
+        # Doğrulanamayan sayı varsa model bir kez uyarılır ve cevabı araç sonuçlarıyla yeniden yazar
+        if nums["unverified"] and not refused and not revised:
+            revised = True
+            msgs += [{"role": "assistant", "content": answer},
+                     {"role": "user", "content": REVISE.format(numbers=", ".join(nums["unverified"]))}]
+            continue
+        break
 
-    refused = answer.startswith(DECLINE) or DECLINE in answer[:40]
-    answer = answer.replace(DECLINE, "").strip()
     if not answer:
         raise NabizError("assistant.empty_answer", status=502)
-    allowed = PROMPT_NUMBERS + [float(day)] + [v for _, v in verify.numbers_in(question)]
-    for h in hist:                              # önceki cevaplar o turda doğrulanmıştı
-        allowed += [v for _, v in verify.numbers_in(str(h.get("answer", "")))]
-    nums = verify.check(answer, outputs, allowed, anchors=[float(day)])
     return {"answer": answer, "lang": lang, "day": day, "refused": refused, "sources": sources, "numbers": nums,
+            "revised": revised,
             "model": s.model, "provider": s.provider, "latency_ms": round((time.perf_counter() - t0) * 1000)}

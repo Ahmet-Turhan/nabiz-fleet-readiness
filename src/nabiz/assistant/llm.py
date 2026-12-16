@@ -4,6 +4,7 @@ Anahtar sadece sunucuda kullanılır; yanıtlara ve loglara yazılmaz."""
 from __future__ import annotations
 
 import os
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -11,6 +12,9 @@ import httpx
 from nabiz import config
 from nabiz.errors import NabizError
 
+# Ölçüm betiği bunu ayarlayabilir (config'deki rate_limit_wait_s yerine)
+RATE_LIMIT_WAIT_S: int | None = None
+WAITED_S = 0.0                  # toplam bekleme (ölçümde gecikmeden düşülür)
 KEYS = ("NABIZ_LLM_BASE_URL", "NABIZ_LLM_MODEL", "NABIZ_LLM_API_KEY", "GROQ_API_KEY")
 
 
@@ -61,7 +65,8 @@ def chat(messages: list[dict], tools: list[dict] | None, s: Settings | None = No
     if tools:
         body["tools"], body["tool_choice"] = tools, "auto"
     headers = {"Authorization": f"Bearer {s.api_key}"} if s.api_key else {}
-    for attempt in range(2):
+    retried_tool_call, waits = False, 0
+    while True:
         try:
             r = httpx.post(f"{s.base_url}/chat/completions", json=body, headers=headers, timeout=cfg["timeout_s"])
         except httpx.TimeoutException:
@@ -69,8 +74,19 @@ def chat(messages: list[dict], tools: list[dict] | None, s: Settings | None = No
         except httpx.HTTPError:
             raise NabizError("assistant.unreachable", status=502, provider=s.provider) from None
         # Model bazen bozuk bir araç çağrısı üretir (Groq: 400 tool_use_failed); bir kez tekrar denenir
-        if not (r.status_code == 400 and attempt == 0 and _tool_use_failed(r)):
-            break
+        if r.status_code == 400 and not retried_tool_call and _tool_use_failed(r):
+            retried_tool_call = True
+            continue
+        # Dakikalık token sınırı: rate_limit_wait_s > 0 ise (ölçüm betiği) kısa beklemeler sunucuda beklenir
+        wait = _seconds(r.headers.get("retry-after") or "60") if r.status_code == 429 else 0
+        limit = cfg["rate_limit_wait_s"] if RATE_LIMIT_WAIT_S is None else RATE_LIMIT_WAIT_S
+        if 0 < wait <= limit and waits < 5:
+            global WAITED_S
+            waits += 1
+            WAITED_S += wait + 1
+            time.sleep(wait + 1)
+            continue
+        break
     if r.status_code == 429:
         wait = r.headers.get("retry-after") or "60"
         raise NabizError("assistant.rate_limited", status=429, seconds=_seconds(wait))

@@ -85,9 +85,12 @@ def get_fleet_status(day: int) -> dict:
 
 def list_engines(day: int, base: str | None = None, risk: str | None = None) -> dict:
     from nabiz.api.routes import fleet
-    rows = fleet.engines(day, _base(base), risk or None, False)["engines"]
-    if not risk:                              # filtre yoksa önce riskliler
-        rows = [r for r in rows if r["risk"] in ("Critical", "Warning")] or rows
+    # model bazen "Critical,Warning" veya küçük harf gönderir: geçerli sınıflar ayıklanır, hiçbiri yoksa filtre yok
+    want = {x.strip().capitalize() for x in (risk or "").replace("/", ",").split(",")} & {"Critical", "Warning", "Normal"}
+    rows = fleet.engines(day, _base(base), None, False)["engines"]
+    rows = [r for r in rows if r["risk"] in want] if want else \
+        ([r for r in rows if r["risk"] in ("Critical", "Warning")] or rows)      # filtre yoksa önce riskliler
+    risk = ",".join(sorted(want)) or None
     lim = _limit()
     return {"day": day, "filter": {"base": _base(base), "risk": risk}, "matching_engines": len(rows),
             "shown": min(len(rows), lim), "sorted_by": "conservative days left, most urgent first",

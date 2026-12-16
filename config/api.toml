@@ -48,7 +48,8 @@ default_model = "openai/gpt-oss-120b"
 max_tool_calls = 4               # bir soruda en fazla araç çağrısı
 max_history = 3                  # takip soruları için son N soru-cevap (sunucuda saklanmaz)
 question_max_chars = 500
-max_tokens = 1200                # cevap + modelin akıl yürütmesi için üst sınır
+max_tokens = 2000                # cevap + modelin akıl yürütmesi (yerel qwen3 düşünme metni dahil) için üst sınır
 temperature = 0.1
 timeout_s = 120                  # yerel model (CPU/GPU) yavaş olabilir
 list_limit = 10                  # araçların döndürdüğü en fazla satır (token tasarrufu)
+rate_limit_wait_s = 0            # 429'da en fazla bu kadar saniye beklenip tekrar denenir (0 = hemen hata; ölçüm betiği 90 kullanır)
