@@ -12,7 +12,7 @@ from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from nabiz import config
-from nabiz.api.routes import fleet, manager, scenarios, workorders
+from nabiz.api.routes import assistant, fleet, manager, scenarios, workorders
 from nabiz.errors import NabizError
 
 
@@ -63,6 +63,7 @@ app.include_router(fleet.router)
 app.include_router(scenarios.router)
 app.include_router(workorders.router)
 app.include_router(manager.router)
+app.include_router(assistant.router)
 
 
 @app.get("/health", tags=["meta"])

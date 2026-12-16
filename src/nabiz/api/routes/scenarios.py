@@ -30,6 +30,7 @@ class ScenarioRequest(BaseModel):
     name: str | None = Field(None, max_length=40, description="Optional label")
     overrides: dict[str, float] = Field(default_factory=dict,
                                         examples=[{"tempo_factor": 1.3}, {"modules.HPT.lead_time_days": 150}])
+    save: bool = Field(True, description="false: compute only, nothing is written (used by the assistant, D-075)")
 
 
 @lru_cache(maxsize=1)
@@ -140,8 +141,22 @@ def parameters() -> dict:
 
 @router.post("/scenarios")
 def run_scenario(req: ScenarioRequest) -> dict:
-    """Senaryoyu iki politikayla, aynı seed'lerle çalıştırır; sonucu kaydeder ve baz senaryoyla karşılaştırır."""
+    """Senaryoyu iki politikayla, aynı seed'lerle çalıştırır; sonucu kaydeder (save=false ise kaydetmez) ve baz
+    senaryoyla karşılaştırır."""
     runs = _run(req.overrides)        # geçersiz senaryo: ScenarioError -> 400 (main.py)
+    sid, name = None, None
+    if req.save:
+        sid, name = _save(req, runs)
+    base = summarize(baseline_runs())
+    res = summarize(runs)
+    rec = "optimized"
+    vs_base = {k: res["policies"][rec][k]["mean"] - base["policies"][rec][k]["mean"]
+               for k in res["policies"][rec] if k in base["policies"][rec]}
+    return {"scenario_id": sid, "name": name, "overrides": req.overrides, "saved": req.save, "result": res,
+            "baseline": base, "recommended_minus_baseline": vs_base}
+
+
+def _save(req: ScenarioRequest, runs: pd.DataFrame) -> tuple[int, str]:
     name = f"{(req.name or 'user').strip()[:40]}-{uuid.uuid4().hex[:6]}"
     q = config.load("kpi")["prediction"]["rul_lower_quantile"]
     with get_engine().begin() as c:
@@ -150,13 +165,7 @@ def run_scenario(req: ScenarioRequest) -> dict:
         runs.assign(scenario_id=sid, has_detail=False)[["scenario_id", "policy", "seed", "has_detail"] + KPIS
                                                        + ["kit_zero_stock_days"]].to_sql(
             "scenario_run", c, schema="dbo", if_exists="append", index=False)
-    base = summarize(baseline_runs())
-    res = summarize(runs)
-    rec = "optimized"
-    vs_base = {k: res["policies"][rec][k]["mean"] - base["policies"][rec][k]["mean"]
-               for k in res["policies"][rec] if k in base["policies"][rec]}
-    return {"scenario_id": sid, "name": name, "overrides": req.overrides, "result": res,
-            "baseline": base, "recommended_minus_baseline": vs_base}
+    return sid, name
 
 
 def _from_db(where: str, params: dict) -> pd.DataFrame:

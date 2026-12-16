@@ -40,3 +40,15 @@ supplier_max = 4.0
 surge_min = 1.1
 surge_max = 2.0
 recovery_tolerance = 0.01       # 7 günlük MC ortalaması normal senaryonun bu kadar yakınına dönünce "toparlandı"
+
+[assistant]
+# NABIZ Asistan (Faz 8). Sağlayıcı, model ve anahtar .env'de (NABIZ_LLM_BASE_URL, NABIZ_LLM_MODEL, GROQ_API_KEY).
+default_base_url = "https://api.groq.com/openai/v1"
+default_model = "openai/gpt-oss-120b"
+max_tool_calls = 4               # bir soruda en fazla araç çağrısı
+max_history = 3                  # takip soruları için son N soru-cevap (sunucuda saklanmaz)
+question_max_chars = 500
+max_tokens = 1200                # cevap + modelin akıl yürütmesi için üst sınır
+temperature = 0.1
+timeout_s = 120                  # yerel model (CPU/GPU) yavaş olabilir
+list_limit = 10                  # araçların döndürdüğü en fazla satır (token tasarrufu)
