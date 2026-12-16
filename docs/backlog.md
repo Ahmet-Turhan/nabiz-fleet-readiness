@@ -1,7 +1,7 @@
 # Backlog
 
-The v1.1 and v1.2 items are done: alerts and plan export (v1.1), work orders with a decision log, role-based start,
-scenario shocks and a bilingual Power BI report (v1.2). Possible next steps, not scheduled:
+The v1.1 to v1.3 items are done: alerts and plan export (v1.1), work orders with a decision log, role-based start,
+scenario shocks and a bilingual Power BI report (v1.2), and the read-only assistant (v1.3). Possible next steps, not scheduled:
 
 | # | Item | Why |
 |---|---|---|
@@ -9,3 +9,5 @@ scenario shocks and a bilingual Power BI report (v1.2). Possible next steps, not
 | 2 | Manual false-alarm marking on alerts | Feeds planner judgement back into alert-quality measurement |
 | 3 | Work-order approval that changes the simulated plan | Today work orders are a record and do not alter the simulation |
 | 4 | Shop visits and life-limited parts (LLP) | Real removal decisions also depend on LLP limits and shop capacity |
+| 5 | Larger local model for the assistant (for example 14B) | The local 8B model scores 25/30 against 28/30 for the hosted model (`docs/assistant_eval.md`) |
+| 6 | Streamed assistant answers | A local answer takes about 18 s; showing text as it arrives would feel faster |

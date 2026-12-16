@@ -215,6 +215,11 @@ reproduces the stored results). Later starts take seconds.
 
 Stop with `docker compose down` (the database volume is kept; `docker compose down -v` removes it).
 
+**Install as an app from Chrome (or Edge).** Open http://localhost:8080, then click the install icon at the right of
+the address bar (or menu ⋮ → *Cast, save and share* → *Install page as app…*) and confirm. NABIZ then opens in its own
+window from the Start menu or desktop, with its own icon. It is the same web app: the containers must be running, and
+the data is not cached for offline use.
+
 **Assistant (optional).** Add a model to `.env` and restart (`docker compose up -d`):
 - Groq: create a key at https://console.groq.com/keys and set `GROQ_API_KEY=...` and
   `NABIZ_LLM_MODEL=openai/gpt-oss-120b`. Questions and short summaries of the tool results are sent to Groq.
@@ -251,11 +256,11 @@ python scripts/load_simulation.py       # simulation results into SQL Server
 python scripts/build_powerbi.py         # Power BI views and report files
 ```
 
-**Tests:** 169 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
+**Tests:** 171 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
 for every API error code, no hard-coded English in components, CSV export). CI (GitHub Actions) runs the Python tests,
 the frontend tests, lint and build, and the Docker image builds on every push. CI has no database and no AI key, so
 the 42 Python tests that need a loaded database are skipped there (assistant tests use a fake model); the others need
-the demo data bundle, which CI downloads from the latest release (127 tests then run). All 169 run locally with data
+the demo data bundle, which CI downloads from the latest release (129 tests then run). All 171 run locally with data
 and database. `python scripts/eval_assistant.py --run NAME` repeats the assistant evaluation against a real model.
 
 ## 6. Limitations
@@ -280,7 +285,7 @@ and database. `python scripts/eval_assistant.py --run NAME` repeats the assistan
   order does not feed back into the simulation.
 
 Possible next steps: real login, manual false-alarm marking, work orders that change the simulated plan, shop visits
-and life-limited parts. See [`docs/backlog.md`](docs/backlog.md).
+and life-limited parts, and for the assistant a larger local model and streamed answers. See [`docs/backlog.md`](docs/backlog.md).
 
 ## 7. Repository layout
 ```

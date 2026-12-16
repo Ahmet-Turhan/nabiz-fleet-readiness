@@ -2,6 +2,18 @@
 
 All data in NABIZ is simulated. Database and API field names are unchanged since 1.0; new features add tables and endpoints.
 
+## [Unreleased]
+
+### Added
+- **Install as an app** from Chrome or Edge (PWA manifest and NABIZ icon; opens in its own window). No offline cache:
+  the app still needs the running API.
+
+### Fixed
+- Phones: the parts screen no longer scrolls sideways (a hidden table label escaped its scroll box).
+
+### Removed
+- Unused code (`as_frame`, the `Meta` type) and the design tool's `.hallmark/salt` file from the repository.
+
 ## [1.3.0] – 2026-12-16
 
 NABIZ assistant: plain-language questions in English or Turkish, answered only from NABIZ's own data, with every

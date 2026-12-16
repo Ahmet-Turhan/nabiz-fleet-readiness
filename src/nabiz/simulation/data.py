@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
-import pandas as pd
 
 from nabiz.fleet import generate
 
@@ -82,6 +81,3 @@ def from_fleet_config(fleet_cfg: dict, lower_quantile: float = 0.10, oracle: boo
     return FleetData(bases, engines, installed, eng.flights_flown_day0.to_dict(), spares, kits, fault_kits,
                      dict(fleet_cfg["maintenance"]), dict(fleet_cfg["costs"]))
 
-
-def as_frame(records: list[dict]) -> pd.DataFrame:
-    return pd.DataFrame.from_records(records)

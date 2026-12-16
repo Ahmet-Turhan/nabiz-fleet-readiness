@@ -38,5 +38,8 @@ Thumbs.db
 # Dağıtım paketi
 dist/
 
+# Faz 0 tasarım aracının yerel dosyası
+.hallmark/
+
 # Demo videosu için yerel medya (Power BI görüntüleri vb.), repoya girmez
 media/

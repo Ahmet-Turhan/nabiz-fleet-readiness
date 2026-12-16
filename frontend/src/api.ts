@@ -139,12 +139,6 @@ export interface StockRow {
   service_level: number; policy: string; stock_investment: number; stock: Record<string, number>
   readiness_mean: number; unscheduled_removals: number; kit_wait_mean: number; total_cost: number
 }
-export interface Meta {
-  horizon_days: number
-  risk_thresholds_days: { critical_days: number; warning_days: number }
-  bases: { id: string; name: string }[]
-  labels: Record<string, string>
-}
 
 /** API hatası: code + params arayüzde çevrilir (src/nabiz/errors.py), message İngilizce yedek metindir. */
 export class ApiError extends Error {
