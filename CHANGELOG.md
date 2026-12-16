@@ -2,6 +2,33 @@
 
 All data in NABIZ is simulated. Database and API field names are unchanged since 1.0; new features add tables and endpoints.
 
+## [1.3.0] – 2026-12-16
+
+NABIZ assistant: plain-language questions in English or Turkish, answered only from NABIZ's own data, with every
+number checked against the data used. Existing database and API field names are unchanged.
+
+### Added
+- **Assistant side panel** (top-bar button; full screen on phones): question log with the simulation day, the answer,
+  the number-check result and the tools and API paths used; suggested questions; follow-up questions use the last
+  three answers, kept only in the browser tab (D-076).
+- **`POST /assistant/ask` and `GET /assistant/status`**: OpenAI-compatible client over `httpx` (no new library), 13
+  read-only tools wrapping the existing API, at most 4 tool calls per question, out-of-scope questions declined, coded
+  errors for a missing key, provider limits, timeouts and an unreachable local model (D-075).
+- **Number check**: every number of an answer must appear in that question's tool results (display formats and
+  rounding allowed); one rewrite round when one does not; remaining unverified numbers are shown.
+- **Local mode**: any OpenAI-compatible server on the same computer, no key needed; `docker/ollama.Modelfile` sets up
+  `qwen3:8b` with an 8k context.
+- **Evaluation**: `scripts/eval_assistant.py` (30 questions at day 212, automatic scoring, resumable) and
+  `docs/assistant_eval.md` (D-077).
+- `POST /scenarios` accepts `save: false` to compute a what-if without storing it (default unchanged).
+
+### Changed
+- `docker-compose.yml` passes the assistant settings from `.env` to the API container.
+
+### Upgrade
+Optional: add `GROQ_API_KEY` and `NABIZ_LLM_MODEL` (or a local model) to `.env`; see README "Quick start". Without them
+the assistant panel says it is not configured.
+
 ## [1.2.0] – 2026-12-16
 
 Decision and operations layer: recommendations become tracked work orders, each role starts on its own screen, and

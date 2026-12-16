@@ -5,8 +5,9 @@ organisation asks every day: *how ready are we today, what will break next, and 
 
 It goes beyond a remaining-life model: it predicts remaining useful life **with an uncertainty interval**, explains
 each prediction, diagnoses the degrading engine module, simulates a year of fleet operation, plans engine removals under
-hangar, spare-engine and kit constraints, lets a manager test "what if" scenarios and sudden shocks, and turns
-recommendations into tracked work orders.
+hangar, spare-engine and kit constraints, lets a manager test "what if" scenarios and sudden shocks, turns
+recommendations into tracked work orders, and answers plain-language questions through an assistant that works only
+from NABIZ's own data.
 
 ![Fleet overview](docs/figures/ui_overview.png)
 
@@ -82,6 +83,23 @@ marks the current kit-stock target on the stock-investment curve.
 |---|---|
 | ![Work orders](docs/figures/ui_workorders.png) | ![Shock test](docs/figures/ui_shock.png) |
 
+**Since v1.3**, the **NABIZ assistant** answers questions in English or Turkish ("Which engines at Patrol Base are at
+risk?", "What happens to the MC rate if kit lead times double?") from a side panel on every screen:
+- **Grounded in NABIZ data.** The language model does not know the fleet; it calls 13 read-only tools that wrap the
+  existing API (fleet status, engines, plan, parts, alerts, work orders, stored scenarios, what-if and shock runs) and
+  answers from their results. The simulation day comes from the UI, never from the model.
+- **Every number is checked.** The server looks up each number of the answer in the tool results of that question
+  (allowing 0.971 = 97.1 % = %97,1 and rounding). If one is missing, the model is asked once to rewrite the answer; any
+  number still unverified is listed under the answer. Each answer also shows the tools and API paths it used.
+- **Read-only and in scope.** It never opens work orders or saves scenarios (what-if runs use `POST /scenarios` with
+  `save: false`), declines questions outside the fleet, and gives remaining life as an interval.
+- **Any OpenAI-compatible provider, including a local one.** Groq (`openai/gpt-oss-120b`) is the default. The
+  assistant is designed so that it can also run with a local AI model that works offline, directly on our own data,
+  and sends nothing out (tested with `qwen3:8b` on Ollama, 8 GB GPU). Without a configured model the panel says so and
+  the rest of NABIZ works as before.
+
+![NABIZ assistant](docs/figures/ui_assistant.png)
+
 | Scenario lab | Mobile |
 |---|---|
 | ![Scenario lab](docs/figures/ui_scenario.png) | <img src="docs/figures/ui_mobile.png" alt="Fleet overview on a phone" width="280"> |
@@ -106,6 +124,8 @@ flowchart LR
     E --> G[FastAPI]
     G --> H[React operations UI]
     E --> I[Power BI report]
+    G --> J[Assistant in the API<br>read-only tools + number check]
+    J <-->|OpenAI-compatible| K[LLM: Groq or local Ollama]
 ```
 
 - **API-first.** All business logic (risk classes, plans, scenarios) lives in Python behind the API; the UI only
@@ -146,6 +166,17 @@ flights (82 % overall).
 Using the conservative bound, early Critical flags arrive a median 21 days ahead, while the engine is already in the
 Warning window (`docs/model_report.md` §5b).
 
+**Assistant (30 test questions at simulation day 212, scored automatically; [`docs/assistant_eval.md`](docs/assistant_eval.md)):**
+
+| Model | Key facts right | Right tool | Out-of-scope declined | Unverified numbers | Median time |
+|---|---|---|---|---|---|
+| Groq `openai/gpt-oss-120b` | 28 / 30 | 25 / 25 | 4 / 4 | 1 of 227 | 3.0 s |
+| Local `qwen3:8b` (Ollama, RTX 4070 8 GB) | 25 / 30 | 25 / 25 | 4 / 4 | 0 of 224 | 18.5 s |
+
+A repeat of the first six questions on Groq chose the same tools in all six. The evaluation also improved the
+assistant: the first local run had 11 unverified numbers, which led to the rewrite step and a more tolerant engine
+filter.
+
 **Decision layer (30 paired replications, mean ± 95 % CI):**
 
 | Scenario | MC rate (engine-related), rule-based → recommended | Cost change, recommended |
@@ -184,6 +215,16 @@ reproduces the stored results). Later starts take seconds.
 
 Stop with `docker compose down` (the database volume is kept; `docker compose down -v` removes it).
 
+**Assistant (optional).** Add a model to `.env` and restart (`docker compose up -d`):
+- Groq: create a key at https://console.groq.com/keys and set `GROQ_API_KEY=...` and
+  `NABIZ_LLM_MODEL=openai/gpt-oss-120b`. Questions and short summaries of the tool results are sent to Groq.
+- Local, offline: install [Ollama](https://ollama.com), run `ollama pull qwen3:8b` and
+  `ollama create qwen3-nabiz:8b -f docker/ollama.Modelfile` (8k context), then set
+  `NABIZ_LLM_BASE_URL=http://host.docker.internal:11434/v1` (Docker) or `http://localhost:11434/v1` (development) and
+  `NABIZ_LLM_MODEL=qwen3-nabiz:8b`. Nothing leaves the computer.
+
+The key stays on the server and never reaches the browser.
+
 **Power BI report** (Windows, Power BI Desktop): open `powerbi/Nabiz.pbip` (English) or `powerbi/Nabiz.TR.pbip` (Turkish), set the `SqlServer` parameter to your
 server (Transform data → Edit parameters), then Refresh. See `powerbi/README.md`.
 
@@ -210,11 +251,12 @@ python scripts/load_simulation.py       # simulation results into SQL Server
 python scripts/build_powerbi.py         # Power BI views and report files
 ```
 
-**Tests:** 143 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
+**Tests:** 168 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
 for every API error code, no hard-coded English in components, CSV export). CI (GitHub Actions) runs the Python tests,
-the frontend tests, lint and build, and the Docker image builds on every push. CI has no database, so the 40 Python
-tests that need a loaded one (API, work-order and database checks) are skipped there; the others need the demo data
-bundle, which CI downloads from the latest release (103 tests then run). All 143 run locally with data and database.
+the frontend tests, lint and build, and the Docker image builds on every push. CI has no database and no AI key, so
+the 42 Python tests that need a loaded database are skipped there (assistant tests use a fake model); the others need
+the demo data bundle, which CI downloads from the latest release (126 tests then run). All 168 run locally with data
+and database. `python scripts/eval_assistant.py --run NAME` repeats the assistant evaluation against a real model.
 
 ## 6. Limitations
 - **Simulated data.** N-CMAPSS is simulated commercial-engine data; real fleets have sensor noise, missing data and
@@ -228,6 +270,11 @@ bundle, which CI downloads from the latest release (103 tests then run). All 143
   average, not per engine, and a few engines get late conservative bounds.
 - **Costs are relative units**, and results are comparisons between policies, not forecasts.
 - Single-user decision-support tool: no authentication, not designed for concurrent users.
+
+- **The assistant can be incomplete or misread a result.** The number check catches invented numbers, not a wrong
+  label or unit on a correct one; in testing the local 8B model once filtered the wrong base and called a Warning
+  engine Critical. Its Turkish wording is weaker than the hosted model's. The Groq free tier allows about 100
+  requests a day (2 to 3 per question).
 
 - **Work orders and roles are a demo layer.** Roles are chosen, not authenticated, and approving or completing a work
   order does not feed back into the simulation.

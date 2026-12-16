@@ -190,6 +190,21 @@ def report() -> None:
         lines.append(f"| {s['run']} | `{s['model']}` | {d.get('commit', '?')} | {s['answered']}/30 | {s['facts']}/{s['answered']} | "
                      f"{s['tool'][0]}/{s['tool'][1]} | {s['declined'][0]}/{s['declined'][1]} | {s['numbers']} | "
                      f"{s['unverified']} ({pct:.1f} %) | {s['median_s']:.1f} s |")
+    # Kısmi tekrar koşuları: aynı soruların ilk koşuyla karşılaştırması
+    full = {d["run"]: d for d in runs if len(d["results"]) == len(QUESTIONS)}
+    for d in runs:
+        if d["run"] in full:
+            continue
+        base = next((f for f in full.values() if f["model"] == d["model"]), None)
+        if not base:
+            continue
+        ids = sorted(d["results"], key=int)
+        same_tool = sum(set(d["results"][i].get("tools_called", [])) == set(base["results"][i].get("tools_called", [])) for i in ids)
+        f_rep = sum(bool(d["results"][i].get("facts_ok")) for i in ids)
+        f_base = sum(bool(base["results"][i].get("facts_ok")) for i in ids)
+        lines += ["", f"**Consistency check:** {d['run']} repeated questions {ids[0]} to {ids[-1]} with the same model "
+                  f"({len(ids)} questions; the provider's free tier allows 100 requests a day). Same tools: "
+                  f"{same_tool}/{len(ids)}; key facts {f_rep}/{len(ids)} against {f_base}/{len(ids)} in {base['run']}."]
     lines += ["", "## Misses", ""]
     for d in runs:
         for no, r in d["results"].items():
@@ -200,6 +215,13 @@ def report() -> None:
                     "not declined" if r.get("decline_ok") is False else "",
                     "unverified " + ", ".join(r["numbers"]["unverified"]) if r["numbers"]["unverified"] else "") if x)
                 lines.append(f"- {d['run']} #{no}: {why}")
+    lines += ["", "## What the evaluation changed", "",
+              "A first local run (code 4f04e79) scored 21/30 key facts with 11 unverified numbers in 4 answers: the model "
+              "sometimes answered without calling a tool, sent a combined risk filter (`Critical,Warning`) that returned "
+              "no engines, and once ran out of tokens while thinking. Commit d9f6211 added one revision round when an answer "
+              "has unverified numbers, a tolerant risk filter and a larger token budget; the rerun above has no unverified "
+              "numbers. The automatic score checks serials and numbers only; the local model's Turkish wording is weaker "
+              "than the hosted model's (occasional English words in Turkish answers)."]
     (ROOT / "docs" / "assistant_eval.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     print("\n".join(lines))
 

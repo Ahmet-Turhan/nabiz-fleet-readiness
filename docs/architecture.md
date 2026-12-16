@@ -114,6 +114,12 @@ Run: `uvicorn nabiz.api.main:app --app-dir src` → OpenAPI docs at `/docs`. All
 | GET, POST | `/work-orders`, `/work-orders/{id}`, `/work-orders/{id}/actions` | work orders and their decision log (v1.2, D-071) | – |
 | GET | `/fleet/manager-summary?day=` | manager summary: today, last 30 days, risk, actions, outlook (v1.2, D-072) | 5 |
 | POST | `/scenarios/shock` | shocks with start, duration and severity, compared with normal conditions on the same seeds (v1.2, D-073) | 4 |
+| POST | `/assistant/ask` | plain-language question answered with read-only tools; sources and number check in the answer (v1.3, D-075) | 1–5 |
+| GET | `/assistant/status` | whether a model is configured; provider type and model name, never the key (v1.3) | – |
+
+`POST /scenarios` also accepts `save: false` (compute without storing), used by the assistant. The assistant
+(`src/nabiz/assistant/`) calls the route functions in-process; it has no write path. Design and evaluation:
+`docs/assistant_design.md`, `docs/assistant_eval.md`.
 
 Ground truth is never returned (tested in `tests/test_api.py`).
 
