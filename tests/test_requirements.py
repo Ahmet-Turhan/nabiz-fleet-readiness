@@ -1,6 +1,9 @@
 """Docker API imajı requirements-api.txt ile kurulur: API'nin yüklediği kodun doğrudan import ettiği her dış paket
 orada olmalı (v1.3 öncesi temiz Docker testi httpx eksikliğini yakaladı)."""
+import json
+import os
 import re
+import subprocess
 import sys
 import warnings
 from importlib.metadata import packages_distributions, requires
@@ -17,10 +20,13 @@ def _names(path: Path) -> set[str]:
 
 
 def test_api_image_has_every_package_the_api_imports():
-    import nabiz.api.main  # noqa: F401  (API'nin yüklediği bütün modüller)
+    # API ayrı bir süreçte yüklenir: diğer testlerin yüklediği modüller (ör. nabiz.ml) karışmasın
+    code = ("import sys, json, warnings; warnings.filterwarnings('ignore'); import nabiz.api.main; "
+            "print(json.dumps([m.__file__ for m in list(sys.modules.values()) if getattr(m, '__file__', None)]))")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True,
+                         env={**os.environ, "PYTHONPATH": str(ROOT / "src")}).stdout
     src = ROOT / "src" / "nabiz"
-    files = {Path(m.__file__) for m in list(sys.modules.values())
-             if getattr(m, "__file__", None) and Path(m.__file__).is_relative_to(src)}
+    files = {Path(f) for f in json.loads(out.strip().splitlines()[-1]) if Path(f).is_relative_to(src)}
     top = set()
     for f in files:
         top |= set(re.findall(r"^(?:from|import) ([A-Za-z_]\w*)", f.read_text(encoding="utf-8"), re.M))
