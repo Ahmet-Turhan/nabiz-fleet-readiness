@@ -5,7 +5,8 @@ organisation asks every day: *how ready are we today, what will break next, and 
 
 It goes beyond a remaining-life model: it predicts remaining useful life **with an uncertainty interval**, explains
 each prediction, diagnoses the degrading engine module, simulates a year of fleet operation, plans engine removals under
-hangar, spare-engine and kit constraints, and lets a manager test "what if" scenarios.
+hangar, spare-engine and kit constraints, lets a manager test "what if" scenarios and sudden shocks, and turns
+recommendations into tracked work orders.
 
 ![Fleet overview](docs/figures/ui_overview.png)
 
@@ -57,10 +58,29 @@ in the top bar), numbers included (94.3% / %94,3). Since v1.1 the planner also g
 | ![Engine detail](docs/figures/ui_engine.png) | ![Maintenance plan](docs/figures/ui_plan.png) |
 
 **For the fleet manager** (weekly): a scenario lab that runs the same conditions under both policies on the same
-random seeds, and a three-page Power BI report (Mission Capable rate, maintenance load, scenario comparison) built from the same
-database. The lab names the bottleneck (maintenance or supply), states the MC rate reached in 9 of 10 simulated years,
+random seeds, and a three-page Power BI report in English and Turkish (Mission Capable rate, maintenance load, scenario comparison)
+built from the same database. The lab names the bottleneck (maintenance or supply), states the MC rate reached in 9 of 10 simulated years,
 can lower the spare-engine count per base as a supply stress test, compares 2 to 4 saved scenarios side by side, and
 marks the current kit-stock target on the stock-investment curve.
+
+**Since v1.2**, recommendations turn into action and managers can test the unexpected:
+- **Work orders with a decision log:** an alert, a planned removal or the planner opens a work order for an engine;
+  it moves from open to assigned (bay and day) to completed, or is cancelled with a reason. Every step is logged with
+  role, real time and simulation day, and the list downloads as CSV. Work orders do not change the simulation.
+- **Role-based start:** a demo role selector (planner or manager, clearly labelled as demo, no login) opens each role
+  on its own screen. The **manager summary** shows today's MC rate by base, the last 30 days, risk, open actions and
+  the yearly outlook on one page.
+- **Shock test** in the scenario lab: a supplier problem (kit lead time × 1.5 to 4), a bay loss at one base or an
+  operations surge (tempo × 1.1 to 2), up to three at once, each with its own start day, duration and severity. The
+  result is the daily MC rate with and without the shocks on the same simulated years, the period the fleet is
+  affected (a paired 95 % significance test, so random spread is not reported as an effect), the lowest day and the
+  NMCM / NMCS split. A run takes a few seconds.
+- **Turkish Power BI report** next to the English one, built by the same script on the same model and checked by tests
+  to contain the same pages, visuals and measures.
+
+| Work orders | Shock test |
+|---|---|
+| ![Work orders](docs/figures/ui_workorders.png) | ![Shock test](docs/figures/ui_shock.png) |
 
 | Scenario lab | Mobile |
 |---|---|
@@ -190,11 +210,11 @@ python scripts/load_simulation.py       # simulation results into SQL Server
 python scripts/build_powerbi.py         # Power BI views and report files
 ```
 
-**Tests:** 87 Python tests and 6 frontend tests (`npm test`: translation completeness, matching placeholders, a text
-for every API error code and no hard-coded English in components). CI (GitHub Actions) runs the Python tests, the
-frontend tests, lint and build, and the Docker image builds on every push. CI has no database, so the 30 Python tests
-that need a loaded one (API and database checks) are skipped there; the others need the demo data bundle, which CI
-downloads from the latest release (57 tests then run). All 87 run locally with data and database.
+**Tests:** 143 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
+for every API error code, no hard-coded English in components, CSV export). CI (GitHub Actions) runs the Python tests,
+the frontend tests, lint and build, and the Docker image builds on every push. CI has no database, so the 40 Python
+tests that need a loaded one (API, work-order and database checks) are skipped there; the others need the demo data
+bundle, which CI downloads from the latest release (103 tests then run). All 143 run locally with data and database.
 
 ## 6. Limitations
 - **Simulated data.** N-CMAPSS is simulated commercial-engine data; real fleets have sensor noise, missing data and
@@ -209,8 +229,11 @@ downloads from the latest release (57 tests then run). All 87 run locally with d
 - **Costs are relative units**, and results are comparisons between policies, not forecasts.
 - Single-user decision-support tool: no authentication, not designed for concurrent users.
 
-Planned next (v1.1): plan approval and work orders, exports and alerts, a bilingual Power BI report, later login
-and roles. See [`docs/backlog.md`](docs/backlog.md).
+- **Work orders and roles are a demo layer.** Roles are chosen, not authenticated, and approving or completing a work
+  order does not feed back into the simulation.
+
+Possible next steps: real login, manual false-alarm marking, work orders that change the simulated plan, shop visits
+and life-limited parts. See [`docs/backlog.md`](docs/backlog.md).
 
 ## 7. Repository layout
 ```

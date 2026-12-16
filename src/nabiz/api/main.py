@@ -28,7 +28,7 @@ async def lifespan(_: FastAPI):
 app = FastAPI(
     lifespan=lifespan,
     title="NABIZ – Fleet Health & Readiness API",
-    version="0.4.0",
+    version="1.2.0",
     description="Decision support for a **simulated** fleet. Predictions are out-of-fold; ground truth is never "
                 "returned. Readiness counts engine-related causes only.",
 )

@@ -1,6 +1,36 @@
 # Changelog
 
-All data in NABIZ is simulated. Database and API field names are unchanged in 1.1; only labels changed.
+All data in NABIZ is simulated. Database and API field names are unchanged since 1.0; new features add tables and endpoints.
+
+## [1.2.0] – 2026-12-16
+
+Decision and operations layer: recommendations become tracked work orders, each role starts on its own screen, and
+managers can test sudden shocks. Existing database and API field names are unchanged.
+
+### Added
+- **Work orders with a decision log** (`/work-orders`, new tables `work_order` and `decision_log`): opened from an
+  alert, the maintenance plan or by hand; open → assigned (bay, day) → completed, or cancelled with a reason; one active
+  work order per engine. Every change is logged with role, real time and simulation day. CSV download (D-071).
+- **Demo role selector** (planner / manager, labelled as demo, no login) and a **manager summary** screen
+  (`GET /fleet/manager-summary`): today's MC rate by base, last 30 days, risk, open actions, yearly outlook. Each role
+  starts on its own screen (D-072).
+- **Shock test** in the scenario lab (`POST /scenarios/shock`): supplier problem, bay loss and operations surge, up to
+  three, each with start day, duration and severity. Daily MC rate with and without shocks on the same simulated
+  years, affected period from a paired 95 % significance test, lowest day, NMCM / NMCS, removals and cost. Shocks of
+  severity 1 reproduce the normal run exactly (tested). Runs take a few seconds; results are not saved (D-073).
+- **Turkish Power BI report** (`powerbi/Nabiz.TR.pbip`) on the same semantic model as the English one, written by the
+  same script; tests check both have the same pages, visuals and measures and that no English text is left (D-074).
+
+### Changed
+- Power BI: shorter scenario names, MC rate with one decimal everywhere, data labels inside the bars on the base
+  chart, smaller table text so all columns fit.
+- Desktop navigation always sits on its own row under the top bar.
+- Engine-change bays in the simulation are a priority resource (needed for bay-loss shocks); results are unchanged.
+
+### Upgrade
+- Docker: `docker compose up` creates the work-order tables and updates the Power BI views on an existing 1.1 database;
+  no reload is needed. Without Docker, apply `src/nabiz/db/schema_workorders.sql` (it only creates the two new tables),
+  then run `scripts/build_powerbi.py`. Refresh the Power BI report afterwards.
 
 ## [1.1.0] – 2026-12-15
 
