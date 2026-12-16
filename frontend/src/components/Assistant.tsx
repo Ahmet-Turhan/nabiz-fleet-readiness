@@ -72,7 +72,7 @@ function Notice({ status }: { status?: AssistantStatus }) {
   const { t } = useLang()
   if (!status) return null
   if (!status.configured) return <div className="empty" role="status"><strong>{t('as.off_title')}</strong>{t('as.off_text')}</div>
-  return <p className="assist-note">{status.data_leaves_computer ? t('as.note_remote', { provider: status.provider === 'groq' ? 'Groq' : status.provider }) : t('as.note_local')}</p>
+  return null
 }
 
 export function AssistantPanel({ open, onClose, id }: { open: boolean; onClose: () => void; id: string }) {
