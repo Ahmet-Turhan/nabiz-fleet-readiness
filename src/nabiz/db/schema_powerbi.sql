@@ -6,10 +6,10 @@ CREATE OR ALTER VIEW dbo.vw_pbi_scenario AS
 SELECT s.scenario_id,
        COALESCE(l.label, s.name) AS scenario,
        s.name AS scenario_code,
-       CASE WHEN d.has_detail = 1 THEN 'Report (30 replications)' ELSE 'Saved from Scenario lab' END AS scenario_source,
+       CASE WHEN d.has_detail = 1 THEN 'Report (30 replications)' ELSE 'Saved from lab' END AS scenario_source,
        -- Türkçe rapor için etiketler (Faz 7, C4); kayıtlı senaryoda kullanıcının verdiği ad
        COALESCE(l.label_tr, s.name) AS scenario_tr,
-       CASE WHEN d.has_detail = 1 THEN N'Rapor (30 tekrar)' ELSE N'Senaryo laboratuvarından kaydedildi' END AS scenario_source_tr,
+       CASE WHEN d.has_detail = 1 THEN N'Rapor (30 tekrar)' ELSE N'Laboratuvar kaydı' END AS scenario_source_tr,
        s.params_json AS parameters,
        CAST(s.lower_quantile AS FLOAT) AS lower_quantile,
        s.created_at,
@@ -17,15 +17,16 @@ SELECT s.scenario_id,
 FROM dbo.scenario s
 OUTER APPLY (SELECT MAX(CAST(r.has_detail AS INT)) AS has_detail FROM dbo.scenario_run r WHERE r.scenario_id = s.scenario_id) d
 LEFT JOIN (VALUES
+    -- kısa adlar (grafik eksenine ve tabloya sığsın); senaryo tanımları docs/simulation_report.md içinde
     ('baseline', 'Normal conditions', N'Normal koşullar', 1),
     ('lead_time_x2', 'Kit lead time x2', N'Kit teslim süresi x2', 2),
     ('tempo_+30%', 'Flight tempo +30 %', N'Uçuş temposu +%30', 3),
-    ('tempo_+30%_and_lead_time_x2', 'Tempo +30 % and lead time x2', N'Tempo +%30 ve teslim süresi x2', 4),
-    ('one_bay_per_base', 'One engine-change bay per base', N'Üs başına tek motor değişim hangarı', 5),
-    ('capacity_crunch', 'Capacity crunch: 1 bay, slow changes, tempo +30 %', N'Kapasite sıkışması: 1 hangar, yavaş değişim, tempo +%30', 6),
-    ('capacity_crunch_2bays', 'Capacity crunch with 2 bays', N'Kapasite sıkışması, 2 hangar', 7),
-    ('bound_q05_baseline', 'Stricter bound (q05), normal', N'Daha sıkı alt sınır (q05), normal', 8),
-    ('bound_q05_tempo_+30%', 'Stricter bound (q05), tempo +30 %', N'Daha sıkı alt sınır (q05), tempo +%30', 9)
+    ('tempo_+30%_and_lead_time_x2', 'Tempo +30 %, lead time x2', N'Tempo +%30, teslim x2', 4),
+    ('one_bay_per_base', 'One bay per base', N'Üs başına tek hangar', 5),
+    ('capacity_crunch', 'Capacity crunch', N'Kapasite sıkışması', 6),
+    ('capacity_crunch_2bays', 'Capacity crunch, 2 bays', N'Kapasite sıkışması, 2 hangar', 7),
+    ('bound_q05_baseline', 'Normal, 5 % bound', N'Normal, %5 alt sınır', 8),
+    ('bound_q05_tempo_+30%', 'Tempo +30 %, 5 % bound', N'Tempo +%30, %5 alt sınır', 9)
 ) AS l(code, label, label_tr, sort_order) ON l.code = s.name;
 GO
 

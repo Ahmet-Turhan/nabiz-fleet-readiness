@@ -31,7 +31,7 @@
               {
                 "textRuns": [
                   {
-                    "value": "Koşullar değişirse ne olur, önerilen politika işe yarıyor mu? Tekrarların ortalaması; güven aralıkları docs/simulation_report.md içinde. Simüle filo (NASA N-CMAPSS motorları). Göreve hazır (MC) oranı yalnızca motor kaynaklı nedenleri sayar. Maliyetler göreli birimdir.",
+                    "value": "Koşullar değişirse ne olur, önerilen politika işe yarıyor mu? Tekrarların ortalaması; ayrıntılar proje raporunda. Simüle filo (NASA N-CMAPSS motorları). Göreve hazır (MC) oranı yalnızca motor kaynaklı nedenleri sayar. Maliyetler göreli birimdir.",
                     "textStyle": {
                       "fontSize": "9pt",
                       "color": "#5A6472"

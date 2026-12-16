@@ -102,8 +102,8 @@ MEASURES = [
     ("Avg Aircraft Down Days", "AVERAGE(Runs[Aircraft Down Days])", FMT_DEC, "Runs"),
     ("Avg Total Cost", "AVERAGE(Runs[Total Cost])", FMT_INT, "Runs"),
     # Senaryo karşılaştırması (sayfa 3): önerilen politika ile kural tabanlı, aynı seed'ler
-    ("MC Rate Optimized", 'CALCULATE([Avg MC Rate], Policy[Policy] = "optimized")', FMT_PCT2, "Comparison"),
-    ("MC Rate Rule-based", 'CALCULATE([Avg MC Rate], Policy[Policy] = "rule_based")', FMT_PCT2, "Comparison"),
+    ("MC Rate Optimized", 'CALCULATE([Avg MC Rate], Policy[Policy] = "optimized")', FMT_PCT, "Comparison"),
+    ("MC Rate Rule-based", 'CALCULATE([Avg MC Rate], Policy[Policy] = "rule_based")', FMT_PCT, "Comparison"),
     ("Cost Optimized", 'CALCULATE([Avg Total Cost], Policy[Policy] = "optimized")', FMT_INT, "Comparison"),
     ("Cost Rule-based", 'CALCULATE([Avg Total Cost], Policy[Policy] = "rule_based")', FMT_INT, "Comparison"),
     ("Cost Change vs Rule-based", "DIVIDE([Cost Optimized] - [Cost Rule-based], [Cost Rule-based])", FMT_PCT, "Comparison"),
@@ -204,9 +204,8 @@ TR_TEXT = {
     "Kit wait per overhaul started that week (days)": "O hafta başlayan revizyon başına kit bekleme (gün)",
     "Scenario Comparison": "Senaryo Karşılaştırması",
     "What if conditions change, and does the recommended policy help? Means of the replications; "
-    "confidence intervals in docs/simulation_report.md.":
-        "Koşullar değişirse ne olur, önerilen politika işe yarıyor mu? Tekrarların ortalaması; güven aralıkları "
-        "docs/simulation_report.md içinde.",
+    "details in the project report.":
+        "Koşullar değişirse ne olur, önerilen politika işe yarıyor mu? Tekrarların ortalaması; ayrıntılar proje raporunda.",
     "MC rate by scenario: recommended against rule-based": "Senaryolara göre göreve hazır oranı: önerilen ve kural tabanlı",
     "Cost of the recommended policy against rule-based (negative = cheaper)":
         "Önerilen politikanın maliyeti, kural tabanlıya göre (negatif = daha ucuz)",
@@ -506,8 +505,13 @@ def build_pages(lang: str = "en") -> list[Page]:
               sort=(col("Week", "week"), "Ascending"))
     p1.visual("clusteredColumnChart", (860, Y + 108, 400, 260),
               {"Category": [col("Base", "base_name")], "Y": [meas("Weekly MC Rate"), meas("Required MC Rate")]},
-              title=L("MC rate against demand by base"), labels=True,
+              title=L("MC rate against demand by base"),
+              # etiketler çubuğun içinde, üst uçta: eksen %100'de bittiği için dışarıda üst üste biniyordu
               objects={"valueAxis": [{"properties": {"start": lit(0), "end": lit(1)}}],
+                       "labels": [{"properties": {"show": lit(True), "labelPosition": lit("InsideEnd"),
+                                                  "fontSize": lit(9), "color": color("#FFFFFF")}},
+                                  {"properties": {"color": color(THEME["ink"]["primary"])},
+                                   "selector": {"metadata": "_Measures.Required MC Rate"}}],
                        "dataPoint": measure_colors([("Weekly MC Rate", THEME["categorical"][0]),
                                                     ("Required MC Rate", THEME["context"])]),
                        "legend": [{"properties": {"show": lit(True), "position": lit("Top")}}]})
@@ -563,7 +567,7 @@ def build_pages(lang: str = "en") -> list[Page]:
 
     p3 = Page(L("Scenario Comparison"),
               L("What if conditions change, and does the recommended policy help? Means of the replications; "
-                "confidence intervals in docs/simulation_report.md.") + " " + sim, lang, selection=False)
+                "details in the project report.") + " " + sim, lang, selection=False)
     p3.visual("clusteredBarChart", (20, Y, 610, 330),
               {"Category": [col("Scenario", "scenario")], "Y": [meas("MC Rate Optimized"), meas("MC Rate Rule-based")]},
               title=L("MC rate by scenario: recommended against rule-based"), labels=True,
@@ -582,8 +586,10 @@ def build_pages(lang: str = "en") -> list[Page]:
                           meas("Avg Kit Wait Days"), meas("Avg Total Cost"), meas("Replications")]},
               title=L("All scenarios and policies (includes scenarios saved from the Scenario lab)"),
               sort=(col("Scenario", "scenario"), "Ascending"),
-              # toplam satırı yok: farklı senaryoların ortalaması anlamsız ve yanıltıcı
-              objects={"total": [{"properties": {"totals": lit(False)}}]})
+              # toplam satırı yok: farklı senaryoların ortalaması anlamsız ve yanıltıcı; başlıklar kaydırılır (sığsın)
+              objects={"total": [{"properties": {"totals": lit(False)}}],
+                       "columnHeaders": [{"properties": {"wordWrap": lit(True), "fontSize": lit(9)}}],
+                       "values": [{"properties": {"fontSize": lit(9)}}]})
     return [p1, p2, p3]
 
 

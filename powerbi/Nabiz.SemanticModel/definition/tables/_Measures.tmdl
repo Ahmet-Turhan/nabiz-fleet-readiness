@@ -52,12 +52,12 @@ table _Measures
 		lineageTag: 6bb23f68-cd0b-516b-9cb8-e7a1f5bcbe4b
 
 	measure 'MC Rate Optimized' = CALCULATE([Avg MC Rate], Policy[Policy] = "optimized")
-		formatString: 0.00%
+		formatString: 0.0%
 		displayFolder: Comparison
 		lineageTag: ef5ab699-f592-5bc4-a810-a042c507cd73
 
 	measure 'MC Rate Rule-based' = CALCULATE([Avg MC Rate], Policy[Policy] = "rule_based")
-		formatString: 0.00%
+		formatString: 0.0%
 		displayFolder: Comparison
 		lineageTag: 0c402b68-cc33-5b2e-8779-52a05698af2a
 
