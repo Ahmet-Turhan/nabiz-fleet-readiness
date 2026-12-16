@@ -251,11 +251,11 @@ python scripts/load_simulation.py       # simulation results into SQL Server
 python scripts/build_powerbi.py         # Power BI views and report files
 ```
 
-**Tests:** 168 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
+**Tests:** 169 Python tests and 22 frontend tests (`npm test`: translation completeness, matching placeholders, a text
 for every API error code, no hard-coded English in components, CSV export). CI (GitHub Actions) runs the Python tests,
 the frontend tests, lint and build, and the Docker image builds on every push. CI has no database and no AI key, so
 the 42 Python tests that need a loaded database are skipped there (assistant tests use a fake model); the others need
-the demo data bundle, which CI downloads from the latest release (126 tests then run). All 168 run locally with data
+the demo data bundle, which CI downloads from the latest release (127 tests then run). All 169 run locally with data
 and database. `python scripts/eval_assistant.py --run NAME` repeats the assistant evaluation against a real model.
 
 ## 6. Limitations

@@ -23,7 +23,8 @@ number checked against the data used. Existing database and API field names are 
 - `POST /scenarios` accepts `save: false` to compute a what-if without storing it (default unchanged).
 
 ### Changed
-- `docker-compose.yml` passes the assistant settings from `.env` to the API container.
+- `docker-compose.yml` passes the assistant settings from `.env` to the API container; `requirements-api.txt`
+  gains `httpx`, and a test checks the Docker API image lists every package the API imports.
 
 ### Upgrade
 Optional: add `GROQ_API_KEY` and `NABIZ_LLM_MODEL` (or a local model) to `.env`; see README "Quick start". Without them
