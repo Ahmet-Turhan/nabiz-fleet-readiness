@@ -1,10 +1,10 @@
 // Ekran 1: filo özeti + hazırlık pisti (her motorun temkinli kalan ömür aralığı tek gün ekseninde)
 import { useState } from 'react'
-import { useApi, type Alert, type AlertAccuracy, type Alerts, type EngineList, type EngineRow, type FleetSummary } from '../api'
+import { useApi, type AlertAccuracy, type Alerts, type EngineList, type EngineRow, type FleetSummary } from '../api'
 import XYChart from '../components/XYChart'
 import { DayLink, ErrorBox, InfoTip, RiskChip, Skeleton, Term } from '../ui'
-import { maybe, rich, useLang } from '../i18n/lang'
-import { baseName, diagnosisText, featureLabel, featureName, num, pct, positionName, statusLabel, useDay } from '../lib'
+import { rich, useLang } from '../i18n/lang'
+import { alertText, baseName, diagnosisText, featureLabel, featureName, num, pct, positionName, statusLabel, useDay } from '../lib'
 import { WorkOrderButton } from '../components/WorkOrderButton'
 import { useActiveWorkOrders } from '../workorders'
 
@@ -65,11 +65,6 @@ function RunwayRow({ e, day }: { e: EngineRow; day: number }) {
 }
 
 // Uyarı metnindeki liste: en fazla 3 özne, fazlası "ve N tane daha"; üs kodları ada çevrilir
-function subjectList(a: Alert, t: ReturnType<typeof useLang>['t']) {
-  const names = a.subjects.map((x) => (x.startsWith('ESN-') ? x : baseName(x)))
-  const head = names.slice(0, 3).join(', ')
-  return names.length > 3 ? t('alert.more', { list: head, n: names.length - 3 }) : head
-}
 
 /** Öncelikli uyarılar: önem sırasıyla, her biri bir ekrana bağlı. Ana ekranın kendisine giden bağlantı gösterilmez. */
 // Tek motoru gösteren uyarılardan doğrudan iş emri açılabilir (C1)
@@ -90,7 +85,7 @@ function AlertBox({ day }: { day: number }) {
             const action = go(a.link)
             return (
               <li key={a.code} className={`alert alert--s${a.severity}`}>
-                <span>{maybe(`alert.${a.code}`, a.code, { n: a.count, list: subjectList(a, t) })}</span>
+                <span>{alertText(a)}</span>
                 <span className="alert-actions">
                   {action && <DayLink className="alert-go" to={a.link}>{t(action)}</DayLink>}
                   {a.count === 1 && ENGINE_ALERTS.has(a.code) &&
@@ -155,6 +150,10 @@ export default function Overview() {
       <div className="screen-head">
         <h1>{t('nav.overview')}</h1>
         <p>{t('ov.lead')}</p>
+      </div>
+      {/* günlük brifing yeni sekmede açılır ve yazdırma (PDF olarak kaydet) penceresini açar */}
+      <div className="export no-print brief-link">
+        <a className="btn" href={`/briefing?day=${day}&print=1`} target="_blank" rel="noopener">{t('br.open')}</a>
       </div>
 
       <AlertBox day={day} />

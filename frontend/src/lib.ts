@@ -1,7 +1,7 @@
 // Ortak yardımcılar: gün (URL'de ?day=N), dile göre etiketler ve formatlar
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import type { ApiError, DiagnosisStatus, EngineRow, Reason } from './api'
+import type { Alert, ApiError, DiagnosisStatus, EngineRow, Reason } from './api'
 import { maybe, translate } from './i18n/lang'
 
 export { num, pct, signed } from './i18n/lang'
@@ -80,4 +80,12 @@ export function errorText(e: ApiError) {
   if (typeof p.param === 'string') p.param = paramLabel(p.param)
   if (typeof p.base === 'string' && e.code !== 'scenario.unknown_base') p.base = baseFull(p.base)
   return maybe(`err.${e.code}`, e.message, p)
+}
+
+/** Öncelikli uyarının metni (filo özeti ve günlük brifing aynı cümleyi kullanır). */
+export function alertText(a: Alert) {
+  const names = a.subjects.map((x) => (x.startsWith('ESN-') ? x : baseName(x)))
+  const head = names.slice(0, 3).join(', ')
+  const list = names.length > 3 ? translate('alert.more', { list: head, n: names.length - 3 }) : head
+  return maybe(`alert.${a.code}`, a.code, { n: a.count, list })
 }

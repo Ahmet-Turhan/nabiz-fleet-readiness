@@ -12,6 +12,7 @@ import Overview from './pages/Overview'
 import Parts from './pages/Parts'
 import PlanPage from './pages/Plan'
 import ScenarioLab from './pages/ScenarioLab'
+import Briefing from './pages/Briefing'
 import WorkOrders from './pages/WorkOrders'
 import { AssistantPanel } from './components/Assistant'
 
@@ -139,6 +140,7 @@ export default function App() {
           <Route path="/parts" element={<Parts />} />
           <Route path="/work-orders" element={<WorkOrders />} />
           <Route path="/scenarios" element={<ScenarioLab />} />
+          <Route path="/briefing" element={<Briefing />} />
           <Route path="*" element={<div className="empty"><strong>{t('app.not_found')}</strong>{t('app.not_found_hint')}</div>} />
         </Routes>
       </main>

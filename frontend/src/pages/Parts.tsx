@@ -6,7 +6,7 @@ import { translate, useLang } from '../i18n/lang'
 import { baseName, num, useDay } from '../lib'
 import { partsSummary } from '../summary'
 
-function kitStatus(k: Kit) {
+export function KitStatus({ k }: { k: Kit }) {
   if (k.on_hand === 0 && k.waiting_overhauls > 0) return <span className="chip chip--parts">{translate('pa.short', { n: k.waiting_overhauls })}</span>
   if (k.on_hand === 0) return <span className="chip chip--crit">{translate('pa.empty')}</span>
   if (k.on_hand <= Math.ceil(k.base_stock / 4)) return <span className="chip chip--warn">{translate('pa.tight')}</span>
@@ -47,7 +47,7 @@ export default function Parts() {
                     <td className="measured">{k.base_stock}</td>
                     <td className="measured">{t('unit.d', { n: k.lead_time_days })}</td>
                     <td><Sparkline values={k.history} max={k.base_stock + 2} label={t('pa.history', { kit: k.kit_id })} /></td>
-                    <td>{kitStatus(k)}</td>
+                    <td><KitStatus k={k} /></td>
                   </tr>
                 ))}
               </tbody>
