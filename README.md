@@ -71,6 +71,9 @@ built from the same database. The lab names the bottleneck (maintenance or suppl
 can lower the spare-engine count per base as a supply stress test, compares 2 to 4 saved scenarios side by side, and
 marks the current kit-stock target on the stock-investment curve.
 
+![Power BI management report, Fleet MC Rate page (simulated data)](docs/figures/powerbi_report.png)
+*Power BI management report (Fleet MC Rate page).*
+
 **Since v1.2**, recommendations turn into action and managers can test the unexpected:
 - **Work orders with a decision log:** an alert, a planned removal or the planner opens a work order for an engine;
   it moves from open to assigned (bay and day) to completed, or is cancelled with a reason. Every step is logged with
