@@ -114,6 +114,8 @@ risk?", "What happens to the MC rate if kit lead times double?") from a side pan
 - **Alert measures:** warning time before removal and early alarms per 1,000 flights, next to the risk-class accuracy.
 - **Installable app** from Chrome or Edge, with the NABIZ icon, in its own window.
 
+<img src="docs/figures/daily_briefing.png" alt="Daily briefing: one A4 page for the morning planning meeting" width="480">
+
 | Scenario lab | Mobile |
 |---|---|
 | ![Scenario lab](docs/figures/ui_scenario.png) | <img src="docs/figures/ui_mobile.png" alt="Fleet overview on a phone" width="280"> |

@@ -1,7 +1,8 @@
 # Backlog
 
 The v1.1 to v1.3 items are done: alerts and plan export (v1.1), work orders with a decision log, role-based start,
-scenario shocks and a bilingual Power BI report (v1.2), and the read-only assistant (v1.3). Possible next steps, not scheduled:
+scenario shocks and a bilingual Power BI report (v1.2), the read-only assistant (v1.3), and the installable app, life in
+flight cycles, alert measures and the daily briefing (v1.4). Possible next steps, not scheduled:
 
 | # | Item | Why |
 |---|---|---|

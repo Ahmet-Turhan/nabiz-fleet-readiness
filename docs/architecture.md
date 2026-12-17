@@ -99,7 +99,7 @@ Run: `uvicorn nabiz.api.main:app --app-dir src` → OpenAPI docs at `/docs`. All
 |---|---|---|---|
 | GET | `/health`, `/meta` | liveness; horizon, thresholds, labels | – |
 | GET | `/fleet/summary?day=` | readiness per base and fleet, risk counts, critical backlog, parts risk, readiness trend | 1, 5 |
-| GET | `/engines?day=&base=&risk=&include_uninstalled=` | engines with risk class, RUL interval, diagnosis, parts-risk flag, top SHAP reasons | 1, 6 |
+| GET | `/engines?day=&base=&risk=&include_uninstalled=` | engines with risk class, RUL interval, diagnosis, parts-risk flag, top SHAP reasons, assumed hours per flight (v1.4, D-081) | 1, 6 |
 | GET | `/engines/{id}?day=` | RUL interval history, sensor trends, top-5 reasons, fault probabilities, required kits | 2, 6 |
 | GET | `/plan?day=&policy=` | 30-day removal plan (optimized or rule-based on the same state), capacity load (K5) | 3 |
 | GET | `/plan/compare` | annual KPI comparison of both policies (report, 30 seeds) | 3 |
@@ -109,7 +109,7 @@ Run: `uvicorn nabiz.api.main:app --app-dir src` → OpenAPI docs at `/docs`. All
 | GET | `/scenarios`, `/scenarios/{id}` | stored scenarios (report and user) | 4, 5 |
 | GET | `/analysis/stock-investment?lead_time_factor=` | service level vs stock investment and readiness | 4 |
 | GET | `/alerts?day=` | at most 5 priority alerts, grouped and sorted, each with a link (v1.1, D-067) | 1 |
-| GET | `/model/alert-accuracy` | out-of-fold accuracy of the risk classes (v1.1, D-068) | 2 |
+| GET | `/model/alert-accuracy` | out-of-fold accuracy of the risk classes, warning time and early alarms (v1.1, D-068; v1.4, D-082) | 2 |
 | GET | `/scenarios/compare?ids=` | 2 to 4 saved scenarios side by side (v1.1, D-069) | 4 |
 | GET, POST | `/work-orders`, `/work-orders/{id}`, `/work-orders/{id}/actions` | work orders and their decision log (v1.2, D-071) | – |
 | GET | `/fleet/manager-summary?day=` | manager summary: today, last 30 days, risk, actions, outlook (v1.2, D-072) | 5 |
@@ -120,6 +120,10 @@ Run: `uvicorn nabiz.api.main:app --app-dir src` → OpenAPI docs at `/docs`. All
 `POST /scenarios` also accepts `save: false` (compute without storing), used by the assistant. The assistant
 (`src/nabiz/assistant/`) calls the route functions in-process; it has no write path. Design and evaluation:
 `docs/assistant_design.md`, `docs/assistant_eval.md`.
+
+The daily briefing (`/briefing` in the UI, v1.4, D-083) adds no endpoint: it reads the fleet summary, alerts, engines,
+work orders and parts, and prints through the browser. The UI is installable as an app (web manifest, no service
+worker, D-078).
 
 Ground truth is never returned (tested in `tests/test_api.py`).
 

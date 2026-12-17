@@ -1,33 +1,20 @@
-# Demo videosu çekim metni – Türkçe sesli anlatım (3 dakika)
+# Demo videosu metni (v1.4, yaklaşık 6 dakika)
 
-Video: **Türkçe sesli anlatım + İngilizce altyazı.** Sahneler, ekranda yapılacaklar ve hazırlık listesi
-`docs/demo_script.md` ile aynı; altyazı metni oradaki İngilizce "Narration" sütunudur. Bu dosya sadece sesli anlatım
-içindir. İki metin aynı şeyi söyler, böylece altyazı sesle örtüşür.
+Video: https://www.youtube.com/watch?v=HlPeRgIFvKM. Türkçe seslendirme (Microsoft nöral ses, cümle cümle üretildi) ve
+videoya gömülü İngilizce alt yazı ([`demo_script.md`](demo_script.md)). Ekranlar simülasyonun 212. gününde kaydedildi.
 
-**Arayüz dili:** Çekimi arayüz **İngilizce** (üst çubukta EN) iken yap. Böylece ekran İngilizce altyazıyla, README
-görüntüleriyle ve İngilizce Power BI raporuyla aynı olur. 6. sahnede bir kez TR'ye geçip dil seçeneğini göster.
-
-**Süre:** Türkçe konuşma İngilizceden biraz daha uzun sürer. Metin yaklaşık 330 kelime; sakin bir hızla 3 dakikaya
-sığar. Bir sahne uzarsa parantez içindeki kısımları atlayabilirsin.
-
-**Altyazı ipucu:** Clipchamp'te önce Türkçe sesi kaydet, sonra "Altyazılar" ile otomatik altyazı oluşturup metni
-`demo_script.md`'deki İngilizce cümlelerle değiştir. Altyazıyı videoya göm (export), çünkü LinkedIn ve GitHub ayrı
-altyazı dosyasını her zaman göstermez.
-
-| Süre | Ekran | Türkçe anlatım |
+| Başlangıç | Ekran | Türkçe anlatım |
 |---|---|---|
-| 0:00–0:15 | Filo özeti, 77. gün | "Bu NABIZ: uçak motoru bakımı için bir karar destek aracı. Filo simüle edilmiş: motorlar NASA'nın N-CMAPSS veri setinden geliyor; üsler, uçaklar ve yedek parçalar üretilmiş. Üç soruyu cevaplıyor: ne kadar hazırız, sırada ne bozulacak ve ne yapmalıyız?" |
-| 0:15–0:45 | **Senaryo 1.** Üs kartları, riskli motor listesi, aralık çubukları, "Why" sütunu | "Bakım planlama uzmanı güne buradan başlar. Filo hazırlığı yüzde 94, yüzde 80'lik talebin üstünde. Üç motorun bir hafta içinde sökülmesi gerekiyor. Her çubuk bir kalan ömür aralığı ve kararlar aralığın temkinli ucuna göre veriliyor, çünkü arızayı geç tahmin etmek pahalı hatadır. 'Neden' sütunu SHAP'tan geliyor: burada LPT çıkış sıcaklığı yükseliyor." |
-| 0:45–1:15 | **Senaryo 2.** ESN-35118 motoru: aralık, grafik, SHAP, teşhis, sensör trendi | "Bir motora tıklayınca kalan ömrü belirsizliğiyle görünüyor: dört ile kırk dört gün arası. Arıza ilerledikçe bant daralıyor. Model tahminini sensör diliyle açıklıyor. İkinci bir model de bozulan modülü sadece sensörlerden teşhis ediyor: LPC ve HPC. Yani HPC ve LPC kitleri gerekiyor ve stokta var." |
-| 1:15–1:45 | **Senaryo 3.** Bakım planı, hangar zaman çizelgesi, "Rule-based" düğmesi, "Does optimization pay off?" | "Uzman; hangar, yedek motor ve kit kısıtlarına uyan, her hafta yeniden hesaplanan bir söküm planı alıyor. Bu plan basit, kural tabanlı bir planla karşılaştırılabiliyor. Dürüst olmak gerekirse normal koşullarda optimizasyon iyi tasarlanmış bir kuraldan daha iyi değil ve ekran da bunu söylüyor." |
-| 1:45–2:00 | İki kez **+1 week** | "Zamanı ileri alabiliyoruz. Bütün filo gün gün simüle ediliyor, böylece uzman risklerin nasıl geliştiğini görüyor." |
-| 2:00–2:25 | **Senaryo 4.** Senaryo laboratuvarı: tempo 1.3×, kit teslim süresi 2×, çalıştır | "Filo yöneticisi 'ya şöyle olursa' diye soruyor: yüzde 30 daha fazla uçuş ve kitler iki kat geç geliyor. On simüle yıl, iki politikayla, aynı rastgele tohumlarla çalışıyor. Hazırlık yaklaşık on puan düşüyor. Burada önerilen politika dört puan önde, çünkü motor sökülmeden önce tahmin edilen arızanın kitlerini sipariş ediyor." |
-| 2:25–2:45 | **Senaryo 5.** Power BI: Fleet MC Rate, sonra Scenario Comparison | "Haftalık raporlama için aynı veritabanı bir Power BI raporunu besliyor: üslere göre hazırlık ve talep, yıl boyunca risk dağılımı ve az önce çalıştırdığımız dahil bütün senaryoların karşılaştırması." |
-| 2:45–2:55 | **Senaryo 6.** Telefon görünümü (Ctrl+Shift+M), üst çubukta **TR**, sonra tekrar **EN** | "Operasyon ekranı telefonda da çalışıyor, hangar sahası için; Türkçe ya da İngilizce." |
-| 2:55–3:00 | GitHub sayfası veya README'deki mimari diyagram | "Python, SQL Server, FastAPI, React ve Power BI; test edilmiş ve tek bir Docker komutuyla çalışıyor. İzlediğiniz için teşekkürler." |
-
-## Telaffuz notları
-- **N-CMAPSS:** "en-si-maps"
-- **SHAP:** "şap"
-- **LPT, LPC, HPC:** harf harf, İngilizce: "el-pi-ti", "el-pi-si", "eyç-pi-si"
-- **Power BI:** "pavır bi-ay"
+| 0:00 | Açılış kartı | Bu, Nabız. Bir uçağın motoru beklenmedik anda arızalanırsa uçak yerde kalır, görev iptal olur ve bakım ekibi doğru parçayı beklemeye başlar. Nabız bu anı önceden görmek için tasarlandı. |
+| 0:16 | Filo özeti, üst kısım | Bir uçak filosunun motor bakımı için yapay zekâ destekli bir karar destek ürünü. Her motorun kalan ömrünü güven aralığıyla hesaplıyor, arızanın hangi modülden geldiğini teşhis ediyor ve bakımı hangar ve parça kısıtlarına göre planlıyor. Kısacası üç soruyu cevaplıyor: bugün ne kadar hazırız, sırada ne problem var ve ne yapmalıyız? Filo simüle edilmiş: motor verisi NASA'nın N-CMAPSS veri setinden; üsler, uçaklar ve parçalar bu proje için kurgulandı. |
+| 0:54 | Filo özeti, uyarılar ve uyarı isabeti; günlük brifing (1:46'dan) | Planlama uzmanı güne burada başlar. Göreve hazır oranı yüzde 97: 34 uçaktan 33'ü hazır. En üstte öncelikli uyarılar var: beş motorun gerekli kiti risk altında. Her motorun kalan ömrü tek bir sayı değil, bir aralık. Kararlar aralığın temkinli ucuna göre veriliyor, çünkü arızayı geç tahmin etmek pahalı bir hatadır. Uyarıların ne kadar güvenilir olduğu da ölçüldü: test verisinde, sökümüne bir hafta kalan motorların yüzde 96'sı zaten kritik olarak işaretlenmişti. İlk kritik uyarı sökümden ortalama yaklaşık 7 uçuş, yani bir ay kadar önce geliyor; bedeli de açıkça yazıyor: bin uçuşta 42 erken alarm. Sabah toplantısı için tek tıkla bir sayfalık günlük brifing alınıyor: uyarılar, riskli motorlar, iş emirleri ve kit durumu. |
+| 1:57 | Motor detayı (ESN-40646), baştan sona | Bu motorun kalan ömrü 1 ile 19 uçuş arasında; en olası değer 9 uçuş, takvimde yaklaşık 3 ile 45 gün. Model nedenini sensör diliyle söylüyor: egzoz gazı sıcaklığı sapması yükseliyor. İkinci bir model de bozulan modülü sadece sensörlerden teşhis ediyor: yüzde 92 olasılıkla HPT ve LPT. Söküm 223. güne planlanmış. |
+| 2:29 | Bakım planı; iş emri | Sistem hangar, yedek motor ve kit kısıtlarına uyan bir söküm planı öneriyor. Uzman öneriden tek tıkla iş emri açıyor. Her iş emrinin durumu ve kimin, hangi gün, neyi değiştirdiği kayda geçiyor; liste CSV olarak indiriliyor. |
+| 3:03 | Parça ve stok | Parça ekranında her modül kitinin stoğu, siparişi ve teslim süresi görünüyor: LPC kiti şu an tükenmiş, yedi tanesi yolda. |
+| 3:20 | Yönetici rolü, yönetici özeti | Yönetici kendi ekranıyla açıyor: bugün, son 30 gün ve riskler tek sayfada. Son 30 günde göreve hazır oranı ortalama yüzde 97,9; motor bakımı nedeniyle 21 uçak-gün kayıp var, parça beklemesinden hiç yok. |
+| 3:44 | Senaryo laboratuvarı: şok testi, senaryo kıyası, stok yatırımı | Yönetici beklenmedik olayları da test edebiliyor. Bir tedarikçi 60. ile 150. gün arasında kitleri iki kat geç teslim etsin. Etki aylar sonra, 225. günden itibaren görünüyor. Plansız söküm yılda 4,9'dan 10,6'ya çıkıyor, yerde geçen uçak-gün 199'dan 294'e. Projenin ana bulgusu da burada: teşhis modelinin tahmin ettiği arızanın kitini önceden sipariş etmek, en ağır stres senaryosunda hazırlığı 3,9 puan artırıyor ve aynı hazırlığı yaklaşık %20 daha az kit yatırımıyla sağlıyor. |
+| 4:34 | Asistan (internetteki model) | Son olarak, Nabız Asistan. Soruyu doğal dille, Türkçe ya da İngilizce yazıyorsunuz. Asistan kendi bilgisinden değil, Nabız'ın verisinden cevap veriyor. Cevaptaki her sayı kullanılan veride tek tek kontrol ediliyor ve hangi verinin kullanıldığı altında görünüyor. Asistan sadece okuyor, hiçbir şeyi değiştiremiyor. |
+| 4:59 | Yerel modelle asistan (bekleme 4 kat hızlı) | Asistan, internet bağlantısı olmadan yerelde, doğrudan kendi verilerimizle çalışan ve verileri dışarı aktarmayan bir yapay zekâ modeliyle kullanılabilecek şekilde tasarlandı. 30 soruluk ölçümde internetteki model 28, bilgisayardaki model 25 soruyu doğru cevapladı. |
+| 5:22 | Power BI raporu, önce İngilizce sonra Türkçe | Haftalık raporlama için aynı veritabanı Türkçe ve İngilizce iki Power BI raporunu besliyor: göreve hazır oranı, risk dağılımı ve senaryo karşılaştırmaları. |
+| 5:35 | Telefon görünümü; yüklü uygulama penceresi | Ekranlar telefonda da çalışıyor. İstenirse Nabız bilgisayara uygulama olarak yükleniyor ve kendi penceresinde açılıyor. |
+| 5:48 | Kapanış kartı | 200'den fazla otomatik test ve tek bir Docker komutuyla kurulum. Ben Ahmet Turhan. Kod ve ayrıntılar GitHub'da. İzlediğiniz için teşekkürler. |
