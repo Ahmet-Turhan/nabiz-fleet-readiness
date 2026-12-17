@@ -30,7 +30,7 @@ export default function Parts() {
         <>
           <p className="screen-sum">{partsSummary({
             emptyKits: p.kits.filter((k) => k.on_hand === 0).length, kitTypes: p.kits.length,
-            partsRisk: p.parts_risk_engines.length, inDepot: p.in_overhaul.length,
+            partsRisk: p.parts_risk_engines.length,
           }, t)}</p>
           <div className="table-wrap">
             <table className="data">

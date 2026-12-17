@@ -62,6 +62,15 @@ def test_engine_detail_and_404():
     assert C.get("/engines/NOPE?day=0").status_code == 404
 
 
+def test_flight_hours_follow_the_base_flight_class():
+    # FH dönüşümü config/fleet.toml'daki hours_per_sortie değerinden gelir (uçuş sınıfı aralığının ortası)
+    from nabiz import config
+    hours = {b["id"]: b["hours_per_sortie"] for b in config.load("fleet")["bases"]}
+    for e in C.get("/engines?day=0").json()["engines"][:12]:
+        d = C.get(f"/engines/{e['engine_id']}?day=0").json()
+        assert d["hours_per_flight"] == hours[d["base_id"]]
+
+
 def test_day_validation_and_clamp():
     assert C.get("/fleet/summary?day=-1").status_code == 422
     assert C.get("/fleet/summary?day=9999").json()["day"] == 365

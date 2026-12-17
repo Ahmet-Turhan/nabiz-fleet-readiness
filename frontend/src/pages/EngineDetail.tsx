@@ -87,21 +87,24 @@ function Engine({ id }: { id: string }) {
         <p>{t('ed.lead', { where, fc: d.source.flight_class })}</p>
       </div>
       <p className="screen-sum">
-        {engineSummary({ lo: num(d.days_left, 0), mid: num(d.days_mid, 0), status: d.status === 'installed' ? undefined : statusLabel(d.status),
+        {engineSummary({ loDays: d.days_left, status: d.status === 'installed' ? undefined : statusLabel(d.status),
           drivers: drivers(d.reasons.filter((r) => r.label_parts?.kind === 'sensor').map((r) => ({ name: featureName(r), shap: r.shap_flights }))) }, t)}
       </p>
 
       <div className="panels detail">
         <div>
           <p className="panel-title">{t('ed.rul_title')}</p>
-          <p className="big-reading">{t('ed.big', { lo: num(d.days_left, 0), hi: num(d.days_high, 0) })} <em>{t('unit.days')}</em></p>
-          <p className="measured cool">{t('ed.flights', { lo: num(d.rul_low, 0), hi: num(d.rul_high, 0), mid: num(d.rul_mid, 0) })}</p>
+          <p className="big-reading">{t('ed.big', { lo: num(d.rul_low, 0), hi: num(d.rul_high, 0) })} <em><Term k="gl.fc">{t('unit.fc')}</Term></em></p>
+          <p className="measured cool">{t('ed.secondary', {
+            flo: num(d.rul_low * d.hours_per_flight, 0), fhi: num(d.rul_high * d.hours_per_flight, 0),
+            dlo: num(d.days_left, 0), dhi: num(d.days_high, 0) })}</p>
           <dl className="kv">
             <dt><Term k="gl.risk">{t('ed.risk_class')}</Term></dt><dd>{d.risk ? <RiskChip risk={d.risk} /> : t('ed.not_installed')}</dd>
             <dt>{t('common.status')}</dt><dd>{statusLabel(d.status)}</dd>
             {d.aircraft_id && <><dt>{t('wo.col_action')}</dt><dd><WorkOrderButton serial={d.serial} existing={activeWo[d.serial]} source="manual" /></dd></>}
             <dt>{t('ed.planned')}</dt><dd className="measured">{plan == null ? t('ed.not_planned') : plan <= 0 ? t('ed.today') : t('ed.in_days', { n: plan, day: d.planned_removal_day ?? '' })}</dd>
             <dt>{t('ed.flown')}</dt><dd className="measured">{d.flights_flown}</dd>
+            <dt><Term k="gl.fh">{t('ed.fh')}</Term></dt><dd>{t('ed.fh_text', { h: num(d.hours_per_flight, 0) })}</dd>
             <dt><Term k="gl.interval">{t('ed.interval')}</Term></dt><dd>{t('ed.interval_text')}</dd>
             <dt>{t('ed.source')}</dt><dd>{t('ed.source_text', { subset: d.source.subset, unit: d.source.unit })}</dd>
           </dl>

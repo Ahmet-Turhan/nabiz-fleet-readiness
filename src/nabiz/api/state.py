@@ -82,6 +82,11 @@ def rate(base_id: str) -> float:
     return float(b.sorties_per_week) / 7
 
 
+def hours_per_flight(base_id: str) -> float:
+    """Uçuş saati (FH) dönüşümü: üssün uçuş sınıfı aralığının ortası (config/fleet.toml hours_per_sortie)."""
+    return float(static().base.set_index("base_id").loc[base_id].hours_per_sortie)
+
+
 @lru_cache(maxsize=1)
 def serials() -> dict[str, str]:
     """engine_id (iç anahtar) -> kurgusal seri numarası (görünen kimlik, D-061)."""
@@ -167,6 +172,7 @@ def engine_row(engine_id: str, info: dict, st: DayState) -> dict:
         "rul_low": round(float(p.rul_low), 1), "rul_mid": round(float(p.rul_mid), 1),
         "rul_high": round(float(p.rul_high), 1), "days_left": round(days_left, 1),
         "days_mid": round(float(p.rul_mid) / rate(b), 1), "days_high": round(float(p.rul_high) / rate(b), 1),
+        "hours_per_flight": hours_per_flight(b),
         "risk": risk_class(days_left, kpi["critical_days"], kpi["warning_days"]) if installed else None,
         "diagnosis": diag,
         "parts_risk_kits": parts_risk(mode, days_left, st) if installed and diag["predicted_mode"] else [],

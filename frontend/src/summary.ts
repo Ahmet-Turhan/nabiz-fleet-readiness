@@ -20,31 +20,27 @@ export function drivers(reasons: { name: string; shap: number }[], max = 2) {
   return out
 }
 
-/** Motor ekranı: "Söküm en erken X gün içinde gerekiyor; büyük ihtimalle Y. Ömrü en çok kısaltan sinyaller: a ve b." */
+/** Motor ekranı: aciliyet (temkinli sınıra göre: hafta / ay / sonra) + öne çıkan sinyaller. Sayılar kartlarda. */
 // Takılı olmayan motorda (bakımda, arızalı, depoda) ömür cümlesi yerine durum söylenir: söküm zaten başlamıştır.
-export function engineSummary(e: { lo: string; mid: string; drivers: string[]; status?: string }, t: T) {
-  const life = e.status ? `${e.status}.` : t('sum.ed_life', { lo: e.lo, mid: e.mid })
+export function engineSummary(e: { loDays: number; drivers: string[]; status?: string }, t: T) {
+  const life = e.status ? `${e.status}.` : t(e.loDays < 7 ? 'sum.ed_week' : e.loDays < 30 ? 'sum.ed_month' : 'sum.ed_later')
   const why = e.drivers.length
     ? t('sum.ed_drivers', { list: joinList(e.drivers, t), n: e.drivers.length })
     : t('sum.ed_no_drivers')
   return `${life} ${why}`
 }
 
-/** Plan ekranı: 30 günde kaç söküm, kaçı 7 gün içinde, kaçında parça riski, en yüklü üs. */
-export function planSummary(p: { total: number; week: number; partsRisk: number; busiest?: { base: string; load: string } }, t: T) {
+/** Plan ekranı: 30 günde kaç söküm ve kaçında parça riski (ayrıntı Gantt ve tabloda). */
+export function planSummary(p: { total: number; partsRisk: number }, t: T) {
   if (p.total === 0) return t('sum.pl_none')
-  const parts = [t('sum.pl_count', { n: p.total, week: p.week })]
-  parts.push(p.partsRisk ? t('sum.pl_parts', { n: p.partsRisk }) : t('sum.pl_parts_ok'))
-  if (p.busiest) parts.push(t('sum.pl_bays', { base: p.busiest.base, pct: p.busiest.load }))
-  return parts.join(' ')
+  return [t('sum.pl_count', { n: p.total }), p.partsRisk ? t('sum.pl_parts', { n: p.partsRisk }) : t('sum.pl_parts_ok')].join(' ')
 }
 
-/** Parça ekranı: stoksuz kit türü, parça riskli motor, depodaki motor. */
-export function partsSummary(p: { emptyKits: number; kitTypes: number; partsRisk: number; inDepot: number }, t: T) {
+/** Parça ekranı: stoksuz kit türü ve parça riskli motor (depodakiler tabloda). */
+export function partsSummary(p: { emptyKits: number; kitTypes: number; partsRisk: number }, t: T) {
   return [
     p.emptyKits ? t('sum.pa_stock', { n: p.emptyKits, total: p.kitTypes }) : t('sum.pa_stock_ok'),
     p.partsRisk ? t('sum.pa_risk', { n: p.partsRisk }) : t('sum.pa_risk_ok'),
-    t('sum.pa_depot', { n: p.inDepot }),
   ].join(' ')
 }
 

@@ -32,6 +32,7 @@ export interface EngineRow {
   days_left: number
   days_mid: number
   days_high: number
+  hours_per_flight: number
   risk: Risk
   diagnosis: Diagnosis
   parts_risk_kits: string[]

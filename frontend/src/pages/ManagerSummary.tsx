@@ -1,7 +1,7 @@
 // Ekran: yönetici özeti (Faz 7, C2). Tek istekte bugün, son N gün, risk/aksiyon ve yıllık görünüm; ayrıntı için ilgili ekrana gider.
 import { useApi, type ManagerSummary as Summary } from '../api'
 import { useLang } from '../i18n/lang'
-import { baseName, num, pct, useDay } from '../lib'
+import { baseName, pct, useDay } from '../lib'
 import { DayLink, ErrorBox, Skeleton, Term } from '../ui'
 
 export default function ManagerSummary() {
@@ -21,9 +21,7 @@ export default function ManagerSummary() {
       {!m ? <Skeleton rows={6} /> : (
         <>
           <p className="screen-sum">
-            {t(below.length ? 'mg.sum_below' : 'mg.sum_ok', { mc: pct(m.today.readiness), n: below.length, list: below.map((b) => baseName(b.base_id)).join(', ') })}{' '}
-            {t('mg.sum_window', { days: m.window.days, mc: pct(m.window.mc_mean, 1) })}{' '}
-            {m.outlook && t('sc.p10', { pct: pct(m.outlook.mc_p10, 1) })}
+            {t(below.length ? 'mg.sum_below' : 'mg.sum_ok', { n: below.length, list: below.map((b) => baseName(b.base_id)).join(', ') })}
           </p>
 
           <div className="panels mg-grid">
@@ -83,7 +81,6 @@ export default function ManagerSummary() {
               )}
             </div>
           </div>
-          <p className="footnote">{t('mg.footnote', { n: num(m.window.days, 0) })}</p>
         </>
       )}
     </section>
