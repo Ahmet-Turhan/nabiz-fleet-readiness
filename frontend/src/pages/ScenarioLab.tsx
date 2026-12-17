@@ -213,6 +213,13 @@ function StockInvestment({ target }: { target?: number }) {
               <span><i className="lg lg--line-muted" />{t('si.lg_rule')}</span>
             </div>
           </div>
+          {/* okuma notları grafiğin yanında, tablo altta tam genişlikte */}
+          <div>
+            <p className="panel-title">{t('si.reading')}</p>
+            <p className="note-text">{t('si.n1')}</p>
+            <p className="note-text">{t('si.n2', { n: num((Math.max(...[...opt, ...rule].map((r) => r.readiness_mean)) - Math.min(...[...opt, ...rule].map((r) => r.readiness_mean))) * 100, 1) })}</p>
+            <p className="note-text">{t('si.n3')}</p>
+          </div>
           <div className="span2 table-wrap flat">
             <table className="data">
               <thead><tr><th><Term k="gl.service_level">{t('si.col_level')}</Term></th><th className="r"><Term k="gl.stock_investment">{t('si.col_investment')}</Term></th><th className="r">{t('si.col_ready_opt')}</th>
@@ -230,12 +237,6 @@ function StockInvestment({ target }: { target?: number }) {
                 ))}
               </tbody>
             </table>
-          </div>
-          <div>
-            <p className="panel-title">{t('si.reading')}</p>
-            <p className="note-text">{t('si.n1')}</p>
-            <p className="note-text">{t('si.n2', { n: num((Math.max(...[...opt, ...rule].map((r) => r.readiness_mean)) - Math.min(...[...opt, ...rule].map((r) => r.readiness_mean))) * 100, 1) })}</p>
-            <p className="note-text">{t('si.n3')}</p>
           </div>
         </div>
       )}
