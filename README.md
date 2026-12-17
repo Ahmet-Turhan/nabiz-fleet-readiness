@@ -1,3 +1,5 @@
+<p><img src="docs/brand/nabiz-mark-dark.svg" alt="NABIZ logo" width="96" /></p>
+
 # NABIZ – Fleet Health & Readiness Digital Twin
 
 Decision support for a **fictional, simulated** aircraft fleet. NABIZ answers three questions a maintenance

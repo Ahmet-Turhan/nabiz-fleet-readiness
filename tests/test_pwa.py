@@ -24,3 +24,14 @@ def test_manifest_meets_install_criteria():
 def test_index_links_manifest():
     html = (WEB / "index.html").read_text(encoding="utf-8")
     assert '<link rel="manifest" href="/manifest.webmanifest"' in html and 'name="theme-color"' in html
+
+
+def test_brand_icon_files_exist():
+    # favicon ve başlık logosu public/brand altında, README görselleri docs/brand altında
+    html = (WEB / "index.html").read_text(encoding="utf-8")
+    assert 'href="/brand/nabiz-icon.svg"' in html
+    for name in ("nabiz-icon.svg", "nabiz-mark-dark.svg"):
+        svg = (WEB / "public" / "brand" / name).read_text(encoding="utf-8")
+        assert svg.startswith("<svg") and "<metadata" not in svg
+    app = (WEB / "src" / "App.tsx").read_text(encoding="utf-8")
+    assert "/brand/nabiz-mark-dark.svg" in app

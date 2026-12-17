@@ -115,7 +115,7 @@ export default function App() {
     <RoleContext.Provider value={{ role, setRole }}>
       <header className="topbar">
         <div className="wrap">
-          <NavLink className="wordmark" to={{ pathname: HOME[role], search }}>NABIZ</NavLink>
+          <NavLink className="wordmark" to={{ pathname: HOME[role], search }}><img src="/brand/nabiz-mark-dark.svg" alt="" />NABIZ</NavLink>
           <span className="chip chip--sim">{t('app.simulated')}</span>
           <nav className="nav" aria-label={t('app.nav')}>
             {NAV.map((n) => (

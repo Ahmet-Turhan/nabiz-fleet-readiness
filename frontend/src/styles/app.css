@@ -18,7 +18,8 @@ body { font-size: var(--text-md); }
 /* Üst çubuk */
 .topbar { position: sticky; top: 0; z-index: var(--z-sticky-nav); background: var(--color-paper-3); border-bottom: var(--rule-hair) solid var(--color-rule); }
 .topbar .wrap { display: flex; align-items: center; gap: var(--space-lg); min-height: 56px; flex-wrap: wrap; }
-.wordmark { font-weight: 500; font-size: var(--text-lg); letter-spacing: -0.02em; color: var(--color-ink); text-decoration: none; }
+.wordmark { display: inline-flex; align-items: center; gap: var(--space-2xs); font-family: var(--font-brand); font-weight: 700; font-size: var(--text-lg); letter-spacing: 0.08em; color: var(--color-ink); text-decoration: none; }
+.wordmark img { width: 28px; height: 28px; flex: none; }
 .nav { display: flex; gap: var(--space-2xs); overflow-x: auto; scrollbar-width: none; }
 .nav a { padding: var(--space-xs) var(--space-sm); border-radius: var(--radius-pill); color: var(--color-muted); text-decoration: none; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
 .nav a:hover { color: var(--color-ink); background: var(--color-paper-2); }
