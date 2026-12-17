@@ -1,0 +1,4 @@
+engine_serial,event_date,flight_cycle_at_event,event_type,removal_reason,modules_found_degraded,kits_used,work_order_ref
+ESN-EXAMPLE-03,2026-04-20,1870,removal,unscheduled,HPT;LPT,HPT;LPT,WO-EXAMPLE-0042
+ESN-EXAMPLE-03,2026-06-05,1870,installation,,,,WO-EXAMPLE-0057
+ESN-EXAMPLE-02,2026-05-11,1534,inspection,,,,WO-EXAMPLE-0049

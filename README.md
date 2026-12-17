@@ -13,6 +13,8 @@ from NABIZ's own data.
 
 ![Fleet overview](docs/figures/ui_overview.png)
 
+![NABIZ architecture: N-CMAPSS data, prediction and diagnosis, simulation and plan, SQL Server, FastAPI, then the operations UI, the assistant and the Power BI report](docs/architecture.svg)
+
 **Demo video (3 min):** [watch on YouTube](https://www.youtube.com/watch?v=a47eopB_64g), Turkish narration with English
 subtitles.
 The video shows the v1.0 interface; the screenshots below are current.
@@ -28,8 +30,9 @@ The video shows the v1.0 interface; the screenshots below are current.
 4. [Quick start (Docker)](#4-quick-start-docker)
 5. [Development setup](#5-development-setup)
 6. [Limitations](#6-limitations)
-7. [Repository layout](#7-repository-layout)
-8. [License](#8-license)
+7. [Using real data](#7-using-real-data)
+8. [Repository layout](#8-repository-layout)
+9. [License](#9-license)
 
 ## 1. What it does
 
@@ -114,6 +117,8 @@ risk?", "What happens to the MC rate if kit lead times double?") from a side pan
 </details>
 
 ## 2. Architecture
+
+The overview diagram is at the top of this page; the component view:
 
 ```mermaid
 flowchart LR
@@ -291,7 +296,36 @@ and database. `python scripts/eval_assistant.py --run NAME` repeats the assistan
 Possible next steps: real login, manual false-alarm marking, work orders that change the simulated plan, shop visits
 and life-limited parts, and for the assistant a larger local model and streamed answers. See [`docs/backlog.md`](docs/backlog.md).
 
-## 7. Repository layout
+## 7. Using real data
+NABIZ runs on N-CMAPSS and a simulated fleet. To run it on a real fleet, the same pipeline needs four kinds of
+records. CSV templates with every field described are in [`docs/templates/`](docs/templates/); they define the
+format only, and NABIZ does not ship an importer for them yet.
+
+| Record | Fields NABIZ needs | Typical source |
+|---|---|---|
+| Engines | ESN, engine model, aircraft and position, base, install date, mean flight hours | Fleet/configuration module of the MRO system |
+| Flight sensor data | ESN, flight cycle, date, time in flight, operating conditions (altitude, Mach, throttle, inlet temperature), gas-path channels (temperatures, pressures, spool speeds, fuel flow) | Engine monitoring / QAR or FDM downloads |
+| Maintenance events | ESN, date, cycle at event, removal or installation, reason, modules found degraded, kits used, work order | Maintenance records and shop findings |
+| Kit stock | Kit type, on hand, on order, target stock, lead time | Material management |
+
+**From an MRO system.** Systems such as Swiss AviationSoftware AMOS or SAP S/4HANA Plant Maintenance (PM) can export
+these records as CSV or through their reporting interfaces: configuration and installed-engine lists, work orders
+with removal reasons, and stock levels per part number. A small mapping script per site would rename their columns
+to the template fields; flight sensor data usually comes from the engine-monitoring or flight-data system, not the
+MRO system.
+
+**What changes in the pipeline.**
+- The remaining-life label is the cycles left to the next unscheduled removal, taken from the maintenance events, so
+  engines that are still flying are censored and need a survival-style treatment the current models do not have.
+- The fault-mode classifier learns from the modules found degraded in the shop instead of the N-CMAPSS label.
+- The healthy reference for each engine comes from its first flights after installation or shop visit.
+- Fleet tables (bases, aircraft, demand) are loaded from the engines file instead of `config/fleet.toml`; the
+  simulation, planner, API and UI stay as they are.
+
+Real data also brings sensor noise, missing flights and engines replaced for reasons other than wear; the honest
+first step is to rerun the evaluation in `docs/model_report.md` on that data before trusting any risk class.
+
+## 8. Repository layout
 ```
 src/nabiz/      ml/ fleet/ simulation/ optimization/ db/ api/
 frontend/       React + Vite + TypeScript operations UI (visx charts)
@@ -306,7 +340,7 @@ tests/          pytest suite
 Built with Python (pandas, scikit-learn, XGBoost, PyTorch for the LSTM comparison, SHAP, SimPy, OR-Tools), SQL Server,
 FastAPI, React, Power BI, Docker and GitHub Actions.
 
-## 8. License
+## 9. License
 Copyright (C) 2026 Ahmet Turhan.
 
 NABIZ is free software under the **GNU Affero General Public License v3.0 only** ([`LICENSE`](LICENSE)). If you run a

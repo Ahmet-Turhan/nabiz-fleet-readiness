@@ -1,0 +1,4 @@
+engine_serial,engine_model,aircraft_id,base_id,position,installed_date,typical_flight_hours,status
+ESN-EXAMPLE-01,EXAMPLE-TF1,AC-101,BASE-A,1,2025-03-14,2.0,installed
+ESN-EXAMPLE-02,EXAMPLE-TF1,AC-101,BASE-A,2,2024-11-02,2.0,installed
+ESN-EXAMPLE-03,EXAMPLE-TF1,,DEPOT,,,,in_overhaul

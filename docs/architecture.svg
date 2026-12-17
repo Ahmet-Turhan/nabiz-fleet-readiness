@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470" role="img" aria-labelledby="t d">
+  <title id="t">NABIZ architecture</title>
+  <desc id="d">NASA N-CMAPSS engine data flows into prediction and diagnosis models, then into the fleet simulation and maintenance planner, into SQL Server, through the FastAPI layer, and out to the React operations UI, the Power BI report and the read-only assistant.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#2DD4BF"/>
+    </marker>
+    <style>
+      .bg { fill: #0B1220; }
+      .box { fill: #111B2E; stroke: #4A5B78; stroke-width: 1.5; }
+      .key { fill: #10283A; stroke: #2DD4BF; stroke-width: 1.5; }
+      .h { font: 600 17px "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #E6EDF7; }
+      .s { font: 13.5px "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #9DAAC0; }
+      .n { font: 600 12px "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #2DD4BF; }
+      .ttl { font: 700 22px "Space Grotesk", "Segoe UI", Arial, sans-serif; fill: #E6EDF7; letter-spacing: 0.08em; }
+      .sub { font: 14px "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #9DAAC0; }
+      .ln { stroke: #2DD4BF; stroke-width: 2; fill: none; }
+    </style>
+  </defs>
+  <rect class="bg" width="1200" height="470" rx="14"/>
+
+  <!-- başlık: işaret + yazı -->
+  <g transform="translate(36 26)">
+    <circle cx="16" cy="16" r="14" fill="none" stroke="#4A5B78" stroke-width="2.5"/>
+    <path d="M2 17 H9 L12 9 L16 25 L20 12 L23 17 H30" fill="none" stroke="#2DD4BF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    <text class="ttl" x="44" y="23">NABIZ</text>
+    <text class="sub" x="140" y="22">Fleet Health &amp; Readiness: how data becomes a decision</text>
+  </g>
+
+  <!-- 1 veri -->
+  <rect class="box" x="36" y="96" width="200" height="132" rx="10"/>
+  <text class="n" x="54" y="122">1  DATA</text>
+  <text class="h" x="54" y="148">NASA N-CMAPSS</text>
+  <text class="s" x="54" y="172">90 simulated turbofans,</text>
+  <text class="s" x="54" y="191">real flight profiles,</text>
+  <text class="s" x="54" y="210">run to failure</text>
+
+  <!-- 2 tahmin -->
+  <rect class="box" x="276" y="96" width="210" height="132" rx="10"/>
+  <text class="n" x="294" y="122">2  PREDICT AND DIAGNOSE</text>
+  <text class="h" x="294" y="148">XGBoost + SHAP</text>
+  <text class="s" x="294" y="172">remaining life, 80 % interval</text>
+  <text class="s" x="294" y="191">faulty module (7 modes)</text>
+  <text class="s" x="294" y="210">why: sensor drivers</text>
+
+  <!-- 3 simülasyon ve plan -->
+  <rect class="box" x="526" y="96" width="210" height="132" rx="10"/>
+  <text class="n" x="544" y="122">3  SIMULATE AND PLAN</text>
+  <text class="h" x="544" y="148">SimPy + OR-Tools</text>
+  <text class="s" x="544" y="172">3 bases, 34 aircraft</text>
+  <text class="s" x="544" y="191">hangar, kits, lead times</text>
+  <text class="s" x="544" y="210">CP-SAT removal plan</text>
+
+  <!-- 4 veritabanı -->
+  <rect class="box" x="776" y="96" width="168" height="132" rx="10"/>
+  <text class="n" x="794" y="122">4  STORE</text>
+  <text class="h" x="794" y="148">SQL Server</text>
+  <text class="s" x="794" y="172">fleet, predictions,</text>
+  <text class="s" x="794" y="191">plans, scenarios,</text>
+  <text class="s" x="794" y="210">work orders</text>
+
+  <!-- 5 API -->
+  <rect class="key" x="984" y="96" width="180" height="132" rx="10"/>
+  <text class="n" x="1002" y="122">5  SERVE</text>
+  <text class="h" x="1002" y="148">FastAPI</text>
+  <text class="s" x="1002" y="172">one API for every</text>
+  <text class="s" x="1002" y="191">screen; business logic</text>
+  <text class="s" x="1002" y="210">stays in Python</text>
+
+  <path class="ln" d="M236 162 H270" marker-end="url(#a)"/>
+  <path class="ln" d="M486 162 H520" marker-end="url(#a)"/>
+  <path class="ln" d="M736 162 H770" marker-end="url(#a)"/>
+  <path class="ln" d="M944 162 H978" marker-end="url(#a)"/>
+
+  <!-- çıktılar: arayüz ve asistan API'den, Power BI doğrudan SQL Server'dan okur -->
+  <path class="ln" d="M1074 228 V262 H868 a8 8 0 0 0 -16 0 H246 V300" marker-end="url(#a)"/>
+  <path class="ln" d="M626 262 V300" marker-end="url(#a)"/>
+  <path class="ln" d="M860 228 V300" marker-end="url(#a)"/>
+
+  <rect class="box" x="36" y="306" width="400" height="122" rx="10"/>
+  <text class="n" x="54" y="332">PLANNERS</text>
+  <text class="h" x="54" y="358">React operations UI</text>
+  <text class="s" x="54" y="382">risk list, engine detail, plan, parts, work orders,</text>
+  <text class="s" x="54" y="401">scenario lab, daily briefing; TR/EN, mobile, PWA</text>
+
+  <rect class="box" x="476" y="306" width="300" height="122" rx="10"/>
+  <text class="n" x="494" y="332">QUESTIONS</text>
+  <text class="h" x="494" y="358">NABIZ Assistant</text>
+  <text class="s" x="494" y="382">read-only API tools, number check;</text>
+  <text class="s" x="494" y="401">Groq or a local Ollama model</text>
+
+  <rect class="box" x="816" y="306" width="348" height="122" rx="10"/>
+  <text class="n" x="834" y="332">MANAGERS</text>
+  <text class="h" x="834" y="358">Power BI report (TR and EN)</text>
+  <text class="s" x="834" y="382">MC rate, NMCM/NMCS, risk mix and</text>
+  <text class="s" x="834" y="401">maintenance load, read from SQL Server</text>
+
+  <text class="s" x="36" y="455" fill="#6B7A94">Engine data: NASA N-CMAPSS (simulated). Fleet, logistics and costs: simulated.</text>
+</svg>
