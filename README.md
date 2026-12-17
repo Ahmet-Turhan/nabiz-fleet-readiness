@@ -15,9 +15,8 @@ from NABIZ's own data.
 
 ![NABIZ architecture: N-CMAPSS data, prediction and diagnosis, simulation and plan, SQL Server, FastAPI, then the operations UI, the assistant and the Power BI report](docs/architecture.svg)
 
-**Demo video (3 min):** [watch on YouTube](https://www.youtube.com/watch?v=a47eopB_64g), Turkish narration with English
-subtitles.
-The video shows the v1.0 interface; the screenshots below are current.
+**Demo video (about 6 min):** [watch on YouTube](https://www.youtube.com/watch?v=HlPeRgIFvKM), Turkish narration with
+English subtitles; every screen of v1.4, including the assistant with a local AI model.
 
 **One-page case study:** [English](docs/case-study/nabiz-case-study-en.pdf), [Türkçe](docs/case-study/nabiz-case-study-tr.pdf)
 (rebuilt with `python scripts/build_case_study.py`).
