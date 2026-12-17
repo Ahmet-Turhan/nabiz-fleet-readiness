@@ -2,14 +2,37 @@
 
 All data in NABIZ is simulated. Database and API field names are unchanged since 1.0; new features add tables and endpoints.
 
-## [Unreleased]
+## [1.4.0] – 2026-12-17
+
+Project close-out: an installable app, a new brand mark, lighter screens, life in flight cycles, alert measures, a daily
+briefing, documentation for running on real data, a one-page case study and a new demo video. Existing database and API
+field names are unchanged (the API only adds fields).
 
 ### Added
 - **Install as an app** from Chrome or Edge (PWA manifest and NABIZ icon; opens in its own window). No offline cache:
-  the app still needs the running API.
+  the app still needs the running API (D-078).
+- **New brand mark** (turbine section and pulse line) for the favicon, app icons, header and video cards; wordmark in
+  Space Grotesk (D-079).
+- **Remaining life in flight cycles (FC) first**, then flight hours (FH) and days, on the engine screen and the
+  briefing; FH uses an assumed hours-per-flight per base, shown on screen. Engine rows add `hours_per_flight` (D-081).
+- **Alert measures** in the risk-class accuracy: warning time from the first Critical flag to removal (6.8 flight
+  cycles, about 30 days) and early alarms (42 per 1,000 flights), on the overview, the API, the assistant tool and the
+  model report (D-082).
+- **Daily briefing**: a one-page A4 summary for the morning meeting (MC rate by base with NMCM/NMCS, priority alerts,
+  engines at risk, open work orders, kit stock), TR/EN, opened from the overview and saved as PDF from the browser (D-083).
+- **Using real data**: README section, CSV templates in `docs/templates/` and an architecture diagram
+  (`docs/architecture.svg`).
+- **One-page case study** in English and Turkish (`docs/case-study/`, built by `scripts/build_case_study.py`; a test
+  checks its numbers against the README).
+- **New demo video** (about 6 min, Turkish narration, English subtitles) covering every screen of v1.4.
+
+### Changed
+- Screen sentences are shorter and state one data-driven status without repeating the numbers in the cards (D-080).
 
 ### Fixed
 - Phones: the parts screen no longer scrolls sideways (a hidden table label escaped its scroll box).
+- Scenario lab: the stock-investment reading notes sit beside the chart instead of leaving an empty cell.
+- The PWA manifest is served with its content type.
 
 ### Removed
 - Unused code (`as_frame`, the `Meta` type) and the design tool's `.hallmark/salt` file from the repository.
