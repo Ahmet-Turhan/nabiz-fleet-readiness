@@ -283,6 +283,11 @@ export const en = {
   'acc.missed_text': 'Engines within 7 days of removal still shown as Normal',
   'acc.close': 'Critical flags that were real',
   'acc.close_text': 'Critical flags on engines truly within 30 days of removal',
+  'acc.lead': 'Warning time',
+  'acc.lead_value': '{fc} FC',
+  'acc.lead_text': 'Average time from an engine\'s first Critical flag to removal, about {days} days',
+  'acc.early': 'Early alarms',
+  'acc.early_text': 'Per 1,000 flights: Critical shown while the engine still had more than {days} days left',
   'acc.note': 'Measured on test predictions: each engine was predicted by a model that never saw it.',
   'gl.read_acc': 'The conservative bound flags engines early on purpose: a late warning costs a failure in service, an early one only a few flights of unused life.',
   // Öncelikli uyarılar (Faz 6, B2)
@@ -934,6 +939,11 @@ export const tr: Record<BaseKey, string> = {
   'acc.missed_text': 'Sökümüne 7 gün kalan ama hâlâ Normal görünen motorlar',
   'acc.close': 'Gerçek çıkan Kritik işaretler',
   'acc.close_text': 'Gerçekten 30 gün içinde sökülmesi gereken motorlardaki Kritik işaretler',
+  'acc.lead': 'Uyarı öncesi süre',
+  'acc.lead_value': '{fc} FC',
+  'acc.lead_text': 'Bir motorun ilk Kritik işaretinden sökümüne kadar ortalama süre, yaklaşık {days} gün',
+  'acc.early': 'Erken alarm',
+  'acc.early_text': '1.000 uçuşta: motorun {days} günden fazla ömrü varken gösterilen Kritik işaret',
   'acc.note': 'Test tahminleriyle ölçüldü: her motoru, onu hiç görmemiş bir model tahmin etti.',
   'gl.read_acc': 'Temkinli alt sınır motorları bilerek erken işaretler: geç uyarı sahada arızaya mal olur, erken uyarı ise yalnızca birkaç uçuşluk kullanılmayan ömre.',
   'alert.title': 'Öncelikli uyarılar',
@@ -1288,5 +1298,5 @@ export const tr: Record<BaseKey, string> = {
 
 // İki dilde bilerek aynı kalan metinler (kısaltma, özel ad veya aynı kelime); test bunları atlar
 export const SAME_IN_BOTH: string[] = [
-  'as.chars', 'risk.Normal', 'common.risk', 'sc.col_normal', 'feat.label', 'feat.option', 'ed.where_other', 'csv.risk', 'sh.col_base', 'unit.fc',
+  'as.chars', 'risk.Normal', 'common.risk', 'sc.col_normal', 'feat.label', 'feat.option', 'ed.where_other', 'csv.risk', 'sh.col_base', 'unit.fc', 'acc.lead_value',
 ]

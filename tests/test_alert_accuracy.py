@@ -31,3 +31,20 @@ def test_unknown_engines_are_ignored_and_tempo_converts_flights_to_days():
     r = alert_accuracy(oof, {"A": 2.0}, 7, 30)                       # 2 uçuş/gün: 10 uçuş = 5 gün
     assert r["engines"] == 1 and r["levels"]["critical"]["flagged"] == 1
     assert r["levels"]["critical"]["truly_within"] == 1              # 14 uçuş = 7 gün
+
+
+def test_lead_time_uses_each_engines_first_critical_flag():
+    # A: ilk Kritik işaret 3. uçuşta, gerçek kalan 12 uçuş; B: hiç işaretlenmiyor (kaçırıldı)
+    oof = pd.DataFrame({"engine_id": ["A"] * 4 + ["B"] * 2, "cycle": [1, 2, 3, 4, 1, 2],
+                        "rul": [20, 15, 12, 5, 9, 2], "rul_low": [30, 25, 6, 1, 40, 35]})
+    lt = alert_accuracy(oof, {"A": 1.0, "B": 1.0}, 7, 30)["lead_time"]
+    assert lt["engines_flagged"] == 1 and lt["engines_missed"] == 1
+    assert lt["mean_flights"] == 12 and lt["mean_days"] == 12
+
+
+def test_early_alarms_count_critical_flags_far_from_removal():
+    # pencere 7 gün, sınır 14 gün: rul 20 iken Kritik işaret erken alarm, rul 10 iken değil
+    oof = pd.DataFrame({"engine_id": ["A"] * 4, "cycle": [1, 2, 3, 4], "rul": [20, 10, 30, 3], "rul_low": [5, 5, 40, 1]})
+    ea = alert_accuracy(oof, {"A": 1.0}, 7, 30)["early_alarms"]
+    assert ea["limit_days"] == 14 and ea["count"] == 1
+    assert ea["per_1000_flights"] == pytest.approx(250.0)

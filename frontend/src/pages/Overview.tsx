@@ -106,15 +106,20 @@ function AlertBox({ day }: { day: number }) {
   )
 }
 
-/** Risk sınıflarının isabeti (fold dışı tahminler): yakalama, kaçırma, gerçek çıkan Kritik işaretler. */
+/** Risk sınıflarının isabeti (fold dışı tahminler): yakalama, kaçırma, gerçek çıkan Kritik işaretler,
+ *  uyarı öncesi süre ve erken alarm oranı (D-082). */
 function Accuracy() {
   const { t } = useLang()
   const { data: a } = useApi<AlertAccuracy>('/model/alert-accuracy')
   if (!a) return null
-  const cells: [string, number, string][] = [
-    [t('acc.caught'), a.levels.critical.recall, t('acc.caught_text')],
-    [t('acc.missed'), a.late_miss_rate, t('acc.missed_text')],
-    [t('acc.close'), a.critical_flags_within_warning, t('acc.close_text')],
+  const share = (v: number) => pct(v, v < 0.1 ? 1 : 0)
+  const cells: [string, string, string][] = [
+    [t('acc.caught'), share(a.levels.critical.recall), t('acc.caught_text')],
+    [t('acc.missed'), share(a.late_miss_rate), t('acc.missed_text')],
+    [t('acc.close'), share(a.critical_flags_within_warning), t('acc.close_text')],
+    [t('acc.lead'), t('acc.lead_value', { fc: num(a.lead_time.mean_flights, 1) }),
+      t('acc.lead_text', { days: num(a.lead_time.mean_days, 0) })],
+    [t('acc.early'), num(a.early_alarms.per_1000_flights, 0), t('acc.early_text', { days: num(a.early_alarms.limit_days, 0) })],
   ]
   return (
     <section className="accuracy" aria-label={t('acc.title')}>
@@ -122,13 +127,13 @@ function Accuracy() {
       <div className="panels acc-cells">
         {cells.map(([label, v, text]) => (
           <div key={label}>
-            <p className="acc-value measured">{pct(v, v < 0.1 ? 1 : 0)}</p>
+            <p className="acc-value measured">{v}</p>
             <p className="acc-label">{label}</p>
             <p className="footnote">{text}</p>
           </div>
         ))}
       </div>
-      <p className="footnote">{t('acc.note', { flights: num(a.flights, 0), engines: a.engines, days: num(a.early_flag_true_days_median, 0) })}</p>
+      <p className="footnote">{t('acc.note')}</p>
     </section>
   )
 }

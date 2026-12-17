@@ -164,6 +164,8 @@ flights (82 % overall).
 | Engines within 7 days of removal already flagged Critical | **96.1 %** |
 | Engines within 7 days still shown as Normal (late) | **0.9 %** |
 | Critical flags on engines truly within 30 days of removal | **85.6 %** |
+| Warning time: first Critical flag to removal (mean) | **6.8 flight cycles, about 30 days** |
+| Early alarms: Critical shown with more than 14 days truly left | **42 per 1,000 flights** |
 
 Using the conservative bound, early Critical flags arrive a median 21 days ahead, while the engine is already in the
 Warning window (`docs/model_report.md` §5b).

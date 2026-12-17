@@ -79,6 +79,8 @@ export interface Alert { code: string; severity: number; count: number; subjects
 export interface AlertAccuracy {
   engines: number; flights: number; late_miss_rate: number; critical_flags_within_warning: number
   early_flag_true_days_median: number
+  lead_time: { engines_flagged: number; engines_missed: number; mean_flights: number; median_flights: number; mean_days: number; median_days: number }
+  early_alarms: { limit_days: number; count: number; per_1000_flights: number }
   levels: Record<'critical' | 'warning_or_worse', { limit_days: number; flagged: number; truly_within: number; recall: number; precision: number }>
 }
 export interface Alerts { day: number; total: number; alerts: Alert[] }

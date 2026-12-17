@@ -5,6 +5,12 @@ Tanımlar sonuçlar görülmeden sabitlendi (D-068):
   Kritik <= critical_days, Uyarı <= warning_days (gün = uçuş / üssün günlük uçuş temposu).
 - Her uyarı düzeyi için: yakalama (recall), isabet (precision) ve geç kalma (gerçekte Kritik, tahmin Normal).
 Her motor uçuşu bir gözlemdir; out-of-fold tahmin, motor eğitimde hiç görülmeden yapılmıştır.
+
+Sektörde izlenen iki ek ölçü (2026-12-17, D-082; tanımlar sonuçlardan önce sabitlendi):
+- Uyarı öncesi süre: motorun ilk Kritik işaretinin verildiği uçuşta gerçek kalan ömür (uçuş ve gün); hiç
+  işaretlenmeyen motor "kaçırıldı" sayılır ve ortalamaya girmez.
+- Erken alarm: gerçek kalan ömür Kritik penceresinin 2 katından uzunken verilen Kritik işaret, 1.000 uçuş başına.
+  Test verisinde her motor sonunda arızalandığı için klasik "yanlış alarm" (hiç arızalanmayan motor) ölçülemez.
 """
 from __future__ import annotations
 
@@ -46,7 +52,24 @@ def alert_accuracy(oof: pd.DataFrame, rates: dict[str, float], critical_days: fl
     # İsabetsiz Kritik işaretler ne kadar erken? (gerçek kalan gün medyanı)
     early = d[(d.pred_days <= critical_days) & ~crit_true]
     out["early_flag_true_days_median"] = float(early.true_days.median()) if len(early) else None
+    out["lead_time"] = lead_time(d, critical_days)
+    limit = 2 * critical_days
+    n_early = int(((d.pred_days <= critical_days) & (d.true_days > limit)).sum())
+    out["early_alarms"] = {"limit_days": limit, "count": n_early, "per_1000_flights": 1000 * n_early / len(d) if len(d) else None}
     return out
+
+
+def lead_time(d: pd.DataFrame, critical_days: float) -> dict:
+    """Her motorun ilk Kritik işareti, gerçek sökümden kaç uçuş / gün önce verildi?"""
+    order = ["engine_id", "cycle"] if "cycle" in d else ["engine_id"]
+    flags = d.sort_values(order, kind="stable")
+    first = flags[flags.pred_days <= critical_days].groupby("engine_id").head(1)
+    engines = d.engine_id.nunique()
+    if first.empty:
+        return {"engines_flagged": 0, "engines_missed": int(engines)}
+    return {"engines_flagged": int(len(first)), "engines_missed": int(engines - len(first)),
+            "mean_flights": float(first.rul.mean()), "median_flights": float(first.rul.median()),
+            "mean_days": float(first.true_days.mean()), "median_days": float(first.true_days.median())}
 
 
 def compute() -> dict:

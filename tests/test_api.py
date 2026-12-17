@@ -191,6 +191,9 @@ def test_alert_accuracy_endpoint():
     for lv in r["levels"].values():
         assert 0 <= lv["recall"] <= 1 and 0 <= lv["precision"] <= 1
     assert 0 <= r["late_miss_rate"] <= 1
+    lt = r["lead_time"]
+    assert lt["engines_flagged"] + lt["engines_missed"] == r["engines"] and lt["mean_flights"] > 0
+    assert r["early_alarms"]["limit_days"] == 14 and r["early_alarms"]["per_1000_flights"] >= 0
 
 
 def test_compare_saved_scenarios_and_limits():

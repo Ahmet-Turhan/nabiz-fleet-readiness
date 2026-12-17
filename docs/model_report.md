@@ -102,10 +102,20 @@ Definitions were fixed before the results were computed (D-068); code: `src/nabi
 | Critical flags on engines truly within 30 days | **85.6 %** |
 | Critical flags on engines truly within 7 days (precision) | 33.4 % |
 | Warning-or-Critical flags truly within 30 days (precision) | 54.2 % |
+| Warning time: first Critical flag to removal, mean (median) | **6.8 flights, about 30 days** (6 flights, 28 days) |
+| Engines flagged Critical before removal | **86 of 90** (3 of the other 4 were flagged Warning; 1 was not flagged) |
+| Early alarms: flights shown Critical with more than 14 days truly left | **42 per 1,000 flights** |
 
 The conservative bound flags early by design: early Critical flags arrive a median 21 days before the engine is due,
 while it is already in the Warning window. A late flag costs a failure in service; an early one costs a few flights
 of unused life, which the simulation measures as wasted life (K8).
+
+**Warning time and early alarms** (added 2026-12-17, D-082; definitions fixed before computing). *Warning time* is the
+true remaining life at the flight where each engine first shows Critical. *Early alarm* counts flights shown Critical
+while the true remaining life is more than twice the Critical window (14 days). Every engine in the test data runs to
+failure, so a classic false-alarm rate (alerts on engines that never fail) cannot be measured; the early-alarm rate is
+the honest substitute: how often the conservative bound raises Critical well before it is needed. Days follow from the
+base tempo, so the same 6.8 flights mean about a week at the Training Base and several weeks at the Patrol Base.
 
 ## 6. Literature checks (not part of the product)
 

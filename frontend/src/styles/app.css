@@ -365,7 +365,8 @@ a:hover { color: var(--color-accent); }
 
 /* Uyarı isabeti kartı (Faz 6, B3) */
 .accuracy { margin-top: var(--space-xl); }
-.acc-cells { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.acc-cells { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 64rem) { .acc-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .acc-value { margin: 0; font-size: var(--text-2xl); color: var(--color-ink); }
 .acc-label { margin: var(--space-2xs) 0 0; font-size: var(--text-sm); color: var(--color-ink-2); }
 @media (max-width: 40rem) { .acc-cells { grid-template-columns: minmax(0, 1fr); } }

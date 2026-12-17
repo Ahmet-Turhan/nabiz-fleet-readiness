@@ -260,7 +260,13 @@ def get_alert_accuracy() -> dict:
                                                 "precision_pct": pct(lv["warning_or_worse"]["precision"])},
             "late_miss_pct": pct(a["late_miss_rate"]),
             "critical_flags_within_warning_window_pct": pct(a["critical_flags_within_warning"]),
-            "early_flag_median_days_ahead": a["early_flag_true_days_median"]}
+            "early_flag_median_days_ahead": a["early_flag_true_days_median"],
+            "warning_time_first_critical_flag": {"mean_flights": r1(a["lead_time"].get("mean_flights")),
+                                                 "mean_days": r1(a["lead_time"].get("mean_days")),
+                                                 "engines_flagged": a["lead_time"]["engines_flagged"],
+                                                 "engines_not_flagged_critical": a["lead_time"]["engines_missed"]},
+            "early_alarms_per_1000_flights": r1(a["early_alarms"]["per_1000_flights"]),
+            "early_alarm_definition": "Critical shown while more than 14 days of life truly remained"}
 
 
 # ---------------------------------------------------------------- şema (OpenAI "tools")
